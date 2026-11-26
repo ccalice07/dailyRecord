@@ -115,6 +115,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.naps { display: flex; flex-wrap: wrap; gap: 6px; }
+.napchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--night-soft); color: var(--night); }
+.napchip button { border: 0; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 6px; }
 .meal .nut { display: block; margin-top: 4px; font-size: 12px; color: var(--ink); }
 .meal .nut.wait { color: var(--muted); }
 .meal .nutbtn { font-size: 12px; color: var(--meal); text-decoration: underline; padding: 0; margin-top: 4px; }
@@ -152,14 +155,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <label class="f">起床時間<input type="time" id="wake"></label>
       </div>
       <div class="stamps">
-        <button class="btn stamp" id="stamp-bed" type="button">🌙 我要睡了<small>記下現在時間</small></button>
-        <button class="btn stamp" id="stamp-wake" type="button">☀️ 我起床了<small>記下現在時間</small></button>
+        <button class="btn stamp" id="stamp-bed" type="button">🌙 我要睡了<small>開始計時</small></button>
+        <button class="btn stamp" id="stamp-wake" type="button">☀️ 我起床了<small>結束這段睡眠</small></button>
       </div>
       <div class="duration" id="duration"><span class="num">—</span><small>填上床和起床時間會自動算睡眠時數</small></div>
       <div class="row">
         <label class="f">半夜醒來次數<input type="number" id="wakeups" min="0" max="20" inputmode="numeric" placeholder="0"></label>
-        <label class="f">午睡（分鐘）<input type="number" id="nap" min="0" max="300" inputmode="numeric" placeholder="0"></label>
+        <label class="f">小睡合計（分鐘）<input type="number" id="nap" min="0" max="600" inputmode="numeric" placeholder="0"></label>
       </div>
+      <div class="naps" id="naps" hidden></div>
       <div><div class="fieldlabel">睡眠品質</div><div class="scale" id="sleepq"></div></div>
       <label class="f">睡眠備註<textarea id="sleepnote" placeholder="例如：做夢很多、很難入睡"></textarea></label>
     </section>
@@ -399,7 +403,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     draft.sleep = draft.sleep || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
     dirty = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-    paintDuration(); paintMeals(); paintWater(); paintScales();
+    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
     paintSave();
   }
@@ -459,18 +463,72 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   $("save").addEventListener("click", () => saveDraft());
 
   // ---------- one-tap bed / wake stamps (also #sleep / #wake links for phone automations) ----------
+  // Each "我要睡了" opens a sleep segment, each "我起床了" closes it. A closed segment of 3h+ that is
+  // the longest of its wake-up day becomes the main sleep (bed/wake); everything else is a nap.
   let ready = false, pendingStamp = null;
+  const OPEN_KEY = "dailyRecord.sleepStart";
+  const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+  async function getOpen() {
+    if (mode === "db") { const s = await col.doc("_state").get(); return s.exists ? (s.data().sleepStart || null) : null; }
+    try { return localStorage.getItem(OPEN_KEY); } catch (e) { return null; }
+  }
+  async function setOpen(v) {
+    if (mode === "db") await col.doc("_state").set(v ? { sleepStart: v } : {});
+    else try { v ? localStorage.setItem(OPEN_KEY, v) : localStorage.removeItem(OPEN_KEY); } catch (e) {}
+    paintOpen(v);
+  }
+  function paintOpen(v) {
+    $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
+    $("stamp-wake").querySelector("small").textContent = v ? "結束這段睡眠" : "按「我要睡了」後才能用";
+  }
   async function stamp(kind) {
     if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
-    const now = new Date(), t = pad(now.getHours()) + ":" + pad(now.getMinutes());
-    // 睡眠記在「起床那天」：中午以後按「我要睡了」算到隔天
-    let d = ymd(now); if (kind === "bed" && now.getHours() >= 12) d = shift(d, 1);
-    if (d !== cur) {
-      if (dirty) { $("savemsg").textContent = "目前這天有未儲存的變更，請先儲存再記錄時間"; return; }
-      cur = d; paintDate(); loadDraft();
-    }
-    draft.sleep[kind] = t; $(kind).value = t; paintDuration(); markDirty();
-    if (await saveDraft()) $("savemsg").textContent = (kind === "bed" ? "已記下上床時間 " : "已記下起床時間 ") + t + " ✓";
+    const now = new Date();
+    try {
+      if (kind === "bed") {
+        await setOpen(now.toISOString());
+        $("savemsg").textContent = "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
+        return;
+      }
+      const startIso = await getOpen();
+      if (!startIso) { $("savemsg").textContent = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; return; }
+      const start = new Date(startIso), mins = Math.round((now - start) / 60000);
+      await setOpen(null);
+      if (mins < 15) { $("savemsg").textContent = "這次只有 " + mins + " 分鐘，不列入紀錄"; return; }
+      if (mins > 18 * 60) { $("savemsg").textContent = "入睡時間是 18 小時前，可能忘了按起床，這次不列入，請手動填寫"; return; }
+      const d = ymd(now);
+      if (d !== cur) {
+        if (dirty) { $("savemsg").textContent = "目前這天有未儲存的變更，請先儲存再記錄"; return; }
+        cur = d; paintDate(); loadDraft();
+      }
+      const s = draft.sleep, seg = { start: hhmm(start), end: hhmm(now), min: mins };
+      s.naps = s.naps || [];
+      const mainMin = sleepMin(s);
+      let label;
+      if (mins >= 180 && (mainMin == null || mins > mainMin)) {
+        if (mainMin != null) s.naps.push({ start: s.bed, end: s.wake, min: mainMin });
+        s.bed = seg.start; s.wake = seg.end; label = "已記錄主要睡眠 ";
+      } else { s.naps.push(seg); label = "已記錄小睡 "; }
+      s.nap = s.naps.reduce((a, n) => a + n.min, 0);
+      FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = s[key]; $(id).value = v == null ? "" : v; } });
+      paintDuration(); paintNaps(); markDirty();
+      if (await saveDraft()) $("savemsg").textContent = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
+    } catch (e) { $("savemsg").textContent = "記錄失敗，請檢查網路後再按一次"; }
+  }
+  function paintNaps() {
+    const box = $("naps"), naps = (draft.sleep.naps || []);
+    box.innerHTML = ""; box.hidden = !naps.length;
+    naps.forEach((n, i) => {
+      const row = document.createElement("span"); row.className = "napchip num";
+      row.textContent = "小睡 " + n.start + "–" + n.end + "（" + n.min + " 分）";
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這段小睡");
+      x.addEventListener("click", () => {
+        draft.sleep.naps.splice(i, 1);
+        draft.sleep.nap = draft.sleep.naps.reduce((a, q) => a + q.min, 0);
+        $("nap").value = draft.sleep.nap || ""; markDirty(); paintNaps();
+      });
+      row.appendChild(x); box.appendChild(row);
+    });
   }
   $("stamp-bed").addEventListener("click", () => stamp("bed"));
   $("stamp-wake").addEventListener("click", () => stamp("wake"));
@@ -483,6 +541,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   window.addEventListener("hashchange", readHash);
   function markReady() {
     if (ready) return; ready = true;
+    getOpen().then(paintOpen, () => {});
     if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   }
   $("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
@@ -560,6 +619,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       const add = (cls, t) => { const s = document.createElement("span"); s.className = "pill " + cls; s.textContent = t; pills.appendChild(s); };
       const m = sleepMin(r.sleep);
       if (m != null) add("s", "睡 " + (m / 60).toFixed(1) + " 小時");
+      if (r.sleep && r.sleep.nap) add("s", "小睡 " + r.sleep.nap + " 分");
       if (r.sleep && r.sleep.quality) add("s", "品質 " + QUAL[r.sleep.quality - 1]);
       if (r.meals && r.meals.length) add("m", r.meals.length + " 餐");
       const nt = sumNut(r.meals); if (nt) add("m", "約 " + Math.round(nt.kcal) + " 大卡");
@@ -598,7 +658,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     $("status").textContent = "讀取紀錄中…";
     let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
     col.orderBy("date", "desc").limit(400).onSnapshot((snap) => {
-      days.clear(); snap.docs.forEach((d) => { if (d.exists) days.set(d.id, d.data()); });
+      days.clear(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") days.set(d.id, d.data()); });
       if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = "已同步到你的帳號"; }
       if (!dirty && !saving) loadDraft(); else paintSave();
       renderHistory();
