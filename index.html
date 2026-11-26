@@ -112,6 +112,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .pill.m { background: var(--meal-soft); color: var(--meal); }
 .pill.h { background: var(--body-soft); color: var(--body); }
 .day .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
+.btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.meal .nut { display: block; margin-top: 4px; font-size: 12px; color: var(--ink); }
+.meal .nut.wait { color: var(--muted); }
+.meal .nutbtn { font-size: 12px; color: var(--meal); text-decoration: underline; padding: 0; margin-top: 4px; }
+.nuttotal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--meal-soft); }
+.nuttotal .cell { display: grid; min-width: 0; }
+.nuttotal .cell .num { font-size: 17px; color: var(--meal); }
+.nuttotal .cell span:last-child { font-size: 11px; color: var(--muted); }
+.nuttotal .foot { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
 .note-local { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 @media (prefers-reduced-motion: no-preference) { .btn, .scale button, .chips button { transition: background .15s, color .15s; } }
 </style>
@@ -140,6 +151,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <label class="f">上床時間<input type="time" id="bed"></label>
         <label class="f">起床時間<input type="time" id="wake"></label>
       </div>
+      <div class="stamps">
+        <button class="btn stamp" id="stamp-bed" type="button">🌙 我要睡了<small>記下現在時間</small></button>
+        <button class="btn stamp" id="stamp-wake" type="button">☀️ 我起床了<small>記下現在時間</small></button>
+      </div>
       <div class="duration" id="duration"><span class="num">—</span><small>填上床和起床時間會自動算睡眠時數</small></div>
       <div class="row">
         <label class="f">半夜醒來次數<input type="number" id="wakeups" min="0" max="20" inputmode="numeric" placeholder="0"></label>
@@ -152,12 +167,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <section class="card food">
       <h2><span class="dot"></span>飲食</h2>
       <div class="meals" id="meals"></div>
+      <div class="nuttotal" id="nuttotal" hidden></div>
       <div class="addmeal">
         <div class="row3">
           <label class="f">餐別<select id="m-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option><option>飲料</option><option>宵夜</option></select></label>
           <label class="f">時間<input type="time" id="m-time"></label>
         </div>
-        <label class="f">吃了什麼<input type="text" id="m-food" placeholder="例如：雞肉便當、無糖豆漿" maxlength="200"></label>
+        <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300"></label>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
         <button class="btn meal-add" id="m-add">加入這一餐</button>
       </div>
@@ -295,10 +311,68 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       const t = document.createElement("span"); t.className = "num"; t.textContent = m.time || ""; tag.appendChild(t);
       const what = document.createElement("div"); what.className = "what"; what.textContent = m.food;
       if (m.feel) { const s = document.createElement("small"); s.textContent = "感覺：" + m.feel; what.appendChild(s); }
+      if (m.nut) {
+        const s = document.createElement("span"); s.className = "nut num";
+        s.textContent = "約 " + m.nut.kcal + " 大卡 · 蛋白質 " + m.nut.protein + "g · 碳水 " + m.nut.carbs + "g · 脂肪 " + m.nut.fat + "g";
+        what.appendChild(s);
+        if (m.nut.basis) { const b = document.createElement("small"); b.textContent = "估算依據：" + m.nut.basis; what.appendChild(b); }
+      } else if (m._busy) {
+        const s = document.createElement("span"); s.className = "nut wait"; s.textContent = "Claude 正在估算營養…"; what.appendChild(s);
+      } else if (sample) {
+        const nb = document.createElement("button"); nb.type = "button"; nb.className = "nutbtn";
+        nb.textContent = m._err ? m._err + "，再試一次" : "估算營養";
+        nb.addEventListener("click", () => estimate(m));
+        what.appendChild(nb);
+      }
       const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這一餐");
       x.addEventListener("click", () => { draft.meals = draft.meals.filter((q) => q !== m); markDirty(); paintMeals(); });
       row.append(tag, what, x); box.appendChild(row);
     });
+    paintNutTotal();
+  }
+  const sumNut = (meals) => {
+    const withN = (meals || []).filter((m) => m.nut);
+    if (!withN.length) return null;
+    const s = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sodium: 0, n: withN.length };
+    withN.forEach((m) => { for (const k in m.nut) if (typeof m.nut[k] === "number") s[k] += m.nut[k]; });
+    return s;
+  };
+  function paintNutTotal() {
+    const box = $("nuttotal"), s = sumNut(draft.meals);
+    box.innerHTML = ""; box.hidden = !s; if (!s) return;
+    [["kcal", "大卡"], ["protein", "蛋白質 g"], ["carbs", "碳水 g"], ["fat", "脂肪 g"]].forEach(([k, label]) => {
+      const c = document.createElement("div"); c.className = "cell";
+      const n = document.createElement("span"); n.className = "num"; n.textContent = Math.round(s[k]);
+      const l = document.createElement("span"); l.textContent = label;
+      c.append(n, l); box.appendChild(c);
+    });
+    const f = document.createElement("div"); f.className = "foot";
+    f.textContent = "今天合計（" + s.n + " 餐）· 纖維 " + Math.round(s.fiber) + "g · 鈉 " + Math.round(s.sodium) + "mg · Claude 依描述估算，僅供參考";
+    box.appendChild(f);
+  }
+
+  // ---------- nutrition estimate ----------
+  let sample = null;
+  const NUT_PROMPT = "你是台灣的營養師。請依照下面這一餐的描述，估算整份的營養成分。份量沒寫清楚時，用台灣外食或家常的一般份量。" +
+    "只回 JSON，不要任何其他文字，格式：" +
+    "{\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明你假設的份量，30 字內，繁體中文\"}\n\n餐點：";
+  const toNum = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? Math.round(n) : 0; };
+  async function estimate(m) {
+    if (!sample || m._busy) return;
+    m._busy = true; delete m._err; paintMeals();
+    try {
+      const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food }], { modelTier: "quick" });
+      m.nut = { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) };
+      delete m._busy;
+      // the form may have reloaded from the store meanwhile: find the same meal again
+      const target = draft.meals.includes(m) ? m : draft.meals.find((q) => !q.nut && q.food === m.food && q.type === m.type && q.time === m.time);
+      if (target) { target.nut = m.nut; delete target._busy; markDirty(); paintMeals(); saveDraft(); }
+    } catch (e) {
+      delete m._busy;
+      if (e && e.code === "not_granted") { sample = null; m._err = null; $("savemsg").textContent = "未允許 Claude 估算營養，可以手動記錄"; }
+      else m._err = e && e.code === "rate_limited" ? "目前使用量已達上限" : "估算失敗";
+      if (draft.meals.includes(m)) paintMeals();
+    }
   }
   function guessMeal() {
     const h = new Date().getHours();
@@ -307,9 +381,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   $("m-add").addEventListener("click", () => {
     const food = $("m-food").value.trim();
     if (!food) { $("m-food").focus(); $("m-food").placeholder = "請先寫下吃了什麼"; return; }
-    (draft.meals || (draft.meals = [])).push({ type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() });
+    const meal = { type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() };
+    (draft.meals || (draft.meals = [])).push(meal);
     $("m-food").value = ""; $("m-feel").value = "";
     markDirty(); paintMeals();
+    estimate(meal);
   });
 
   // ---------- water ----------
@@ -358,20 +434,57 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
       !Object.keys(d.health).some((k) => k === "symptoms" ? d.health.symptoms.length : true);
   }
-  $("save").addEventListener("click", async () => {
-    if (isEmpty(draft)) { $("savemsg").textContent = "還沒有填任何內容"; return; }
-    const body = { ...clone(draft), date: cur, updatedAt: new Date().toISOString() };
+  let saveChain = Promise.resolve();
+  function saveDraft() { saveChain = saveChain.then(doSave, doSave); return saveChain; }
+  async function doSave() {
+    if (!dirty) return true;
+    if (isEmpty(draft)) { $("savemsg").textContent = "還沒有填任何內容"; return false; }
+    const date = cur;
+    const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
+    body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
     saving = true; paintSave();
     try {
-      if (mode === "db") await col.doc(cur).set(body);
-      else { days.set(cur, body); if (!saveLocal()) throw { code: "local" }; }
-      days.set(cur, body); dirty = false; saving = false; paintSave();
-      $("savemsg").textContent = "已儲存 ✓"; $("del").hidden = false; renderHistory();
+      if (mode === "db") await col.doc(date).set(body);
+      else { days.set(date, body); if (!saveLocal()) throw { code: "local" }; }
+      days.set(date, body); saving = false;
+      if (date === cur) { dirty = false; $("del").hidden = false; }
+      paintSave(); $("savemsg").textContent = "已儲存 ✓"; renderHistory();
+      return true;
     } catch (e) {
       saving = false; paintSave();
       $("savemsg").textContent = e && e.code === "quota_exceeded" ? "儲存空間已滿，請刪除一些舊紀錄" : "儲存失敗，請檢查網路後再按一次";
+      return false;
     }
-  });
+  }
+  $("save").addEventListener("click", () => saveDraft());
+
+  // ---------- one-tap bed / wake stamps (also #sleep / #wake links for phone automations) ----------
+  let ready = false, pendingStamp = null;
+  async function stamp(kind) {
+    if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
+    const now = new Date(), t = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    // 睡眠記在「起床那天」：中午以後按「我要睡了」算到隔天
+    let d = ymd(now); if (kind === "bed" && now.getHours() >= 12) d = shift(d, 1);
+    if (d !== cur) {
+      if (dirty) { $("savemsg").textContent = "目前這天有未儲存的變更，請先儲存再記錄時間"; return; }
+      cur = d; paintDate(); loadDraft();
+    }
+    draft.sleep[kind] = t; $(kind).value = t; paintDuration(); markDirty();
+    if (await saveDraft()) $("savemsg").textContent = (kind === "bed" ? "已記下上床時間 " : "已記下起床時間 ") + t + " ✓";
+  }
+  $("stamp-bed").addEventListener("click", () => stamp("bed"));
+  $("stamp-wake").addEventListener("click", () => stamp("wake"));
+  function readHash() {
+    const h = location.hash;
+    if (h !== "#sleep" && h !== "#wake") return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    tab("day"); stamp(h === "#sleep" ? "bed" : "wake");
+  }
+  window.addEventListener("hashchange", readHash);
+  function markReady() {
+    if (ready) return; ready = true;
+    if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
+  }
   $("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
   $("del-no").addEventListener("click", () => { $("del").hidden = false; $("delconfirm").hidden = true; });
   $("del-yes").addEventListener("click", async () => {
@@ -449,6 +562,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       if (m != null) add("s", "睡 " + (m / 60).toFixed(1) + " 小時");
       if (r.sleep && r.sleep.quality) add("s", "品質 " + QUAL[r.sleep.quality - 1]);
       if (r.meals && r.meals.length) add("m", r.meals.length + " 餐");
+      const nt = sumNut(r.meals); if (nt) add("m", "約 " + Math.round(nt.kcal) + " 大卡");
       if (r.water) add("m", "水 " + r.water + " 杯");
       if (r.health && r.health.mood) add("h", "心情 " + MOOD[r.health.mood - 1]);
       if (r.health && r.health.energy) add("h", "精神 " + ENERGY[r.health.energy - 1]);
@@ -470,12 +584,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
   function useLocal(reason) {
     mode = "local"; loadLocal(); $("localnote").hidden = false;
-    $("status").textContent = reason; loadDraft(); renderHistory();
+    $("status").textContent = reason; loadDraft(); renderHistory(); markReady();
   }
+  readHash();
 
   (async () => {
     if (!window.claude || !window.claude.use) { useLocal("只存在本機"); return; }
-    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    const [db, user, smp] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
+    sample = smp; if (!dirty) paintMeals();
     const uid = user ? await user.id() : null;
     if (!db || !uid) { useLocal("只存在本機"); return; }
     mode = "db"; col = db.collection("data/users/" + uid);
@@ -484,8 +600,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     col.orderBy("date", "desc").limit(400).onSnapshot((snap) => {
       days.clear(); snap.docs.forEach((d) => { if (d.exists) days.set(d.id, d.data()); });
       if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = "已同步到你的帳號"; }
-      if (!dirty) loadDraft(); else paintSave();
+      if (!dirty && !saving) loadDraft(); else paintSave();
       renderHistory();
+      if (!snap.metadata.fromCache) markReady();
     }, (e) => {
       clearTimeout(timer);
       $("status").textContent = e.code === "revoked" ? "無法存取紀錄" : "同步中斷，請重新開啟頁面";
