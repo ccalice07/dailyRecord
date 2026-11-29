@@ -115,6 +115,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.photo { display: grid; gap: 8px; }
+.btn.photo-btn { display: grid; gap: 2px; text-align: center; background: var(--meal); border-color: var(--meal); color: var(--surface); }
+.btn.photo-btn small { font-size: 11px; font-weight: 400; opacity: .85; }
+.btn.photo-btn:focus-within { outline: 2px solid var(--meal); outline-offset: 2px; }
+.photo-status { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.photo-status img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.photo-status span { min-width: 0; }
 .naps { display: flex; flex-wrap: wrap; gap: 6px; }
 .napchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--night-soft); color: var(--night); }
 .napchip button { border: 0; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 6px; }
@@ -173,6 +180,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="meals" id="meals"></div>
       <div class="nuttotal" id="nuttotal" hidden></div>
       <div class="addmeal">
+        <div class="photo" id="photobox" hidden>
+          <label class="btn photo-btn" for="m-photo">📷 拍照估算<small>拍下這餐，Claude 判斷食物、份量和營養</small></label>
+          <input type="file" id="m-photo" accept="image/*" hidden>
+          <div class="photo-status" id="photostatus" hidden><img id="photoprev" alt="剛拍的餐點"><span id="photomsg"></span></div>
+        </div>
         <div class="row3">
           <label class="f">餐別<select id="m-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option><option>飲料</option><option>宵夜</option></select></label>
           <label class="f">時間<input type="time" id="m-time"></label>
@@ -391,6 +403,63 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     markDirty(); paintMeals();
     estimate(meal);
   });
+
+  // ---------- photo estimate ----------
+  const PHOTO_PROMPT = "這張照片是使用者的一餐。你是台灣的營養師，請辨識照片裡的每樣食物，依餐具大小估計各自的份量，再估算整份的營養成分。" +
+    "只回 JSON，不要任何其他文字，格式：" +
+    "{\"is_food\":true,\"food\":\"繁體中文，列出每樣食物和估計份量，例如：黑胡椒牛柳炒洋蔥（牛肉約120g）、白飯約1碗、燙菠菜約100g\"," +
+    "\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明份量和烹調方式的假設，30 字內\"}" +
+    "。如果照片裡不是食物，回 {\"is_food\":false}。";
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.85));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  let photoBusy = false;
+  $("m-photo").addEventListener("change", async () => {
+    const file = $("m-photo").files && $("m-photo").files[0];
+    $("m-photo").value = "";
+    if (!file || !sample || photoBusy) return;
+    photoBusy = true;
+    const st = $("photostatus"), msg = $("photomsg"), prev = $("photoprev");
+    st.hidden = false; msg.textContent = "Claude 正在看這餐…";
+    if (prev.src) URL.revokeObjectURL(prev.src);
+    prev.src = URL.createObjectURL(file);
+    const type = $("m-type").value, time = $("m-time").value || hhmm(new Date()), day = cur;
+    const hint = $("m-food").value.trim();
+    try {
+      let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
+      const r = await sample.json(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : ""), { images: [blob] });
+      if (!r || r.is_food === false || !r.food) { msg.textContent = "照片裡好像沒有食物，換一張再試，或直接用文字記錄"; return; }
+      if (day !== cur) { msg.textContent = "已切換到別天，這次結果沒有加入"; return; }
+      const meal = { type, time, food: String(r.food).slice(0, 300), feel: $("m-feel").value.trim(), fromPhoto: true,
+        nut: { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) } };
+      draft.meals.push(meal);
+      $("m-food").value = ""; $("m-feel").value = "";
+      markDirty(); paintMeals();
+      msg.textContent = "已加入" + type + "：約 " + meal.nut.kcal + " 大卡。份量不對的話，刪掉後用文字重新描述即可";
+      saveDraft();
+    } catch (e) {
+      const c = e && e.code;
+      msg.textContent = c === "not_granted" ? "未允許傳送照片給 Claude，可以改用文字記錄"
+        : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
+        : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
+        : "估算失敗，請檢查網路後再試一次";
+    } finally { photoBusy = false; }
+  });
+  async function initPhoto() {
+    if (!sample || !sample.limits) return;
+    try {
+      const lim = await sample.limits();
+      if (lim && lim.images) { $("photobox").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
+    } catch (e) {}
+  }
 
   // ---------- water ----------
   function paintWater() { const w = draft.water || 0; $("water").textContent = w; $("waterml").textContent = "杯（約 " + (w * 250) + " ml）"; }
@@ -651,7 +720,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   (async () => {
     if (!window.claude || !window.claude.use) { useLocal("只存在本機"); return; }
     const [db, user, smp] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
-    sample = smp; if (!dirty) paintMeals();
+    sample = smp; if (!dirty) paintMeals(); initPhoto();
     const uid = user ? await user.id() : null;
     if (!db || !uid) { useLocal("只存在本機"); return; }
     mode = "db"; col = db.collection("data/users/" + uid);
