@@ -115,6 +115,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.up { color: var(--meal); } .down { color: var(--body); }
+#lastweight { font-size: 11px; color: var(--muted); }
+.advice { display: grid; gap: 12px; }
+.advice .sum { margin: 0; overflow-wrap: anywhere; }
+.advice h3 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.advice ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.advice li { overflow-wrap: anywhere; }
+.advice .doc { padding: 8px 10px; border-radius: 10px; background: var(--meal-soft); color: var(--ink); font-size: 13px; }
+.advice .foot { font-size: 11px; color: var(--muted); }
 .photo { display: grid; gap: 8px; }
 .btn.photo-btn { display: grid; gap: 2px; text-align: center; background: var(--meal); border-color: var(--meal); color: var(--surface); }
 .btn.photo-btn small { font-size: 11px; font-weight: 400; opacity: .85; }
@@ -203,7 +212,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div><div class="fieldlabel">心情</div><div class="scale" id="mood"></div></div>
       <div><div class="fieldlabel">精神 / 體力</div><div class="scale" id="energy"></div></div>
       <div class="row">
-        <label class="f">體重（kg）<input type="number" id="weight" step="0.1" min="20" max="300" inputmode="decimal"></label>
+        <label class="f">體重（kg）<input type="number" id="weight" step="0.1" min="20" max="300" inputmode="decimal"><small id="lastweight"></small></label>
         <label class="f">運動（分鐘）<input type="number" id="exercise" min="0" max="600" inputmode="numeric" placeholder="0"></label>
       </div>
       <div><div class="fieldlabel">今天有的症狀</div><div class="chips" id="symptoms"></div></div>
@@ -217,6 +226,32 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   </main>
 
   <main id="view-hist" hidden>
+    <section class="card advice-card">
+      <h2><span class="dot" style="background:var(--body)"></span>健康建議</h2>
+      <p class="empty" id="adv-empty">Claude 會根據你最近 7 天的睡眠、飲食、喝水、運動、心情和體重，整理出做得好的地方和可以調整的地方。</p>
+      <div class="advice" id="advice" hidden></div>
+      <button class="btn primary" id="adv-btn" type="button">產生最近 7 天的健康建議</button>
+      <p class="fieldlabel" id="adv-msg" hidden></p>
+    </section>
+    <section class="card weight-card">
+      <h2><span class="dot" style="background:var(--meal)"></span>體重追蹤</h2>
+      <div class="stats">
+        <div class="stat"><span class="num" id="wt-now">—</span><span id="wt-now-l">目前體重（kg）</span></div>
+        <div class="stat"><span class="num" id="wt-7">—</span><span>比 7 天前</span></div>
+        <div class="stat"><span class="num" id="wt-30">—</span><span>比 30 天前</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="num" id="wt-goal">—</span><span>離目標還差</span></div>
+        <div class="stat"><span class="num" id="wt-bmi">—</span><span id="wt-bmi-l">BMI</span></div>
+        <div class="stat"><button class="btn" id="wt-set" type="button">設定目標</button></div>
+      </div>
+      <div class="row" id="wt-form" hidden>
+        <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
+        <label class="f">目標體重（kg）<input type="number" id="pf-goal" min="20" max="300" step="0.1" inputmode="decimal"></label>
+        <button class="btn primary" id="pf-save" type="button">儲存設定</button>
+      </div>
+      <div class="chart" id="wt-chart"></div>
+    </section>
     <section class="card">
       <h2>最近 14 晚的睡眠</h2>
       <div class="stats">
@@ -472,7 +507,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     draft.sleep = draft.sleep || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
     dirty = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps();
+    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
     paintSave();
   }
@@ -611,6 +646,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   function markReady() {
     if (ready) return; ready = true;
     getOpen().then(paintOpen, () => {});
+    loadMeta();
     if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   }
   $("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
@@ -669,6 +705,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       }
     });
     $("chart").innerHTML = ""; $("chart").appendChild(svg);
+    renderWeight();
 
     const list = $("daylist"); list.innerHTML = "";
     const keys = [...days.keys()].sort().reverse().slice(0, 60);
@@ -705,6 +742,145 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       list.appendChild(b);
     });
   }
+
+  // ---------- profile / advice meta docs (ids start with "_", filtered out of the day list) ----------
+  let profile = {}, advice = null;
+  async function getMeta(name) {
+    if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
+    try { return JSON.parse(localStorage.getItem("dailyRecord._" + name) || "null"); } catch (e) { return null; }
+  }
+  async function setMeta(name, obj) {
+    if (mode === "db") await col.doc("_" + name).set(obj);
+    else try { localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); } catch (e) {}
+  }
+  async function loadMeta() {
+    try { profile = (await getMeta("profile")) || {}; } catch (e) {}
+    try { advice = await getMeta("advice"); } catch (e) {}
+    renderWeight(); renderAdvice();
+  }
+
+  // ---------- weight ----------
+  const weights = () => [...days.keys()].sort().map((k) => ({ d: k, w: days.get(k).health && days.get(k).health.weight })).filter((x) => x.w > 0);
+  function diffCell(el, delta) {
+    el.classList.remove("up", "down");
+    if (delta == null) { el.textContent = "—"; return; }
+    const v = Math.round(delta * 10) / 10;
+    el.textContent = (v > 0 ? "+" : "") + v.toFixed(1);
+    if (v > 0) el.classList.add("up"); else if (v < 0) el.classList.add("down");
+  }
+  function renderWeight() {
+    const ws = weights(), last = ws[ws.length - 1];
+    $("wt-now").textContent = last ? last.w.toFixed(1) : "—";
+    $("wt-now-l").textContent = last ? "目前體重（" + last.d.slice(5).replace("-", "/") + "）" : "目前體重（kg）";
+    const before = (n) => { if (!last) return null; const lim = shift(last.d, -n); const p = ws.filter((x) => x.d <= lim).pop(); return p ? last.w - p.w : null; };
+    diffCell($("wt-7"), before(7)); diffCell($("wt-30"), before(30));
+    const g = $("wt-goal"); g.classList.remove("up", "down");
+    g.textContent = last && profile.goal ? (Math.abs(last.w - profile.goal) < 0.05 ? "達標 🎉" : (last.w - profile.goal > 0 ? "−" : "+") + Math.abs(last.w - profile.goal).toFixed(1) + " kg") : "—";
+    if (last && profile.height) {
+      const bmi = last.w / Math.pow(profile.height / 100, 2);
+      $("wt-bmi").textContent = bmi.toFixed(1);
+      $("wt-bmi-l").textContent = "BMI · " + (bmi < 18.5 ? "過輕" : bmi < 24 ? "正常範圍" : bmi < 27 ? "過重" : "肥胖");
+    } else { $("wt-bmi").textContent = "—"; $("wt-bmi-l").textContent = "BMI（設定身高後顯示）"; }
+    $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || "";
+
+    // 30-day line chart
+    const today = ymd(new Date()), start = shift(today, -29);
+    const pts = ws.filter((x) => x.d >= start);
+    const box = $("wt-chart"); box.innerHTML = "";
+    if (!pts.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "在「記錄」頁的身體狀況填上體重，這裡會畫出最近 30 天的變化。"; box.appendChild(p); return; }
+    const vals = pts.map((p) => p.w).concat(profile.goal ? [profile.goal] : []);
+    let lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1);
+    const W = 340, H = 170, L = 34, R = 8, T = 10, B = 24;
+    const cs = getComputedStyle(document.documentElement), c = (v) => cs.getPropertyValue(v).trim();
+    const dayIdx = (d) => Math.round((parse(d) - parse(start)) / 86400000);
+    const x = (i) => L + (W - L - R) * i / 29, y = (w) => T + (H - T - B) * (1 - (w - lo) / (hi - lo));
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "最近 30 天體重折線圖" });
+    const step = Math.max(1, Math.ceil((hi - lo) / 4));
+    for (let v = lo; v <= hi; v += step) {
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: c("--line"), "stroke-width": 1 }));
+      const t = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: c("--muted") }); t.textContent = v; svg.appendChild(t);
+    }
+    if (profile.goal) {
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y(profile.goal), y2: y(profile.goal), stroke: c("--body"), "stroke-width": 1, "stroke-dasharray": "4 3" }));
+      const t = svgEl("text", { x: W - R, y: y(profile.goal) - 4, "text-anchor": "end", "font-size": 9, fill: c("--body") }); t.textContent = "目標 " + profile.goal + " kg"; svg.appendChild(t);
+    }
+    [0, 10, 20, 29].forEach((i) => { const t = svgEl("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: c("--muted") }); t.textContent = shift(start, i).slice(5).replace("-", "/"); svg.appendChild(t); });
+    if (pts.length > 1) svg.appendChild(svgEl("polyline", { points: pts.map((p) => x(dayIdx(p.d)) + "," + y(p.w)).join(" "), fill: "none", stroke: c("--meal"), "stroke-width": 2, "stroke-linejoin": "round" }));
+    pts.forEach((p, i) => svg.appendChild(svgEl("circle", { cx: x(dayIdx(p.d)), cy: y(p.w), r: i === pts.length - 1 ? 4 : 2.5, fill: c("--meal") })));
+    box.appendChild(svg);
+  }
+  function paintLastWeight() {
+    const p = weights().filter((x) => x.d < cur).pop();
+    $("lastweight").textContent = p ? "上次：" + p.w.toFixed(1) + " kg（" + p.d.slice(5).replace("-", "/") + "）" : "";
+  }
+  $("wt-set").addEventListener("click", () => { $("wt-form").hidden = !$("wt-form").hidden; });
+  $("pf-save").addEventListener("click", async () => {
+    const h = Number($("pf-height").value), g = Number($("pf-goal").value);
+    const next = {}; if (h >= 100 && h <= 250) next.height = h; if (g >= 20 && g <= 300) next.goal = g;
+    try { await setMeta("profile", next); profile = next; $("wt-form").hidden = true; renderWeight(); }
+    catch (e) { $("pf-save").textContent = "儲存失敗，再試一次"; }
+  });
+
+  // ---------- health advice ----------
+  const ADV_PROMPT = "你是台灣的營養師兼健康教練。以下是使用者最近 7 天的生活紀錄（JSON，缺的欄位代表沒記）。" +
+    "請用繁體中文、親切直接的語氣，根據實際數字給建議：引用具體數字，建議要具體可執行（例如「晚餐後散步 20 分鐘」而不是「多運動」）。" +
+    "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考。不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
+    "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"good\":[\"做得好的地方，2-3 點\"],\"improve\":[\"最值得調整的地方，2-3 點\"],\"tips\":[\"這週可以試的具體做法，3 點\"],\"see_doctor\":\"\"}\n\n紀錄：";
+  function weekSummary() {
+    const today = ymd(new Date()), out = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = shift(today, -i), r = days.get(d); if (!r) continue;
+      const s = r.sleep || {}, h = r.health || {}, m = sleepMin(s), n = sumNut(r.meals);
+      out.push({
+        date: d,
+        sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, nap_min: s.nap || undefined,
+        sleep_quality_1to5: s.quality, night_wakeups: s.wakeups,
+        meals: (r.meals || []).map((x) => x.type + "：" + x.food + (x.feel ? "（" + x.feel + "）" : "")),
+        kcal: n ? Math.round(n.kcal) : undefined, protein_g: n ? Math.round(n.protein) : undefined,
+        carbs_g: n ? Math.round(n.carbs) : undefined, fat_g: n ? Math.round(n.fat) : undefined, sodium_mg: n ? Math.round(n.sodium) : undefined,
+        water_cups: r.water || undefined, mood_1to5: h.mood, energy_1to5: h.energy, exercise_min: h.exercise,
+        weight_kg: h.weight, symptoms: (h.symptoms || []).length ? h.symptoms : undefined, note: [s.note, h.note].filter(Boolean).join("；") || undefined,
+      });
+    }
+    return out;
+  }
+  function renderAdvice() {
+    const box = $("advice"); box.innerHTML = "";
+    if (!advice) { box.hidden = true; $("adv-empty").hidden = false; $("adv-btn").textContent = "產生最近 7 天的健康建議"; return; }
+    box.hidden = false; $("adv-empty").hidden = true; $("adv-btn").textContent = "重新產生建議";
+    const p = document.createElement("p"); p.className = "sum"; p.textContent = advice.summary || ""; box.appendChild(p);
+    [["good", "👍 做得好"], ["improve", "🔧 可以改善"], ["tips", "📝 這週試試"]].forEach(([k, label]) => {
+      const list = Array.isArray(advice[k]) ? advice[k] : []; if (!list.length) return;
+      const div = document.createElement("div"); const h = document.createElement("h3"); h.textContent = label; div.appendChild(h);
+      const ul = document.createElement("ul"); list.forEach((t) => { const li = document.createElement("li"); li.textContent = String(t); ul.appendChild(li); });
+      div.appendChild(ul); box.appendChild(div);
+    });
+    if (advice.see_doctor) { const d = document.createElement("div"); d.className = "doc"; d.textContent = "🩺 " + advice.see_doctor; box.appendChild(d); }
+    const f = document.createElement("div"); f.className = "foot";
+    f.textContent = (advice.createdAt ? "產生於 " + new Date(advice.createdAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "，依當時的 " + (advice.daysUsed || "?") + " 天紀錄。" : "") + "由 Claude 產生，僅供參考，不能取代醫師或營養師的建議。";
+    box.appendChild(f);
+  }
+  let advBusy = false;
+  $("adv-btn").addEventListener("click", async () => {
+    if (advBusy) return;
+    const msg = $("adv-msg"); msg.hidden = false;
+    if (!sample) { msg.textContent = "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"; return; }
+    const week = weekSummary();
+    if (!week.length) { msg.textContent = "最近 7 天還沒有紀錄，先記錄幾天再來產生建議"; return; }
+    advBusy = true; $("adv-btn").disabled = true; msg.textContent = "Claude 正在看你這週的紀錄…";
+    const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal };
+    try {
+      const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, days: week }), { cache: false });
+      const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
+      const next = { summary: String(r.summary || "").slice(0, 300), good: clean(r.good), improve: clean(r.improve), tips: clean(r.tips),
+        see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
+      advice = next; renderAdvice(); msg.hidden = true;
+      try { await setMeta("advice", next); } catch (e) {}
+    } catch (e) {
+      const c = e && e.code;
+      msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
+    } finally { advBusy = false; $("adv-btn").disabled = false; }
+  });
 
   // ---------- boot ----------
   paintDate(); $("m-type").value = guessMeal(); loadDraft();
