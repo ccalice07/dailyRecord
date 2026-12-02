@@ -127,6 +127,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .cycle-body .tip b { color: var(--rose); white-space: nowrap; }
 .cycle-body .tip span { min-width: 0; overflow-wrap: anywhere; }
 .cycle-body .starts { font-size: 12px; color: var(--muted); margin: 0; }
+.inbody h2 .dot { background: var(--night); }
+.ib-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ib-cell { display: grid; gap: 1px; min-width: 0; }
+.ib-cell .num { font-size: 18px; }
+.ib-cell .lbl { font-size: 11px; color: var(--muted); }
+.ib-cell .chg { font-size: 11px; font-family: var(--font-num); color: var(--muted); }
+.ib-cell .chg.good { color: var(--body); } .ib-cell .chg.bad { color: var(--meal); }
+.ib-form { display: grid; gap: 8px; }
+.ib-form .row { grid-template-columns: 1fr 1fr; }
+.ib-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.ib-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.inbody .pp-item { background: var(--night-soft); }
 .past { display: grid; gap: 10px; border-top: 1px dashed var(--line); padding-top: 12px; }
 .past .btn { justify-self: start; }
 .past-form { display: grid; gap: 8px; }
@@ -283,6 +295,37 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <button class="btn primary" id="pf-save" type="button">儲存設定</button>
       </div>
       <div class="chart" id="wt-chart"></div>
+    </section>
+    <section class="card inbody">
+      <h2><span class="dot"></span>InBody 身體組成</h2>
+      <p class="fieldlabel" id="ib-when"></p>
+      <div class="ib-grid" id="ib-latest"></div>
+      <div class="chart" id="ib-chart"></div>
+      <div class="ib-actions">
+        <button class="btn" id="ib-toggle" type="button">＋ 新增 InBody 量測</button>
+      </div>
+      <div class="ib-form" id="ib-form" hidden>
+        <label class="btn photo-btn ib-photo" for="ib-photo" id="ib-photo-l" hidden>📷 拍 InBody 報告<small>Claude 讀出數值填進下面，確認後再加入</small></label>
+        <input type="file" id="ib-photo" accept="image/*" hidden>
+        <p class="fieldlabel" id="ib-photo-msg" hidden></p>
+        <div class="row">
+          <label class="f">量測日期<input type="date" id="ib-date"></label>
+          <label class="f">體重（kg）<input type="number" id="ib-weight" step="0.1" inputmode="decimal"></label>
+          <label class="f">骨骼肌重（kg）<input type="number" id="ib-smm" step="0.1" inputmode="decimal"></label>
+          <label class="f">體脂肪重（kg）<input type="number" id="ib-fatMass" step="0.1" inputmode="decimal"></label>
+          <label class="f">體脂率（%）<input type="number" id="ib-pbf" step="0.1" inputmode="decimal"></label>
+          <label class="f">內臟脂肪等級<input type="number" id="ib-visceral" step="1" inputmode="numeric"></label>
+          <label class="f">基礎代謝率（kcal）<input type="number" id="ib-bmr" step="1" inputmode="numeric"></label>
+          <label class="f">InBody 分數<input type="number" id="ib-score" step="1" inputmode="numeric"></label>
+          <label class="f">BMI<input type="number" id="ib-bmi" step="0.1" inputmode="decimal"></label>
+          <label class="f">腰臀比<input type="number" id="ib-whr" step="0.01" inputmode="decimal"></label>
+        </div>
+        <label class="f">備註<input type="text" id="ib-note" maxlength="120" placeholder="例如：健身房、空腹量測"></label>
+        <button class="btn primary" id="ib-add" type="button">加入這次量測</button>
+        <p class="fieldlabel" id="ib-msg" hidden></p>
+      </div>
+      <h3 class="subhead">歷次量測</h3>
+      <div class="pp-list" id="ib-list"></div>
     </section>
     <section class="card period" id="cycle-card">
       <h2><span class="dot"></span>經期週期</h2>
@@ -550,7 +593,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     if (!sample || !sample.limits) return;
     try {
       const lim = await sample.limits();
-      if (lim && lim.images) { $("photobox").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
+      if (lim && lim.images) { $("photobox").hidden = false; $("ib-photo-l").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
     } catch (e) {}
   }
 
@@ -962,6 +1005,132 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     finally { btn.disabled = false; }
   });
 
+  // ---------- InBody ----------
+  let inbody = [];
+  const IB_FIELDS = [ // key, label, unit, decimals, which direction is good (+1 up good, -1 down good, 0 neutral)
+    ["weight", "體重", "kg", 1, 0], ["smm", "骨骼肌", "kg", 1, 1], ["fatMass", "體脂肪", "kg", 1, -1],
+    ["pbf", "體脂率", "%", 1, -1], ["visceral", "內臟脂肪", "級", 0, -1], ["bmr", "基礎代謝", "kcal", 0, 1],
+    ["score", "InBody 分數", "分", 0, 1], ["bmi", "BMI", "", 1, 0], ["whr", "腰臀比", "", 2, -1],
+  ];
+  const ibSorted = () => inbody.slice().sort((a, b) => a.date.localeCompare(b.date));
+  function renderInbody() {
+    const list = ibSorted(), last = list[list.length - 1], prev = list[list.length - 2];
+    const grid = $("ib-latest"); grid.innerHTML = "";
+    $("ib-when").textContent = last ? "最新：" + last.date.replace(/-/g, "/") + (prev ? "，和 " + prev.date.replace(/-/g, "/") + " 比較" : "") : "";
+    if (!last) {
+      const p = document.createElement("p"); p.className = "empty"; p.style.gridColumn = "1 / -1";
+      p.textContent = "還沒有 InBody 紀錄。按「新增 InBody 量測」輸入數值，或拍下報告讓 Claude 幫你讀。";
+      grid.appendChild(p);
+    } else {
+      IB_FIELDS.forEach(([k, label, unit, dec, dir]) => {
+        if (last[k] == null) return;
+        const c = document.createElement("div"); c.className = "ib-cell";
+        const n = document.createElement("span"); n.className = "num"; n.textContent = Number(last[k]).toFixed(dec);
+        const l = document.createElement("span"); l.className = "lbl"; l.textContent = label + (unit ? "（" + unit + "）" : "");
+        c.append(n, l);
+        if (prev && prev[k] != null) {
+          const d = last[k] - prev[k], ch = document.createElement("span"); ch.className = "chg";
+          const r = Math.abs(d) < Math.pow(10, -dec) / 2 ? 0 : d;
+          ch.textContent = r === 0 ? "持平" : (r > 0 ? "+" : "−") + Math.abs(r).toFixed(dec);
+          if (r !== 0 && dir) ch.classList.add(r * dir > 0 ? "good" : "bad");
+          c.appendChild(ch);
+        }
+        grid.appendChild(c);
+      });
+    }
+    // chart: weight / muscle / fat over measurements
+    const box = $("ib-chart"); box.innerHTML = "";
+    if (list.length >= 2) {
+      const series = [["weight", "體重", "--ink"], ["smm", "骨骼肌", "--body"], ["fatMass", "體脂肪", "--meal"]]
+        .filter(([k]) => list.some((e) => e[k] != null));
+      const vals = []; series.forEach(([k]) => list.forEach((e) => { if (e[k] != null) vals.push(e[k]); }));
+      const lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2);
+      const W = 340, H = 180, L = 30, R = 10, T = 10, B = 24;
+      const cs = getComputedStyle(document.documentElement), c = (v) => cs.getPropertyValue(v).trim();
+      const t0 = parse(list[0].date), span = Math.max(1, parse(list[list.length - 1].date) - t0);
+      const x = (d) => L + (W - L - R) * ((parse(d) - t0) / span), y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "InBody 體重、骨骼肌、體脂肪變化圖" });
+      const step = Math.max(5, Math.ceil((hi - lo) / 4 / 5) * 5);
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+        svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: c("--line"), "stroke-width": 1 }));
+        const t = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: c("--muted") }); t.textContent = v; svg.appendChild(t);
+      }
+      list.forEach((e) => { const t = svgEl("text", { x: x(e.date), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: c("--muted") }); t.textContent = md(e.date); svg.appendChild(t); });
+      series.forEach(([k, , col]) => {
+        const pts = list.filter((e) => e[k] != null);
+        if (pts.length > 1) svg.appendChild(svgEl("polyline", { points: pts.map((e) => x(e.date) + "," + y(e[k])).join(" "), fill: "none", stroke: c(col), "stroke-width": 2, "stroke-linejoin": "round" }));
+        pts.forEach((e) => svg.appendChild(svgEl("circle", { cx: x(e.date), cy: y(e[k]), r: 3, fill: c(col) })));
+      });
+      box.appendChild(svg);
+      const lg = document.createElement("div"); lg.className = "ib-legend";
+      series.forEach(([, label, col]) => { const s = document.createElement("span"); const i = document.createElement("i"); i.style.background = c(col); s.append(i, document.createTextNode(label + "（kg）")); lg.appendChild(s); });
+      box.appendChild(lg);
+    }
+    // list
+    const ul = $("ib-list"); ul.innerHTML = "";
+    if (!list.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "尚無量測。"; ul.appendChild(p); return; }
+    list.slice().reverse().forEach((e) => {
+      const row = document.createElement("div"); row.className = "pp-item";
+      const t = document.createElement("span");
+      t.textContent = e.date.replace(/-/g, "/") + " · " + [
+        e.weight != null ? e.weight + " kg" : "", e.smm != null ? "肌 " + e.smm : "", e.pbf != null ? "脂 " + e.pbf + "%" : "",
+        e.visceral != null ? "內臟 " + e.visceral : "", e.score != null ? e.score + " 分" : "", e.note || ""].filter(Boolean).join(" · ");
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "刪除";
+      x.addEventListener("click", async () => {
+        if (!x.classList.contains("confirm")) { x.classList.add("confirm"); x.textContent = "確定刪除？"; return; }
+        x.disabled = true;
+        const next = inbody.filter((q) => q !== e);
+        try { await setMeta("inbody", { entries: next }); inbody = next; renderInbody(); renderWeight(); paintLastWeight(); }
+        catch (err) { x.disabled = false; ibMsg("刪除失敗，請檢查網路後再試一次"); }
+      });
+      row.append(t, x); ul.appendChild(row);
+    });
+  }
+  function ibMsg(t) { const m = $("ib-msg"); m.hidden = false; m.textContent = t; }
+  $("ib-toggle").addEventListener("click", () => {
+    const f = $("ib-form"); f.hidden = !f.hidden;
+    if (!$("ib-date").value) $("ib-date").value = ymd(new Date());
+    $("ib-date").max = ymd(new Date());
+  });
+  function ibFill(r) {
+    if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) $("ib-date").value = r.date;
+    IB_FIELDS.forEach(([k]) => { const v = Number(r[k]); if (r[k] != null && r[k] !== "" && isFinite(v) && v > 0) $("ib-" + k).value = v; });
+  }
+  $("ib-add").addEventListener("click", async () => {
+    const date = $("ib-date").value;
+    if (!date) { ibMsg("請選量測日期"); return; }
+    const e = { date };
+    IB_FIELDS.forEach(([k]) => { const v = $("ib-" + k).value; if (v !== "" && isFinite(Number(v)) && Number(v) > 0) e[k] = Number(v); });
+    const note = $("ib-note").value.trim(); if (note) e.note = note;
+    if (Object.keys(e).length < 2) { ibMsg("至少填一項數值"); return; }
+    const next = inbody.filter((q) => q.date !== date).concat([e]);
+    const btn = $("ib-add"); btn.disabled = true;
+    try {
+      await setMeta("inbody", { entries: next }); inbody = next;
+      IB_FIELDS.forEach(([k]) => { $("ib-" + k).value = ""; }); $("ib-note").value = ""; $("ib-photo-msg").hidden = true;
+      ibMsg("已加入 " + date.replace(/-/g, "/") + " 的量測" + (inbody.length > 1 ? "" : "，再新增一次就能看到變化"));
+      renderInbody(); renderWeight(); paintLastWeight();
+    } catch (err) { ibMsg("加入失敗，請檢查網路後再試一次"); }
+    finally { btn.disabled = false; }
+  });
+  const IB_PROMPT = "這是一張 InBody 身體組成分析報告。請讀出報告上的數值，只回 JSON，不要其他文字，找不到的欄位給 null：" +
+    "{\"is_inbody\":true,\"date\":\"YYYY-MM-DD（報告上的量測日期）\",\"weight\":體重kg,\"smm\":骨骼肌重kg,\"fatMass\":體脂肪重kg,\"pbf\":體脂率%," +
+    "\"visceral\":內臟脂肪等級,\"bmr\":基礎代謝率kcal,\"score\":InBody分數,\"bmi\":BMI,\"whr\":腰臀比}。如果不是 InBody 或身體組成報告，回 {\"is_inbody\":false}。";
+  $("ib-photo").addEventListener("change", async () => {
+    const file = $("ib-photo").files && $("ib-photo").files[0]; $("ib-photo").value = "";
+    if (!file || !sample) return;
+    const m = $("ib-photo-msg"); m.hidden = false; m.textContent = "Claude 正在讀報告…";
+    try {
+      let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
+      const r = await sample.json(IB_PROMPT, { images: [blob] });
+      if (!r || r.is_inbody === false) { m.textContent = "這張照片看起來不是 InBody 報告，換一張再試，或直接手動輸入"; return; }
+      ibFill(r); m.textContent = "已填入讀到的數值，請核對一下，沒問題再按「加入這次量測」";
+    } catch (e) {
+      const c = e && e.code;
+      m.textContent = c === "not_granted" ? "未允許傳送照片給 Claude，可以手動輸入" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "讀取失敗，請換一張清楚的照片或手動輸入";
+    }
+  });
+
   // ---------- profile / advice meta docs (ids start with "_", filtered out of the day list) ----------
   let profile = {}, advice = null;
   async function getMeta(name) {
@@ -975,11 +1144,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   async function loadMeta() {
     try { profile = (await getMeta("profile")) || {}; } catch (e) {}
     try { advice = await getMeta("advice"); } catch (e) {}
-    renderWeight(); renderAdvice(); renderCycle();
+    try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) {}
+    renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight();
   }
 
   // ---------- weight ----------
-  const weights = () => [...days.keys()].sort().map((k) => ({ d: k, w: days.get(k).health && days.get(k).health.weight })).filter((x) => x.w > 0);
+  // daily weights, filled in with InBody weights on days without a daily entry
+  const weights = () => {
+    const m = new Map();
+    inbody.forEach((e) => { if (e.weight > 0) m.set(e.date, e.weight); });
+    days.forEach((r, k) => { const w = r.health && r.health.weight; if (w > 0) m.set(k, w); });
+    return [...m.keys()].sort().map((k) => ({ d: k, w: m.get(k) }));
+  };
   function diffCell(el, delta) {
     el.classList.remove("up", "down");
     if (delta == null) { el.textContent = "—"; return; }
@@ -1044,6 +1220,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   // ---------- health advice ----------
   const ADV_PROMPT = "你是台灣的營養師兼健康教練。以下是使用者最近 7 天的生活紀錄（JSON，缺的欄位代表沒記）。" +
     "請用繁體中文、親切直接的語氣，根據實際數字給建議：引用具體數字，建議要具體可執行（例如「晚餐後散步 20 分鐘」而不是「多運動」）。" +
+    "如果有 inbody（身體組成）資料，請依骨骼肌、體脂肪、內臟脂肪的數值和變化，給蛋白質攝取與肌力訓練等具體建議。" +
     "如果有 cycle（月經週期）資料，請依目前的週期階段和荷爾蒙變化（月經期、濾泡期、排卵期、黃體期）調整飲食、睡眠和運動建議，並說明原因；若 recent_cycle_lengths 彼此相差超過 7 天，或常短於 21 天、長於 35 天，請溫和提醒可能的原因（壓力、睡眠、體重變化）並建議諮詢婦產科。" +
     "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考。不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
     "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"good\":[\"做得好的地方，2-3 點\"],\"improve\":[\"最值得調整的地方，2-3 點\"],\"tips\":[\"這週可以試的具體做法，3 點\"],\"see_doctor\":\"\"}\n\n紀錄：";
@@ -1096,7 +1273,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     const cycle = ci ? { cycle_day: ci.day, phase: ci.phase, next_period: ci.next, avg_cycle_days: ci.cycleLen, avg_period_days: ci.periodLen,
       recent_cycle_lengths: ci.gaps, recent_period_starts: ci.starts.slice(-6), estimated: !ci.measured } : undefined;
     try {
-      const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, days: week }), { cache: false });
+      const ib = ibSorted().slice(-2);
+      const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }), { cache: false });
       const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
       const next = { summary: String(r.summary || "").slice(0, 300), good: clean(r.good), improve: clean(r.improve), tips: clean(r.tips),
         see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
