@@ -16,6 +16,8 @@
   --meal-soft: #f6e9de;
   --body: #2c7a64;       /* health */
   --body-soft: #dff0e9;
+  --rose: #b04a6a;       /* cycle */
+  --rose-soft: #f6e3ea;
   --danger: #b3363a;
   --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -23,11 +25,11 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #11171b; --surface: #1a2227; --ink: #e6edf0; --muted: #96a5ad; --line: #2c373d;
   --night: #9fb1ea; --night-soft: #222c45; --meal: #e7a06d; --meal-soft: #3a2a1f;
-  --body: #73c9ad; --body-soft: #1c3430; --danger: #ef8a8c; color-scheme: dark; } }
+  --body: #73c9ad; --body-soft: #1c3430; --rose: #ec9ab4; --rose-soft: #3a222c; --danger: #ef8a8c; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #11171b; --surface: #1a2227; --ink: #e6edf0; --muted: #96a5ad; --line: #2c373d;
   --night: #9fb1ea; --night-soft: #222c45; --meal: #e7a06d; --meal-soft: #3a2a1f;
-  --body: #73c9ad; --body-soft: #1c3430; --danger: #ef8a8c; color-scheme: dark; }
+  --body: #73c9ad; --body-soft: #1c3430; --rose: #ec9ab4; --rose-soft: #3a222c; --danger: #ef8a8c; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
@@ -116,6 +118,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .up { color: var(--meal); } .down { color: var(--body); }
+.period h2 .dot { background: var(--rose); }
+.period .chips button[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: var(--surface); }
+.cycle-line { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--rose-soft); color: var(--rose); font-size: 13px; overflow-wrap: anywhere; }
+.cycle-body { display: grid; gap: 10px; }
+.cycle-body .hormone { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--rose-soft); font-size: 13px; overflow-wrap: anywhere; }
+.cycle-body .tip { display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: 14px; }
+.cycle-body .tip b { color: var(--rose); white-space: nowrap; }
+.cycle-body .tip span { min-width: 0; overflow-wrap: anywhere; }
+.cycle-body .starts { font-size: 12px; color: var(--muted); margin: 0; }
+.cy-foot { margin: 0; font-size: 11px; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+.check input { width: auto; }
 #lastweight { font-size: 11px; color: var(--muted); }
 .advice { display: grid; gap: 12px; }
 .advice .sum { margin: 0; overflow-wrap: anywhere; }
@@ -223,6 +237,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <button class="btn danger" id="del-yes">刪除</button><button class="btn" id="del-no">取消</button>
       </div>
     </section>
+
+    <section class="card period" id="period-card">
+      <h2><span class="dot"></span>經期</h2>
+      <p class="cycle-line" id="cycle-line"></p>
+      <div><div class="fieldlabel">今天的出血量</div><div class="chips" id="p-flow"></div></div>
+      <div><div class="fieldlabel">經痛</div><div class="chips" id="p-pain"></div></div>
+    </section>
   </main>
 
   <main id="view-hist" hidden>
@@ -248,9 +269,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="row" id="wt-form" hidden>
         <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
         <label class="f">目標體重（kg）<input type="number" id="pf-goal" min="20" max="300" step="0.1" inputmode="decimal"></label>
+        <label class="f check"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
         <button class="btn primary" id="pf-save" type="button">儲存設定</button>
       </div>
       <div class="chart" id="wt-chart"></div>
+    </section>
+    <section class="card period" id="cycle-card">
+      <h2><span class="dot"></span>經期週期</h2>
+      <div class="stats">
+        <div class="stat"><span class="num" id="cy-day">—</span><span id="cy-phase">週期第幾天</span></div>
+        <div class="stat"><span class="num" id="cy-next">—</span><span id="cy-next-l">預計下次來潮</span></div>
+        <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
+      </div>
+      <div class="cycle-body" id="cy-body"></div>
+      <p class="cy-foot">週期和排卵日是依過去紀錄推算的估計值，僅供參考，不能用來避孕。週期經常短於 21 天或長於 35 天、經痛嚴重影響生活，或出血量大到 1–2 小時就要換衛生棉，建議就醫檢查。</p>
     </section>
     <section class="card">
       <h2>最近 14 晚的睡眠</h2>
@@ -504,10 +536,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   // ---------- day form ----------
   function loadDraft() {
     draft = clone(days.get(cur));
-    draft.sleep = draft.sleep || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
+    draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
     dirty = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight();
+    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
     paintSave();
   }
@@ -540,6 +572,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   }
   function isEmpty(d) {
     return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
+      !(d.period && (d.period.flow > 0 || d.period.pain > 0)) &&
       !Object.keys(d.health).some((k) => k === "symptoms" ? d.health.symptoms.length : true);
   }
   let saveChain = Promise.resolve();
@@ -705,7 +738,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       }
     });
     $("chart").innerHTML = ""; $("chart").appendChild(svg);
-    renderWeight();
+    renderWeight(); renderCycle(); paintCycleLine();
 
     const list = $("daylist"); list.innerHTML = "";
     const keys = [...days.keys()].sort().reverse().slice(0, 60);
@@ -743,6 +776,97 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     });
   }
 
+  // ---------- menstrual cycle ----------
+  const FLOW = ["無", "點狀", "少量", "中量", "大量"], PAIN = ["無", "輕微", "中等", "嚴重"];
+  const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+  const md = (s) => Number(s.slice(5, 7)) + "/" + Number(s.slice(8));
+  function periodChips(el, labels, key) {
+    labels.forEach((t, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+      b.addEventListener("click", () => {
+        if (draft.period[key] === i) delete draft.period[key]; else draft.period[key] = i;
+        markDirty(); paintPeriod();
+      });
+      el.appendChild(b);
+    });
+  }
+  periodChips($("p-flow"), FLOW, "flow");
+  periodChips($("p-pain"), PAIN, "pain");
+  function paintPeriod() {
+    [["p-flow", "flow"], ["p-pain", "pain"]].forEach(([id, key]) =>
+      [...$(id).children].forEach((b, i) => b.setAttribute("aria-pressed", draft.period && draft.period[key] === i ? "true" : "false")));
+    paintCycleLine();
+  }
+  // A period start is a day with flow >= 少量 and no such day in the previous 10 days.
+  function cycleInfo(asOf) {
+    const heavy = [...days.keys()].filter((k) => k <= asOf && (days.get(k).period || {}).flow >= 2).sort();
+    const set = new Set(heavy);
+    const starts = heavy.filter((k) => { for (let i = 1; i <= 10; i++) if (set.has(shift(k, -i))) return false; return true; });
+    if (!starts.length) return null;
+    const lens = starts.map((s) => { let n = 0, d = s; while (((days.get(d) || {}).period || {}).flow >= 1 && n < 15) { n++; d = shift(d, 1); } return n; });
+    const gaps = []; for (let i = 1; i < starts.length; i++) { const g = diffDays(starts[i - 1], starts[i]); if (g >= 21 && g <= 45) gaps.push(g); }
+    const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+    const rg = gaps.slice(-6), rl = lens.slice(-6).filter((n) => n >= 2 && n <= 10);
+    const cycleLen = rg.length ? avg(rg) : 28, periodLen = rl.length ? avg(rl) : 5;
+    const last = starts[starts.length - 1], day = diffDays(last, asOf) + 1, ovu = cycleLen - 14;
+    const bleeding = ((days.get(asOf) || {}).period || {}).flow >= 2;
+    const phase = day <= periodLen || bleeding ? "月經期" : day < ovu - 1 ? "濾泡期" : day <= ovu + 1 ? "排卵期" : day <= cycleLen ? "黃體期" : "延遲";
+    const next = shift(last, cycleLen);
+    return { starts, cycleLen, periodLen, day, phase, next, untilNext: diffDays(asOf, next), measured: rg.length > 0 };
+  }
+  function cycleText(ci) {
+    if (!ci) return "記錄「少量」以上的出血量後，會自動計算週期並預測下次來潮。";
+    let s = "週期第 " + ci.day + " 天 · " + ci.phase;
+    if (ci.phase === "延遲") s += " · 比預計晚 " + (-ci.untilNext) + " 天";
+    else if (ci.phase !== "月經期") s += " · 預計 " + md(ci.next) + " 來（還有 " + ci.untilNext + " 天）";
+    if (!ci.measured) s += "（記錄滿兩次週期前，先以 28 天估算）";
+    return s;
+  }
+  function paintCycleLine() { $("cycle-line").textContent = cycleText(cycleInfo(cur)); }
+  const PHASE_TIPS = {
+    "月經期": { hormone: "雌激素和黃體素都在低點，容易疲倦、怕冷，經血也會帶走鐵質。", tips: [
+      ["飲食", "多吃含鐵食物（紅肉、豬肝、深綠色蔬菜、豆類），搭配芭樂、柑橘等維生素 C 幫助吸收；少吃冰冷和太鹹的食物。"],
+      ["睡眠", "比平常早 30 分鐘上床，睡前用熱水袋或泡腳讓腹部保暖，有助放鬆和減輕經痛。"],
+      ["運動", "以散步、伸展、瑜伽等輕度活動為主，經痛時做骨盆伸展，不必勉強高強度訓練。"]] },
+    "濾泡期": { hormone: "雌激素逐漸上升，通常精神、體力和心情都比較好，身體對血糖的調節也較佳。", tips: [
+      ["飲食", "規律吃足蛋白質（蛋、魚、豆腐）和蔬菜，是調整飲食、控制體重比較容易的時期。"],
+      ["睡眠", "睡眠品質通常較好，固定起床時間，把作息調整回來。"],
+      ["運動", "體力最好的階段，適合安排肌力訓練、間歇運動等較高強度的運動。"]] },
+    "排卵期": { hormone: "雌激素到達高峰後排卵，體溫會略微上升，有些人會有輕微下腹悶痛。", tips: [
+      ["飲食", "多喝水、吃足纖維（全穀、蔬果），少吃加工和高鈉食物，減少水腫。"],
+      ["睡眠", "體溫上升可能比較難入睡，房間保持涼爽，睡前少滑手機。"],
+      ["運動", "體力仍然不錯，可維持中高強度運動，記得充分暖身。"]] },
+    "黃體期": { hormone: "黃體素上升，經前雌激素和黃體素一起下降，容易嘴饞、水腫、情緒起伏、睡得較淺。", tips: [
+      ["飲食", "嘴饞時選複合碳水（地瓜、燕麥、糙米）和含鎂食物（堅果、深綠色蔬菜、香蕉），減少甜食、咖啡因和高鈉食物。"],
+      ["睡眠", "固定就寢時間，下午以後避免咖啡和茶；睡前做放鬆呼吸或伸展幫助入睡。"],
+      ["運動", "改成中低強度的有氧、皮拉提斯或散步，有助穩定情緒、減輕經前不適。"]] },
+    "延遲": { hormone: "這次比預估晚來。壓力、睡眠不足、體重明顯變化或作息改變都可能讓週期延後。", tips: [
+      ["飲食", "三餐規律、吃足熱量和蛋白質，避免過度節食。"],
+      ["睡眠", "盡量睡足 7 小時、減少熬夜，壓力大時安排放鬆時間。"],
+      ["提醒", "偶爾延遲幾天很常見；晚超過一週、有懷孕可能，或連續幾個月都不規則，建議就醫檢查。"]] },
+  };
+  function renderCycle() {
+    const off = !!(typeof profile === "object" && profile && profile.cycleOff);
+    $("period-card").hidden = off; $("cycle-card").hidden = off;
+    if (off) return;
+    const ci = cycleInfo(ymd(new Date())), body = $("cy-body"); body.innerHTML = "";
+    if (!ci) {
+      $("cy-day").textContent = "—"; $("cy-phase").textContent = "週期第幾天";
+      $("cy-next").textContent = "—"; $("cy-avg").textContent = "—";
+      const p = document.createElement("p"); p.className = "empty";
+      p.textContent = "在「記錄」頁的經期卡片選出血量（少量以上），這裡會顯示你目前在週期的哪個階段，以及適合這個階段的飲食、睡眠和運動建議。";
+      body.appendChild(p); return;
+    }
+    $("cy-day").textContent = ci.day; $("cy-phase").textContent = "週期第幾天 · " + ci.phase;
+    $("cy-next").textContent = md(ci.next);
+    $("cy-next-l").textContent = ci.untilNext >= 0 ? "預計下次（還有 " + ci.untilNext + " 天）" : "預計日已過 " + (-ci.untilNext) + " 天";
+    $("cy-avg").textContent = ci.cycleLen; $("cy-avg-l").textContent = ci.measured ? "平均週期 · 經期約 " + ci.periodLen + " 天" : "暫以 28 天估算";
+    const t = PHASE_TIPS[ci.phase];
+    const h = document.createElement("p"); h.className = "hormone"; h.textContent = ci.phase + "：" + t.hormone; body.appendChild(h);
+    t.tips.forEach(([k, v]) => { const d = document.createElement("div"); d.className = "tip"; const b = document.createElement("b"); b.textContent = k; const s = document.createElement("span"); s.textContent = v; d.append(b, s); body.appendChild(d); });
+    const st = document.createElement("p"); st.className = "starts"; st.textContent = "最近開始日：" + ci.starts.slice(-4).map(md).join("、"); body.appendChild(st);
+  }
+
   // ---------- profile / advice meta docs (ids start with "_", filtered out of the day list) ----------
   let profile = {}, advice = null;
   async function getMeta(name) {
@@ -756,7 +880,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   async function loadMeta() {
     try { profile = (await getMeta("profile")) || {}; } catch (e) {}
     try { advice = await getMeta("advice"); } catch (e) {}
-    renderWeight(); renderAdvice();
+    renderWeight(); renderAdvice(); renderCycle();
   }
 
   // ---------- weight ----------
@@ -781,7 +905,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       $("wt-bmi").textContent = bmi.toFixed(1);
       $("wt-bmi-l").textContent = "BMI · " + (bmi < 18.5 ? "過輕" : bmi < 24 ? "正常範圍" : bmi < 27 ? "過重" : "肥胖");
     } else { $("wt-bmi").textContent = "—"; $("wt-bmi-l").textContent = "BMI（設定身高後顯示）"; }
-    $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || "";
+    $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
 
     // 30-day line chart
     const today = ymd(new Date()), start = shift(today, -29);
@@ -817,13 +941,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   $("pf-save").addEventListener("click", async () => {
     const h = Number($("pf-height").value), g = Number($("pf-goal").value);
     const next = {}; if (h >= 100 && h <= 250) next.height = h; if (g >= 20 && g <= 300) next.goal = g;
-    try { await setMeta("profile", next); profile = next; $("wt-form").hidden = true; renderWeight(); }
+    if (!$("pf-cycle").checked) next.cycleOff = true;
+    try { await setMeta("profile", next); profile = next; $("wt-form").hidden = true; renderWeight(); renderCycle(); }
     catch (e) { $("pf-save").textContent = "儲存失敗，再試一次"; }
   });
 
   // ---------- health advice ----------
   const ADV_PROMPT = "你是台灣的營養師兼健康教練。以下是使用者最近 7 天的生活紀錄（JSON，缺的欄位代表沒記）。" +
     "請用繁體中文、親切直接的語氣，根據實際數字給建議：引用具體數字，建議要具體可執行（例如「晚餐後散步 20 分鐘」而不是「多運動」）。" +
+    "如果有 cycle（月經週期）資料，請依目前的週期階段和荷爾蒙變化（月經期、濾泡期、排卵期、黃體期）調整飲食、睡眠和運動建議，並說明原因。" +
     "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考。不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
     "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"good\":[\"做得好的地方，2-3 點\"],\"improve\":[\"最值得調整的地方，2-3 點\"],\"tips\":[\"這週可以試的具體做法，3 點\"],\"see_doctor\":\"\"}\n\n紀錄：";
   function weekSummary() {
@@ -839,6 +965,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         kcal: n ? Math.round(n.kcal) : undefined, protein_g: n ? Math.round(n.protein) : undefined,
         carbs_g: n ? Math.round(n.carbs) : undefined, fat_g: n ? Math.round(n.fat) : undefined, sodium_mg: n ? Math.round(n.sodium) : undefined,
         water_cups: r.water || undefined, mood_1to5: h.mood, energy_1to5: h.energy, exercise_min: h.exercise,
+        period_flow: r.period && r.period.flow > 0 ? FLOW[r.period.flow] : undefined,
+        period_pain: r.period && r.period.pain > 0 ? PAIN[r.period.pain] : undefined,
         weight_kg: h.weight, symptoms: (h.symptoms || []).length ? h.symptoms : undefined, note: [s.note, h.note].filter(Boolean).join("；") || undefined,
       });
     }
@@ -869,8 +997,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     if (!week.length) { msg.textContent = "最近 7 天還沒有紀錄，先記錄幾天再來產生建議"; return; }
     advBusy = true; $("adv-btn").disabled = true; msg.textContent = "Claude 正在看你這週的紀錄…";
     const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal };
+    const ci = profile.cycleOff ? null : cycleInfo(ymd(new Date()));
+    const cycle = ci ? { cycle_day: ci.day, phase: ci.phase, next_period: ci.next, avg_cycle_days: ci.cycleLen, estimated: !ci.measured } : undefined;
     try {
-      const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, days: week }), { cache: false });
+      const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, days: week }), { cache: false });
       const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
       const next = { summary: String(r.summary || "").slice(0, 300), good: clean(r.good), improve: clean(r.improve), tips: clean(r.tips),
         see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
