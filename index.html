@@ -137,6 +137,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .wk-set b { font-size: 14px; font-weight: 500; }
 .wk-set small { display: block; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .wk-set input { padding: 6px 8px; font-size: 14px; }
+.wk-extra { display: grid; gap: 8px; }
+.wk-extra .lbl { font-size: 13px; color: var(--muted); }
+.wk-x { display: grid; grid-template-columns: 1fr 7.5em auto; gap: 6px; align-items: center; }
+.wk-x input { padding: 6px 8px; font-size: 14px; min-width: 0; }
+.wk-x button { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
+.wk-x small { grid-column: 1 / -1; font-size: 11px; color: var(--muted); margin-top: -4px; }
+.wk-extra .add { justify-self: start; font-size: 13px; padding: 6px 12px; border-color: var(--body); color: var(--body); }
+.wk-adv-box { display: grid; gap: 10px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.wk-adv-box p { margin: 0; }
 .wk-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .wk-day { display: grid; gap: 2px; justify-items: center; padding: 6px 2px; border-radius: 8px; border: 1px solid var(--line); font-size: 11px; text-align: center; min-width: 0; }
 .wk-day .d { color: var(--muted); }
@@ -280,6 +289,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <div class="chips wk-chips" id="wk-type"></div>
         <p class="wk-hint" id="wk-hint"></p>
         <div class="wk-sets" id="wk-sets" hidden></div>
+        <div class="wk-extra" id="wk-extra" hidden></div>
+        <datalist id="wk-names"></datalist>
       </div>
       <div><div class="fieldlabel">今天有的症狀</div><div class="chips" id="symptoms"></div></div>
       <label class="f">備註<textarea id="healthnote" placeholder="例如：吃藥、看醫生、血壓 120/80"></textarea></label>
@@ -322,6 +333,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </ul>
       </details>
       <p class="fieldlabel" id="wk-inbody"></p>
+      <div class="wk-adv-box">
+        <h3 class="subhead">運動與健康建議</h3>
+        <p class="empty" id="wk-adv-empty">Claude 會看你今天的睡眠、精神、經期，以及最近 4 週的訓練紀錄（動作、重量、次數），告訴你今天怎麼練、哪裡進步了、下次怎麼加量。</p>
+        <div class="advice" id="wk-adv" hidden></div>
+        <button class="btn primary" id="wk-adv-btn" type="button">產生今天的運動建議</button>
+        <p class="fieldlabel" id="wk-adv-msg" hidden></p>
+      </div>
     </section>
     <section class="card weight-card">
       <h2><span class="dot" style="background:var(--meal)"></span>體重追蹤</h2>
@@ -689,7 +707,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   function isEmpty(d) {
     return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
       !(d.period && (d.period.flow > 0 || d.period.pain > 0)) &&
-      !Object.keys(d.health).some((k) => k === "symptoms" ? d.health.symptoms.length : true);
+      !Object.keys(d.health).some((k) => {
+        const v = d.health[k];
+        if (k === "extra") return Array.isArray(v) && v.some((e) => e && e.name);
+        if (Array.isArray(v)) return v.length > 0;
+        if (v && typeof v === "object") return Object.keys(v).length > 0;
+        return v != null;
+      });
   }
   let saveChain = Promise.resolve();
   function saveDraft() { saveChain = saveChain.then(doSave, doSave); return saveChain; }
@@ -699,6 +723,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     const date = cur;
     const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
     body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
+    if (body.health && Array.isArray(body.health.extra)) {
+      body.health.extra = body.health.extra.filter((e) => e && e.name);
+      if (!body.health.extra.length) delete body.health.extra;
+    }
     saving = true; paintSave();
     try {
       if (mode === "db") await col.doc(date).set(body);
@@ -1121,7 +1149,136 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       });
       row.append(info, inp); box.appendChild(row);
     });
+    paintExtra();
   }
+  // user-defined exercises: health.extra = [{ name, detail }]
+  function lastExtra(name, before) {
+    if (!name) return null;
+    const keys = [...days.keys()].filter((k) => k < before).sort().reverse();
+    for (const k of keys) {
+      const x = ((days.get(k).health || {}).extra || []).find((e) => e && e.name === name);
+      if (x) return { d: k, v: x.detail || "有做" };
+      const s = (days.get(k).health || {}).sets; if (s && s[name]) return { d: k, v: s[name] };
+    }
+    return null;
+  }
+  function paintNames() {
+    const set = new Set();
+    days.forEach((r) => ((r.health || {}).extra || []).forEach((e) => e && e.name && set.add(e.name)));
+    const dl = $("wk-names"); dl.innerHTML = "";
+    [...set].sort().forEach((n) => { const o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+  }
+  function paintExtra() {
+    const h = draft.health, k = h.workout, box = $("wk-extra");
+    box.innerHTML = ""; box.hidden = !k || k === "rest";
+    if (box.hidden) return;
+    paintNames();
+    const lbl = document.createElement("div"); lbl.className = "lbl";
+    lbl.textContent = k === "A" || k === "B" ? "其他動作（自訂）" : "做了什麼運動（自訂）";
+    box.appendChild(lbl);
+    const list = h.extra || [];
+    list.forEach((e, i) => {
+      const row = document.createElement("div"); row.className = "wk-x";
+      const n = document.createElement("input"); n.type = "text"; n.id = "wk-x-name-" + i; n.maxLength = 30; n.value = e.name || "";
+      n.placeholder = k === "A" || k === "B" ? "動作，例：二頭彎舉" : "例：飛輪、跳舞、游泳"; n.setAttribute("list", "wk-names"); n.setAttribute("aria-label", "運動名稱");
+      const d = document.createElement("input"); d.type = "text"; d.id = "wk-x-det-" + i; d.maxLength = 40; d.value = e.detail || "";
+      d.placeholder = k === "A" || k === "B" ? "3kg×12×3" : "30 分"; d.setAttribute("aria-label", "重量、次數或時間");
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這個動作");
+      const hint = document.createElement("small");
+      const paintHint = () => { const l = lastExtra(n.value.trim(), cur); hint.textContent = l ? "上次 " + md(l.d) + "：" + l.v : ""; hint.hidden = !l; };
+      n.addEventListener("input", () => { e.name = n.value.trim(); markDirty(); paintHint(); });
+      d.addEventListener("input", () => { e.detail = d.value.trim(); markDirty(); });
+      x.addEventListener("click", () => { h.extra.splice(i, 1); markDirty(); paintExtra(); });
+      paintHint();
+      row.append(n, d, x, hint); box.appendChild(row);
+    });
+    const add = document.createElement("button"); add.type = "button"; add.className = "btn add"; add.textContent = "＋ 新增其他動作";
+    add.addEventListener("click", () => {
+      h.extra = h.extra || []; h.extra.push({ name: "", detail: "" }); paintExtra();
+      const inp = $("wk-x-name-" + (h.extra.length - 1)); if (inp) inp.focus();
+    });
+    box.appendChild(add);
+  }
+
+  // ---------- workout advice ----------
+  let wkAdvice = null;
+  const WK_ADV_PROMPT = "你是台灣的運動教練兼營養師。使用者的運動計畫目標是增加骨骼肌、加強上半身，每週 3 次肌力訓練（A：上半身＋核心；B：全身）加 2 次輕鬆活動，有氧不要過量。" +
+    "以下 JSON 有：today（今天的睡眠、精神、心情、症狀、經期）、plan_today（今天原本排的課表）、workouts（最近 28 天的運動紀錄，含動作、重量次數、自訂動作）、week_counts（每週肌力次數）、inbody（最近的身體組成）、cycle（月經週期階段）。" +
+    "請用繁體中文、具體可照做的方式回答，引用使用者的實際紀錄（日期、重量、次數），根據今天的狀態調整強度：睡不好、精神差、經期前幾天或有不適就降低強度或建議休息；狀態好且某動作已能輕鬆做到上限次數，就建議加重量或次數。" +
+    "連續多天沒運動要溫和鼓勵、從輕量開始。不要做醫療診斷，有疼痛或不適持續請就醫。" +
+    "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結最近的運動狀況\",\"today\":\"今天建議怎麼練：做哪一課表或休息、強度、要注意什麼，2-3 句\"," +
+    "\"progress\":[\"進步或做得好的地方，1-3 點\"],\"adjust\":[\"下次怎麼調整重量、次數、頻率或動作，2-3 點\"],\"recovery\":[\"配合訓練的飲食、睡眠、恢復建議，2-3 點\"],\"caution\":\"需要注意的事，沒有就空字串\"}\n\n資料：";
+  function workoutData() {
+    const today = ymd(new Date()), t = days.get(today) || {}, s = t.sleep || {}, h = t.health || {}, m = sleepMin(s);
+    const workouts = [];
+    for (let i = 27; i >= 0; i--) {
+      const d = shift(today, -i), r = days.get(d); if (!r) continue;
+      const hh = r.health || {};
+      const extra = (hh.extra || []).filter((e) => e && e.name).map((e) => e.name + (e.detail ? " " + e.detail : ""));
+      if (!hh.workout && !(hh.exercise > 0) && !extra.length) continue;
+      workouts.push({ date: d, workout: hh.workout && WORKOUTS[hh.workout] ? WORKOUTS[hh.workout].full : undefined, minutes: hh.exercise,
+        sets: hh.sets && Object.keys(hh.sets).length ? hh.sets : undefined, extra: extra.length ? extra : undefined, energy_1to5: hh.energy });
+    }
+    const weekCounts = [];
+    for (let w = 3; w >= 0; w--) {
+      const start = shift(today, -((parse(today).getDay() + 6) % 7) - 7 * w); let n = 0;
+      for (let i = 0; i < 7; i++) { const wk = ((days.get(shift(start, i)) || {}).health || {}).workout; if (wk === "A" || wk === "B") n++; }
+      weekCounts.push({ week_of: start, strength_sessions: n });
+    }
+    const ci = profile.cycleOff ? null : cycleInfo(today);
+    return {
+      date: today,
+      today: { sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, sleep_quality_1to5: s.quality, nap_min: s.nap || undefined,
+        energy_1to5: h.energy, mood_1to5: h.mood, symptoms: (h.symptoms || []).length ? h.symptoms : undefined,
+        period_flow: t.period && t.period.flow > 0 ? FLOW[t.period.flow] : undefined, period_pain: t.period && t.period.pain > 0 ? PAIN[t.period.pain] : undefined,
+        logged_workout: h.workout && WORKOUTS[h.workout] ? WORKOUTS[h.workout].full : undefined },
+      plan_today: WORKOUTS[WEEK_PLAN[parse(today).getDay()]].full,
+      workouts, week_counts: weekCounts,
+      inbody: ibSorted().slice(-2).map((e) => ({ date: e.date, weight: e.weight, smm: e.smm, fatMass: e.fatMass, pbf: e.pbf })),
+      cycle: ci ? { cycle_day: ci.day, phase: ci.phase } : undefined,
+    };
+  }
+  function renderWkAdvice() {
+    const box = $("wk-adv"); box.innerHTML = "";
+    if (!wkAdvice) { box.hidden = true; $("wk-adv-empty").hidden = false; $("wk-adv-btn").textContent = "產生今天的運動建議"; return; }
+    box.hidden = false; $("wk-adv-empty").hidden = true; $("wk-adv-btn").textContent = "重新產生運動建議";
+    const p = document.createElement("p"); p.className = "sum"; p.textContent = wkAdvice.summary || ""; box.appendChild(p);
+    if (wkAdvice.today) {
+      const d = document.createElement("div"); const h = document.createElement("h3"); h.textContent = "🏋️ 今天怎麼練";
+      const t = document.createElement("p"); t.className = "wk-hint"; t.textContent = wkAdvice.today; d.append(h, t); box.appendChild(d);
+    }
+    [["progress", "📈 進步的地方"], ["adjust", "🔧 下次怎麼調整"], ["recovery", "🍚 飲食與恢復"]].forEach(([k, label]) => {
+      const list = Array.isArray(wkAdvice[k]) ? wkAdvice[k] : []; if (!list.length) return;
+      const div = document.createElement("div"); const h = document.createElement("h3"); h.textContent = label; div.appendChild(h);
+      const ul = document.createElement("ul"); list.forEach((t) => { const li = document.createElement("li"); li.textContent = String(t); ul.appendChild(li); });
+      div.appendChild(ul); box.appendChild(div);
+    });
+    if (wkAdvice.caution) { const d = document.createElement("div"); d.className = "doc"; d.textContent = "⚠️ " + wkAdvice.caution; box.appendChild(d); }
+    const f = document.createElement("div"); f.className = "foot";
+    f.textContent = (wkAdvice.createdAt ? "產生於 " + new Date(wkAdvice.createdAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "，依當時 " + (wkAdvice.sessions || 0) + " 筆運動紀錄。" : "") + "由 Claude 產生，僅供參考；有疼痛或不適請停止運動並就醫。";
+    box.appendChild(f);
+  }
+  let wkAdvBusy = false;
+  $("wk-adv-btn").addEventListener("click", async () => {
+    if (wkAdvBusy) return;
+    const msg = $("wk-adv-msg"); msg.hidden = false;
+    if (!sample) { msg.textContent = "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"; return; }
+    const data = workoutData();
+    wkAdvBusy = true; $("wk-adv-btn").disabled = true;
+    msg.textContent = data.workouts.length ? "Claude 正在看你最近 " + data.workouts.length + " 筆運動紀錄…" : "還沒有運動紀錄，Claude 會依今天的狀態給你開始的建議…";
+    try {
+      const r = await sample.json(WK_ADV_PROMPT + JSON.stringify(data), { cache: false });
+      const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 4).map((t) => String(t).slice(0, 220));
+      const next = { summary: String(r.summary || "").slice(0, 300), today: String(r.today || "").slice(0, 400), progress: clean(r.progress),
+        adjust: clean(r.adjust), recovery: clean(r.recovery), caution: String(r.caution || "").slice(0, 300),
+        createdAt: new Date().toISOString(), sessions: data.workouts.length };
+      wkAdvice = next; renderWkAdvice(); msg.hidden = true;
+      try { await setMeta("workoutAdvice", next); } catch (e) {}
+    } catch (e) {
+      const c = e && e.code;
+      msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
+    } finally { wkAdvBusy = false; $("wk-adv-btn").disabled = false; }
+  });
   function renderPlan() {
     const today = ymd(new Date()), t = parse(today);
     const monday = shift(today, -((t.getDay() + 6) % 7));
@@ -1305,6 +1462,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   async function loadMeta() {
     try { profile = (await getMeta("profile")) || {}; } catch (e) {}
     try { advice = await getMeta("advice"); } catch (e) {}
+    try { wkAdvice = await getMeta("workoutAdvice"); } catch (e) {}
+    renderWkAdvice();
     try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) {}
     renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout();
   }
@@ -1399,6 +1558,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         carbs_g: n ? Math.round(n.carbs) : undefined, fat_g: n ? Math.round(n.fat) : undefined, sodium_mg: n ? Math.round(n.sodium) : undefined,
         water_cups: r.water || undefined, mood_1to5: h.mood, energy_1to5: h.energy, exercise_min: h.exercise,
         workout: h.workout && WORKOUTS[h.workout] ? WORKOUTS[h.workout].full : undefined, workout_sets: h.sets && Object.keys(h.sets).length ? h.sets : undefined,
+        workout_extra: (h.extra || []).filter((e) => e && e.name).length ? h.extra.filter((e) => e && e.name).map((e) => e.name + (e.detail ? " " + e.detail : "")) : undefined,
         period_flow: r.period && r.period.flow > 0 ? FLOW[r.period.flow] : undefined,
         period_pain: r.period && r.period.pain > 0 ? PAIN[r.period.pain] : undefined,
         weight_kg: h.weight, symptoms: (h.symptoms || []).length ? h.symptoms : undefined, note: [s.note, h.note].filter(Boolean).join("；") || undefined,
