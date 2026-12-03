@@ -2,7 +2,9 @@
 
 👉 **[打開每日身體日誌](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ)**
 
-（需要先登入 claude.ai，這個頁面目前只有本人能打開。）
+📖 **[使用說明（含 iPhone 捷徑設定）](https://claude.ai/artifact/Qw5sMXGVy7RNNQZ6QxbCYG)**，原始檔是 [`GUIDE.html`](GUIDE.html)。
+
+（需要先登入 claude.ai。頁面擁有者要在 Share 選單開放連結，其他人才能打開。用分享連結打開的人，紀錄只會存在自己手機的瀏覽器裡。）
 
 這是一個用手機記錄睡眠、飲食和身體狀況的網頁日誌，整個程式只有一個檔案：`index.html`。
 

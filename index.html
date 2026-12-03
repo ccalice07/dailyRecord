@@ -1902,6 +1902,12 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
     sample = smp; if (!dirty) paintMeals(); initPhoto();
     const uid = user ? await user.id() : null;
     if (!db || !uid) { useLocal("只存在本機"); return; }
+    // Visitors opening a shared link can read but not write the store: keep their journal on this phone instead.
+    let canWrite = null; try { canWrite = await user.can("data.write"); } catch (e) {}
+    if (canWrite === false) {
+      $("localnote").textContent = "你是用分享連結開啟的，紀錄只存在這支手機的瀏覽器裡，別人看不到。清除 Safari 的網站資料會一起清掉。";
+      useLocal("存在這支手機"); return;
+    }
     mode = "db"; col = db.collection("data/users/" + uid);
     $("status").textContent = "讀取紀錄中…";
     let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
