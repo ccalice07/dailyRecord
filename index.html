@@ -224,7 +224,14 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
 .photo-status span { min-width: 0; }
 .naps { display: flex; flex-wrap: wrap; gap: 6px; }
 .napchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--night-soft); color: var(--night); }
-.napchip button { border: 0; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 6px; }
+.napchip .napedit { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; }
+.napchip.editing { outline: 2px solid var(--night); }
+.napform { display: grid; gap: 8px; }
+.napacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.napacts #napAdd { border-color: var(--night); color: var(--night); }
+.napmsg { font-size: 12px; color: var(--muted); }
+.napmsg.err { color: var(--danger); }
+.napchip button.napx { border: 0; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 6px; }
 .meal .nut { display: block; margin-top: 4px; font-size: 12px; color: var(--ink); }
 .meal .nut.wait { color: var(--muted); }
 .meal .nutbtn { font-size: 12px; color: var(--meal); text-decoration: underline; padding: 0; margin-top: 4px; }
@@ -275,6 +282,17 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
         <label class="f">小睡合計（分鐘）<input type="number" id="nap" min="0" max="600" inputmode="numeric" placeholder="0"></label>
       </div>
       <div class="naps" id="naps" hidden></div>
+      <div class="napform">
+        <div class="row">
+          <label class="f">小睡開始<input type="time" id="napStart"></label>
+          <label class="f">小睡結束<input type="time" id="napEnd"></label>
+        </div>
+        <div class="napacts">
+          <button class="btn" id="napAdd" type="button">＋ 新增小睡</button>
+          <button class="btn" id="napCancel" type="button" hidden>取消</button>
+          <span class="napmsg num" id="napMsg"></span>
+        </div>
+      </div>
       <div><div class="fieldlabel">睡眠品質</div><div class="scale" id="sleepq"></div></div>
       <label class="f">睡眠備註<textarea id="sleepnote" placeholder="例如：做夢很多、很難入睡"></textarea></label>
     </section>
@@ -764,7 +782,7 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
     draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
     dirty = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-    paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
+    resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
     paintSave();
   }
@@ -887,21 +905,65 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
       if (await saveDraft()) $("savemsg").textContent = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
     } catch (e) { $("savemsg").textContent = "記錄失敗，請檢查網路後再按一次"; }
   }
+  var napEditing = -1;
   function paintNaps() {
     const box = $("naps"), naps = (draft.sleep.naps || []);
     box.innerHTML = ""; box.hidden = !naps.length;
+    $("nap").readOnly = naps.length > 0;
+    $("nap").title = naps.length ? "由下面的小睡時段自動加總" : "";
     naps.forEach((n, i) => {
-      const row = document.createElement("span"); row.className = "napchip num";
-      row.textContent = "小睡 " + n.start + "–" + n.end + "（" + n.min + " 分）";
-      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這段小睡");
+      const row = document.createElement("span"); row.className = "napchip num" + (i === napEditing ? " editing" : "");
+      const t = document.createElement("button"); t.type = "button"; t.className = "napedit";
+      t.textContent = "小睡 " + n.start + "–" + n.end + "（" + n.min + " 分）";
+      t.setAttribute("aria-label", "編輯這段小睡 " + n.start + " 到 " + n.end);
+      t.addEventListener("click", () => {
+        napEditing = i; $("napStart").value = n.start; $("napEnd").value = n.end;
+        $("napAdd").textContent = "更新這段"; $("napCancel").hidden = false; paintNapLen(); paintNaps();
+      });
+      const x = document.createElement("button"); x.type = "button"; x.className = "napx"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這段小睡");
       x.addEventListener("click", () => {
         draft.sleep.naps.splice(i, 1);
         draft.sleep.nap = draft.sleep.naps.reduce((a, q) => a + q.min, 0);
-        $("nap").value = draft.sleep.nap || ""; markDirty(); paintNaps();
+        $("nap").value = draft.sleep.nap || ""; resetNapForm(); markDirty(); paintNaps();
       });
-      row.appendChild(x); box.appendChild(row);
+      row.appendChild(t); row.appendChild(x); box.appendChild(row);
     });
   }
+  // manual nap entry: "from HH:MM to HH:MM", crossing midnight allowed
+  const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const napLen = (a, b) => (toMin(b) - toMin(a) + 1440) % 1440;
+  function napMsg(text, err) { const m = $("napMsg"); m.textContent = text; m.classList.toggle("err", !!err); }
+  function paintNapLen() {
+    const a = $("napStart").value, b = $("napEnd").value;
+    if (a && b) { const l = napLen(a, b); napMsg(l ? "共 " + fmtH(l) : "開始和結束不能相同", !l); } else napMsg("");
+  }
+  function resetNapForm() {
+    napEditing = -1; $("napStart").value = ""; $("napEnd").value = "";
+    $("napAdd").textContent = "＋ 新增小睡"; $("napCancel").hidden = true; napMsg("");
+  }
+  async function addNap() {
+    const a = $("napStart").value, b = $("napEnd").value;
+    if (!a || !b) { napMsg("請填開始和結束時間", true); return; }
+    const min = napLen(a, b);
+    if (min < 5) { napMsg("小睡至少要 5 分鐘", true); return; }
+    if (min > 720) { napMsg("超過 12 小時，請確認時間；夜間主要睡眠請填在上面的上床／起床", true); return; }
+    const s = draft.sleep; s.naps = s.naps || [];
+    const seg = { start: a, end: b, min }, editing = napEditing;
+    const ov = (x, y) => { const xs = toMin(x.start), ys = toMin(y.start), xe = xs + x.min, ye = ys + y.min;
+      return [0, 1440, -1440].some((d) => xs < ye + d && ys + d < xe); };
+    const overlap = s.naps.some((n, i) => i !== editing && ov(n, seg));
+    if (editing >= 0 && editing < s.naps.length) s.naps[editing] = seg; else s.naps.push(seg);
+    s.naps.sort((p, q) => toMin(p.start) - toMin(q.start));
+    s.nap = s.naps.reduce((t, n) => t + n.min, 0);
+    $("nap").value = s.nap;
+    resetNapForm(); paintNaps(); markDirty();
+    if (overlap) napMsg("已加入，但和另一段小睡時間重疊，請確認", true);
+    if (await saveDraft()) $("savemsg").textContent = (editing >= 0 ? "已更新小睡 " : "已新增小睡 ") + a + "–" + b + "（" + fmtH(min) + "）✓";
+  }
+  $("napStart").addEventListener("input", paintNapLen);
+  $("napEnd").addEventListener("input", paintNapLen);
+  $("napAdd").addEventListener("click", addNap);
+  $("napCancel").addEventListener("click", () => { resetNapForm(); paintNaps(); });
   $("stamp-bed").addEventListener("click", () => stamp("bed"));
   $("stamp-wake").addEventListener("click", () => stamp("wake"));
   function readHash() {
