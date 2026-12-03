@@ -1,0 +1,193 @@
+<title>身體日誌使用說明</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE everyday: a friendly quick-start card handed to a friend
+   IDEA the journal's own day: one 24-hour ribbon showing when each shortcut fires
+   PICTURE a full-width day ribbon (night shaded, sleep focus on/off, record + water + report pins)
+   COLOUR the journal's palette: night blue leads, meal orange + body green support, rose accent
+   TYPE Noto Sans TC 900 display + Noto Sans TC text, IBM Plex Mono for links
+   LAYOUT title + ribbon across the top; numbered sections stacked, shortcut recipes as cards (2 cols ≥720px) */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#11171b);--ink:light-dark(#18242b,#e6edf0);--muted:light-dark(#55646c,#9aa9b1);--line:light-dark(#d5dee2,#2c373d);
+  --night:light-dark(#2f4178,#9fb1ea);--night-soft:light-dark(#e3e8f5,#1f2942);--meal:light-dark(#b0581f,#e7a06d);--meal-soft:light-dark(#f8ebe0,#3a2a1f);
+  --body:light-dark(#22715b,#73c9ad);--body-soft:light-dark(#def0e9,#1b332d);--rose:light-dark(#a8405f,#ec9ab4);--rose-soft:light-dark(#f7e4eb,#3a222c);--panel:light-dark(#f5f7f9,#182025);--hero:light-dark(#2f4178,#1c2747)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:980px;margin:0 auto}
+.top{background:var(--hero);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.5rem)}
+.top h1{font-weight:900;font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:-.01em;margin:0 0 10px}
+.top p{margin:0;max-width:36em;color:#dfe5f7}
+.open{display:inline-flex;align-items:center;gap:10px;margin-top:18px;background:#fff;color:#2f4178;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none}
+.ribbon{margin-top:28px;background:color-mix(in srgb,#000 22%,var(--night));border-radius:16px;padding:16px 16px 10px}
+.ribbon h2{font-size:14px;font-weight:500;margin:0 0 8px;color:#dfe5f7}
+.fig{position:relative;height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px "Noto Sans TC",sans-serif;fill:#fff}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#dfe5f7;margin-top:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+h2.sec{font-size:clamp(22px,3vw,28px);font-weight:900;margin:0 0 6px;display:flex;gap:12px;align-items:baseline}
+h2.sec b{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:15px;color:var(--night);background:var(--night-soft);border-radius:8px;padding:1px 9px}
+.lead{margin:0 0 16px;color:var(--muted);max-width:44em}
+section+section{border-top:1px solid var(--line)}
+ol.steps{margin:0;padding-left:1.3em;display:grid;gap:6px;max-width:44em}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start}
+.card h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:center}
+.card h3 i{width:12px;height:12px;border-radius:50%;flex:none}
+.card p{margin:0}
+.card ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.s{--c:var(--night)}.m{--c:var(--meal)}.h{--c:var(--body)}.r{--c:var(--rose)}
+.card h3 i{background:var(--c)}
+.url{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 10px}
+.url code{flex:1;font:13px/1.4 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.url button{flex:none;font:inherit;font-size:13px;border:1px solid var(--night);color:var(--night);background:var(--night-soft);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px}
+.when{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.common{background:var(--night-soft);border-radius:14px;padding:16px;margin-bottom:14px}
+.common ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:4px}
+.must{font-weight:700;color:var(--night)}
+.faq{display:grid;gap:8px;max-width:48em}
+.faq div{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.faq span:first-child{font-weight:700;color:var(--meal)}
+.note{background:var(--rose-soft);border-radius:14px;padding:14px 16px;max-width:48em}
+.note ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+footer{color:var(--muted);font-size:13px}
+</style>
+
+<header class="band top"><div class="in">
+  <h1>每日身體日誌<br>使用說明</h1>
+  <p>用手機記錄睡眠、飲食、喝水、身體狀況、運動和經期。Claude 會幫你估算營養，並整理每週報告。搭配 iPhone 捷徑，就能自動提醒你記錄。</p>
+  <a class="open" href="https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ">打開日誌 →</a>
+  <div class="ribbon">
+    <h2>設好捷徑之後，你的一天大概是這樣</h2>
+    <div class="fig" id="fig"></div>
+    <div class="key"><span><i style="background:#9fb1ea"></i>睡眠計時（專注模式）</span><span><i style="background:#ffd27a"></i>提醒記錄</span><span><i style="background:#7fd4ff"></i>喝水 +1</span><span><i style="background:#ec9ab4"></i>週日的週報</span></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="in">
+  <h2 class="sec"><b>1</b>第一次打開</h2>
+  <ol class="steps">
+    <li>用 iPhone 的 Safari 點上面的「打開日誌」，然後登入 claude.ai。</li>
+    <li>點 Safari 下方的分享按鈕，選「<b>加入主畫面</b>」，之後就能像 App 一樣從主畫面打開。</li>
+    <li>第一次使用 AI 估算時，頁面會問你是否允許，按允許就好。估算用的是你自己的 Claude 額度。</li>
+    <li>到「回顧 → 體重追蹤 → 設定目標」填身高、目標體重和每天要喝幾杯水。不需要經期追蹤的話，可以在這裡關掉。</li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2 class="sec"><b>2</b>每天怎麼記</h2>
+  <p class="lead">「記錄」分頁從上到下分成四張卡片，有想到的再填就好，最後按下方的「<b>儲存</b>」。</p>
+  <div class="grid">
+    <div class="card s"><h3><i></i>睡眠</h3><ul>
+      <li>睡前按「🌙 我要睡了」，醒來按「☀️ 我起床了」，會自動計時。</li>
+      <li>也可以直接填上床和起床時間。</li>
+      <li>小睡可以在「小睡開始／結束」填時間，例如 18:30–19:50，按「＋ 新增小睡」。</li>
+    </ul></div>
+    <div class="card m"><h3><i></i>飲食與喝水</h3><ul>
+      <li>寫下吃了什麼，例如「雞腿便當、飯半碗」，Claude 會估算熱量和蛋白質。</li>
+      <li>也可以按「📷 拍照估算」直接拍餐點。</li>
+      <li>喝一杯水（約 250 ml）就按一下 ＋。</li>
+    </ul></div>
+    <div class="card h"><h3><i></i>身體與運動</h3><ul>
+      <li>記錄心情、精神、症狀、體重和運動時間。</li>
+      <li>選「肌力 A／B」可以記錄每組的重量和次數，也能自訂動作。</li>
+    </ul></div>
+    <div class="card r"><h3><i></i>經期</h3><ul>
+      <li>來的那幾天選出血量和經痛程度。</li>
+      <li>在回顧頁可以補登以前的經期，預測會更準。</li>
+    </ul></div>
+  </div>
+  <p class="lead" style="margin-top:16px">「<b>回顧</b>」分頁可以看每週健康報告（和上週比較）、Claude 健康建議、運動計畫、體重趨勢、InBody 和經期週期。往下捲之後，右下角會出現「↑」按鈕，點一下回到最上面。</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2 class="sec"><b>3</b>設定 iPhone 捷徑</h2>
+  <p class="lead">網頁本身沒辦法跳通知，所以要用 iPhone 內建的「捷徑」App 來提醒。每個自動化的建立方式都一樣，只是觸發條件和網址不同。</p>
+  <div class="common">
+    <b>每一個自動化都這樣建：</b>
+    <ol>
+      <li>打開「捷徑」→ 下方「<b>自動化</b>」→ 右上角 ＋。</li>
+      <li>選觸發條件（下面每張卡片有寫），時間類的「重複」選「每天」。</li>
+      <li>選「<span class="must">執行前確認</span>」。不要選「立即執行」，否則不會跳通知。</li>
+      <li>下一步選「新增動作」，搜尋「<b>打開 URL</b>」，把卡片上的網址貼進去，按完成。</li>
+    </ol>
+  </div>
+  <div class="grid" id="recipes"></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2 class="sec"><b>4</b>捷徑沒有跳出來？</h2>
+  <div class="faq">
+    <div><span>1</span><span>確認時間是<b>下午</b> 4:00，而不是上午；「重複」選了每天；自動化的開關是開著的。</span></div>
+    <div><span>2</span><span>如果是今天過了那個時間才建立的，要等<b>明天</b>才會第一次觸發。</span></div>
+    <div><span>3</span><span>到「設定 → 通知 → 捷徑」：打開「允許通知」，橫幅樣式選「持續」，並確認「捷徑」沒有被放進「排定摘要」。</span></div>
+    <div><span>4</span><span>開著專注模式（工作、勿擾、睡眠）時，通知會被擋掉。到「設定 → 專注模式 → 該模式 → App」，把「捷徑」加入允許清單。</span></div>
+    <div><span>5</span><span>想測試的話，先把時間改成 2 分鐘後，鎖定手機等通知。有跳出來就代表設定正確，再把時間改回去。</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2 class="sec"><b>5</b>隱私與注意事項</h2>
+  <div class="note"><ul>
+    <li>每個人的紀錄都是分開的，別人看不到你的資料，你也看不到別人的。</li>
+    <li>用分享連結打開時，紀錄只存在<b>這支手機的瀏覽器</b>裡。換手機或清除 Safari 的網站資料，紀錄就會不見。</li>
+    <li>營養、週期、排卵日和各種建議都是估計值，只能當參考，不能取代醫師的意見，也不能用來避孕。</li>
+  </ul></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">日誌網址：https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ</div></footer>
+
+<script>
+{
+const BASE = "https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ";
+const RECIPES = [
+  { c: "s", t: "睡覺自動開始計時", when: "觸發：專注模式「睡眠」→ 開啟時", url: BASE + "#sleep", d: "開啟睡眠專注模式時，日誌會自動記下入睡時間。觸發條件選「專注模式」→「睡眠」→「開啟時」。" },
+  { c: "s", t: "起床自動結束計時", when: "觸發：專注模式「睡眠」→ 關閉時", url: BASE + "#wake", d: "關閉睡眠專注模式時，會結束這段睡眠。睡滿 3 小時算主要睡眠，比較短的算小睡。" },
+  { c: "m", t: "提醒記錄", when: "觸發：時間 09:30、12:30、18:00、22:00", url: BASE, d: "每個時間各建一個自動化。通知跳出來時點一下，就會打開日誌。" },
+  { c: "m", t: "喝水提醒", when: "觸發：時間 10:00、14:00、16:00、20:00", url: BASE + "#water", d: "點通知後，日誌會自動幫今天加一杯水並儲存。" },
+  { c: "r", t: "每週報告", when: "觸發：時間 每週日 21:00", url: BASE + "#report", d: "「重複」選每週，勾選星期日。打開後會直接跳到這週的健康報告。" },
+];
+document.getElementById("recipes").innerHTML = RECIPES.map((r, i) =>
+  `<div class="card ${r.c}"><h3><i></i>${r.t}</h3><span class="when">${r.when}</span><p>${r.d}</p>
+   <div class="url"><code id="u${i}">${r.url}</code><button type="button" data-i="${i}">複製</button></div></div>`).join("");
+document.getElementById("recipes").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  try { await navigator.clipboard.writeText(RECIPES[b.dataset.i].url); b.textContent = "已複製"; }
+  catch (err) { const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(document.getElementById("u" + b.dataset.i)); sel.removeAllRanges(); sel.addRange(rg); b.textContent = "已選取，請長按複製"; }
+  setTimeout(() => { b.textContent = "複製"; }, 2500);
+});
+
+const PINS = [
+  { h: 0.5, c: "#9fb1ea", l: "🌙 #sleep", n: "🌙 入睡" }, { h: 7.5, c: "#9fb1ea", l: "☀️ #wake", n: "☀️ 起床" },
+  { h: 9.5, c: "#ffd27a", l: "記錄" }, { h: 10, c: "#7fd4ff", l: "喝水" }, { h: 12.5, c: "#ffd27a", l: "記錄" },
+  { h: 14, c: "#7fd4ff", l: "喝水" }, { h: 16, c: "#7fd4ff", l: "喝水" }, { h: 18, c: "#ffd27a", l: "記錄" },
+  { h: 20, c: "#7fd4ff", l: "喝水" }, { h: 21, c: "#ec9ab4", l: "週報" }, { h: 22, c: "#ffd27a", l: "記錄" },
+];
+const fig = document.getElementById("fig");
+const draw = () => {
+  const W = fig.clientWidth, H = fig.clientHeight, L = 8, R = W - 8, y0 = 92, bh = 26;
+  const x = (h) => L + (R - L) * h / 24, narrow = W < 560;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="一天中各個捷徑觸發的時間">`;
+  s += `<rect x="${L}" y="${y0}" width="${R - L}" height="${bh}" rx="8" fill="#ffffff22"/>`;
+  s += `<rect x="${x(0.5)}" y="${y0}" width="${x(7.5) - x(0.5)}" height="${bh}" fill="#9fb1ea55"/>`;
+  s += `<text x="${(x(0.5) + x(7.5)) / 2}" y="${y0 + 18}" text-anchor="middle" fill="#fff">睡眠</text>`;
+  [0, 6, 12, 18, 24].forEach((h) => { s += `<text x="${x(h)}" y="${y0 + bh + 20}" text-anchor="${h === 0 ? "start" : h === 24 ? "end" : "middle"}" fill="#dfe5f7">${h}:00</text>`; });
+  PINS.forEach((p, i) => {
+    const px = x(p.h), up = i % 2 === 0, ty = up ? 22 : 52;
+    s += `<line x1="${px}" y1="${ty + 6}" x2="${px}" y2="${y0}" stroke="${p.c}" stroke-width="2"/>`;
+    s += `<circle cx="${px}" cy="${y0 + bh / 2}" r="5" fill="${p.c}" stroke="#18242b" stroke-width="2"/>`;
+    if (!narrow || p.h === 0.5 || p.h === 7.5 || p.h === 21) {
+      const anchor = px < 40 ? "start" : px > W - 40 ? "end" : "middle";
+      s += `<text x="${px}" y="${ty}" text-anchor="${anchor}">${narrow ? (p.n || p.l) : p.l}</text>`;
+    }
+  });
+  fig.innerHTML = s + "</svg>";
+};
+const ro = new ResizeObserver(draw); ro.observe(fig);
+}
+</script>
