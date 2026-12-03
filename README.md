@@ -1,5 +1,9 @@
 # 每日身體日誌
 
+👉 **[打開每日身體日誌](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ)**
+
+（需要先登入 claude.ai，這個頁面目前只有本人能打開。）
+
 這是一個用手機記錄睡眠、飲食和身體狀況的網頁日誌，整個程式只有一個檔案：`index.html`。
 
 ## 功能
@@ -27,6 +31,7 @@
 
 | | claude.ai artifact | GitHub Pages |
 |---|---|---|
+| 網址 | [claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ) | 倉庫公開並開啟 Pages 後才能用 |
 | 資料存在哪裡 | 你的 Claude 帳號，換手機也看得到 | 只存在那支手機的瀏覽器裡 |
 | AI 營養估算、拍照、建議、週報總評 | 可以用 | 不能用，只能手動記錄 |
 | 需要登入 | 需要登入 claude.ai | 不需要 |
@@ -43,6 +48,8 @@
 | `#wake` | 結束這段睡眠，自動判斷是主要睡眠還是小睡 |
 | `#water` | 今天的喝水記錄加一杯 |
 | `#report` | 直接打開每週健康報告 |
+
+例如：`https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ#water`
 
 **設定方式**：打開 iPhone 的「捷徑」→「自動化」→ ＋，選擇觸發條件，例如「專注模式：睡眠」開啟／關閉，或是指定的時間。接著新增動作「打開 URL」，填入日誌網址並加上上面的結尾代碼。
 
