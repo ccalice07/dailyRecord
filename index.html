@@ -901,19 +901,42 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
         await setOpen(at, { kind, at, ok: true, msg: "開始計時 ✓" });
         tell(msg); return;
       }
-      startIso = await getOpen();
-      if (!startIso) { const msg = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
+      const state = await readState();
+      startIso = state.open;
+      const d = ymd(now);
+      // The page may have been left open on another day: save that day first instead of giving up.
+      const toToday = async () => {
+        if (d === cur) return true;
+        if (dirty && !isEmpty(draft) && !(await saveDraft())) return false;
+        cur = d; paintDate(); loadDraft(); return true;
+      };
+      if (!startIso) {
+        // Woke at the first alarm, then slept on: a later wake within 3 h extends that same sleep.
+        const L = state.last;
+        if (L && L.kind === "wake" && L.ok && L.seg && L.seg.day === d && now - new Date(L.at) <= 3 * 3600000 && now > new Date(L.at)) {
+          if (!(await toToday())) { const msg = "前一天（" + cur + "）有變更存不起來，請先儲存再按一次「我起床了」"; tell(msg); await noteLast(null, { kind, at, ok: false, msg, seg: L.seg }); return; }
+          const s = draft.sleep, end = hhmm(now), add = Math.round((now - new Date(L.at)) / 60000);
+          let hit = null;
+          if (L.seg.main && s.bed === L.seg.start && s.wake === L.seg.end) { s.wake = end; hit = sleepMin(s); }
+          else { const n = (s.naps || []).find((q) => q.start === L.seg.start && q.end === L.seg.end); if (n) { n.end = end; n.min += add; hit = n.min; s.nap = s.naps.reduce((a, q) => a + q.min, 0); } }
+          if (hit != null) {
+            FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = s[key]; $(id).value = v == null ? "" : v; } });
+            paintDuration(); paintNaps(); markDirty();
+            if (await saveDraft()) {
+              const msg = "又睡了一下，" + (L.seg.main ? "主要睡眠" : "小睡") + "改成 " + L.seg.start + "–" + end + "（" + fmtH(hit) + "）✓";
+              tell(msg); await noteLast(null, { kind, at, ok: true, msg, seg: { day: d, start: L.seg.start, end, main: L.seg.main } });
+            } else { const msg = "更新起床時間失敗，請檢查網路後再按一次「我起床了」"; tell(msg); paintLast({ kind, at, ok: false, msg }); }
+            return;
+          }
+        }
+        const msg = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return;
+      }
       const start = new Date(startIso), mins = Math.round((now - start) / 60000);
       if (mins < 15) { const msg = "這次只有 " + mins + " 分鐘，不列入紀錄"; tell(msg); await noteLast(null, { kind, at, ok: true, msg }); return; }
       if (mins > 18 * 60) { const msg = "入睡時間 " + hhmm(start) + " 已超過 18 小時，可能忘了按起床，這次不列入，請手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
-      const d = ymd(now);
-      if (d !== cur) {
-        // The page may have been left open on another day: save that day first instead of giving up.
-        if (dirty && !isEmpty(draft) && !(await saveDraft())) {
-          const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請先儲存再按一次「我起床了」";
-          tell(msg); await noteLast(startIso, { kind, at, ok: false, msg }); return;
-        }
-        cur = d; paintDate(); loadDraft();
+      if (!(await toToday())) {
+        const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請先儲存再按一次「我起床了」";
+        tell(msg); await noteLast(startIso, { kind, at, ok: false, msg }); return;
       }
       const backup = clone(draft.sleep);
       const s = draft.sleep, seg = { start: hhmm(start), end: hhmm(now), min: mins };
@@ -929,7 +952,7 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
       paintDuration(); paintNaps(); markDirty();
       if (await saveDraft()) {
         const msg = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
-        tell(msg); await noteLast(null, { kind, at, ok: true, msg });
+        tell(msg); await noteLast(null, { kind, at, ok: true, msg, seg: { day: d, start: seg.start, end: seg.end, main: label === "已記錄主要睡眠 " } });
       } else {
         // Undo the segment so a retry doesn't add it twice; keep the start for the retry.
         draft.sleep = backup;
