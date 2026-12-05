@@ -116,6 +116,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .day .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
+.stamplast { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.stamplast.bad { color: var(--danger); font-weight: 500; }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .up { color: var(--meal); } .down { color: var(--body); }
 .period h2 .dot { background: var(--rose); }
@@ -276,6 +278,7 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
         <button class="btn stamp" id="stamp-bed" type="button">🌙 我要睡了<small>開始計時</small></button>
         <button class="btn stamp" id="stamp-wake" type="button">☀️ 我起床了<small>結束這段睡眠</small></button>
       </div>
+      <p class="stamplast" id="stamplast" hidden></p>
       <div class="duration" id="duration"><span class="num">—</span><small>填上床和起床時間會自動算睡眠時數</small></div>
       <div class="row">
         <label class="f">半夜醒來次數<input type="number" id="wakeups" min="0" max="20" inputmode="numeric" placeholder="0"></label>
@@ -858,14 +861,30 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
   let ready = false, pendingStamp = null;
   const OPEN_KEY = "dailyRecord.sleepStart";
   const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
-  async function getOpen() {
-    if (mode === "db") { const s = await col.doc("_state").get(); return s.exists ? (s.data().sleepStart || null) : null; }
-    try { return localStorage.getItem(OPEN_KEY); } catch (e) { return null; }
+  const LAST_KEY = "dailyRecord.lastStamp";
+  async function readState() {
+    if (mode === "db") { const s = await col.doc("_state").get(); const d = s.exists ? s.data() : {}; return { open: d.sleepStart || null, last: d.last || null }; }
+    let open = null, last = null;
+    try { open = localStorage.getItem(OPEN_KEY); last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) {}
+    return { open, last };
   }
-  async function setOpen(v) {
-    if (mode === "db") await col.doc("_state").set(v ? { sleepStart: v } : {});
-    else try { v ? localStorage.setItem(OPEN_KEY, v) : localStorage.removeItem(OPEN_KEY); } catch (e) {}
-    paintOpen(v);
+  async function getOpen() { return (await readState()).open; }
+  // Writes the open sleep start (or clears it) together with the outcome of this stamp.
+  async function setOpen(v, last) {
+    if (mode === "db") await col.doc("_state").set(Object.assign(v ? { sleepStart: v } : {}, last ? { last } : {}));
+    else try {
+      v ? localStorage.setItem(OPEN_KEY, v) : localStorage.removeItem(OPEN_KEY);
+      if (last) localStorage.setItem(LAST_KEY, JSON.stringify(last));
+    } catch (e) {}
+    paintOpen(v); if (last) paintLast(last);
+  }
+  async function noteLast(open, last) { try { await setOpen(open, last); } catch (e) { paintLast(last); } }
+  function paintLast(last) {
+    const el = $("stamplast");
+    if (!last || !last.at) { el.hidden = true; return; }
+    const t = new Date(last.at);
+    el.hidden = false; el.classList.toggle("bad", !last.ok);
+    el.textContent = "上次自動記錄：" + (t.getMonth() + 1) + "/" + t.getDate() + " " + hhmm(t) + (last.kind === "bed" ? " 入睡，" : " 起床，") + last.msg;
   }
   function paintOpen(v) {
     $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
@@ -873,24 +892,30 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
   }
   async function stamp(kind) {
     if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
-    const now = new Date();
+    const now = new Date(), at = now.toISOString();
+    const tell = (msg) => { $("savemsg").textContent = msg; };
+    let startIso = null;
     try {
       if (kind === "bed") {
-        await setOpen(now.toISOString());
-        $("savemsg").textContent = "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
-        return;
+        const msg = "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
+        await setOpen(at, { kind, at, ok: true, msg: "開始計時 ✓" });
+        tell(msg); return;
       }
-      const startIso = await getOpen();
-      if (!startIso) { $("savemsg").textContent = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; return; }
+      startIso = await getOpen();
+      if (!startIso) { const msg = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
       const start = new Date(startIso), mins = Math.round((now - start) / 60000);
-      await setOpen(null);
-      if (mins < 15) { $("savemsg").textContent = "這次只有 " + mins + " 分鐘，不列入紀錄"; return; }
-      if (mins > 18 * 60) { $("savemsg").textContent = "入睡時間是 18 小時前，可能忘了按起床，這次不列入，請手動填寫"; return; }
+      if (mins < 15) { const msg = "這次只有 " + mins + " 分鐘，不列入紀錄"; tell(msg); await noteLast(null, { kind, at, ok: true, msg }); return; }
+      if (mins > 18 * 60) { const msg = "入睡時間 " + hhmm(start) + " 已超過 18 小時，可能忘了按起床，這次不列入，請手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
       const d = ymd(now);
       if (d !== cur) {
-        if (dirty) { $("savemsg").textContent = "目前這天有未儲存的變更，請先儲存再記錄"; return; }
+        // The page may have been left open on another day: save that day first instead of giving up.
+        if (dirty && !isEmpty(draft) && !(await saveDraft())) {
+          const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請先儲存再按一次「我起床了」";
+          tell(msg); await noteLast(startIso, { kind, at, ok: false, msg }); return;
+        }
         cur = d; paintDate(); loadDraft();
       }
+      const backup = clone(draft.sleep);
       const s = draft.sleep, seg = { start: hhmm(start), end: hhmm(now), min: mins };
       s.naps = s.naps || [];
       const mainMin = sleepMin(s);
@@ -902,8 +927,21 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
       s.nap = s.naps.reduce((a, n) => a + n.min, 0);
       FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = s[key]; $(id).value = v == null ? "" : v; } });
       paintDuration(); paintNaps(); markDirty();
-      if (await saveDraft()) $("savemsg").textContent = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
-    } catch (e) { $("savemsg").textContent = "記錄失敗，請檢查網路後再按一次"; }
+      if (await saveDraft()) {
+        const msg = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
+        tell(msg); await noteLast(null, { kind, at, ok: true, msg });
+      } else {
+        // Undo the segment so a retry doesn't add it twice; keep the start for the retry.
+        draft.sleep = backup;
+        FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = draft.sleep[key]; $(id).value = v == null ? "" : v; } });
+        paintDuration(); paintNaps();
+        const msg = "記錄失敗，入睡時間 " + seg.start + " 還保留著，請檢查網路後再按一次「我起床了」";
+        tell(msg); await noteLast(startIso, { kind, at, ok: false, msg });
+      }
+    } catch (e) {
+      const msg = "記錄失敗" + (startIso ? "，入睡時間還保留著" : "") + "，請檢查網路後再按一次";
+      tell(msg); paintLast({ kind, at, ok: false, msg });
+    }
   }
   var napEditing = -1;
   function paintNaps() {
@@ -977,7 +1015,7 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
   window.addEventListener("hashchange", readHash);
   function markReady() {
     if (ready) return; ready = true;
-    getOpen().then(paintOpen, () => {});
+    readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
     loadMeta();
     paintNudge();
     if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
