@@ -117,6 +117,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn.stamp { display: grid; gap: 2px; text-align: center; border-color: var(--night); color: var(--night); background: var(--night-soft); }
 .stamplast { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.stamprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stamprow:has(> [hidden] + [hidden]) { display: none; }
+.stamprow .stamplast { flex: 1; }
+.btn.stampcancel { font-size: 12px; padding: 4px 10px; color: var(--danger); border-color: var(--danger); }
 .stamplast.bad { color: var(--danger); font-weight: 500; }
 .btn.stamp small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .up { color: var(--meal); } .down { color: var(--body); }
@@ -278,7 +282,7 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
         <button class="btn stamp" id="stamp-bed" type="button">🌙 我要睡了<small>開始計時</small></button>
         <button class="btn stamp" id="stamp-wake" type="button">☀️ 我起床了<small>結束這段睡眠</small></button>
       </div>
-      <p class="stamplast" id="stamplast" hidden></p>
+      <div class="stamprow"><p class="stamplast" id="stamplast" hidden></p><button class="btn stampcancel" id="stamp-cancel" type="button" hidden>取消計時</button></div>
       <div class="duration" id="duration"><span class="num">—</span><small>填上床和起床時間會自動算睡眠時數</small></div>
       <div class="row">
         <label class="f">半夜醒來次數<input type="number" id="wakeups" min="0" max="20" inputmode="numeric" placeholder="0"></label>
@@ -889,7 +893,13 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
   function paintOpen(v) {
     $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
     $("stamp-wake").querySelector("small").textContent = v ? "結束這段睡眠" : "按「我要睡了」後才能用";
+    $("stamp-cancel").hidden = !v;
   }
+  $("stamp-cancel").addEventListener("click", async () => {
+    const at = new Date().toISOString();
+    try { await setOpen(null, { kind: "bed", at, ok: true, msg: "已取消計時" }); $("savemsg").textContent = "已取消計時"; }
+    catch (e) { $("savemsg").textContent = "取消失敗，請檢查網路後再按一次"; }
+  });
   async function stamp(kind) {
     if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
     const now = new Date(), at = now.toISOString();
@@ -897,8 +907,11 @@ label.f.check { display: flex; align-items: center; gap: 8px; color: var(--ink);
     let startIso = null;
     try {
       if (kind === "bed") {
-        const msg = "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
-        await setOpen(at, { kind, at, ok: true, msg: "開始計時 ✓" });
+        // A bedtime notification tapped in the morning would start a bogus timer: say so.
+        const odd = now.getHours() >= 6 && now.getHours() < 12;
+        const warn = "現在是 " + hhmm(now) + "，如果這是昨晚的入睡通知晚點才打開，請按「取消計時」，再手動填昨晚的睡眠";
+        const msg = odd ? warn : "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
+        await setOpen(at, { kind, at, ok: !odd, msg: odd ? warn : "開始計時 ✓" });
         tell(msg); return;
       }
       const state = await readState();
