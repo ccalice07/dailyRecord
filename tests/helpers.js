@@ -10,3 +10,9 @@ exports.page = () => {
   fs.writeFileSync(out, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="file://' + ROOT + '/"></head><body>' + html + '</body></html>');
   return 'file://' + out;
 };
+// menuGo(p, page): with the ☰ menu open, tap a menu item, expanding 回顧與建議 first if the item is inside it.
+exports.menuGo = async (p, pg) => {
+  const sel = '#menu [data-go="' + pg + '"]';
+  if (!(await p.isVisible(sel)) && await p.isVisible('#mg-toggle')) await p.click('#mg-toggle');
+  await p.click(sel);
+};

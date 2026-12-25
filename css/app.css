@@ -258,6 +258,17 @@ header { position: sticky; }
 .menu .themeseg button { min-height: 40px; padding: 6px 4px; justify-content: center; font-size: 13px; border-radius: 8px; color: var(--muted); }
 .menu .themeseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 500; }
 .menu button span { display: grid; min-width: 0; }
+.mgroup { display: grid; gap: 2px; }
+.menu .mg-head { width: 100%; }
+.menu .mg-head > span { flex: 1; }
+.menu .mg-head.has-current { background: var(--bg); }
+.chev { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); transition: transform .18s; }
+.mg-head[aria-expanded="true"] .chev { transform: translateY(2px) rotate(-135deg); }
+.mg-items { display: grid; gap: 2px; margin-left: 22px; padding-left: 8px; border-left: 1px solid var(--line); }
+.mg-items[hidden] { display: none; }
+.menu .mg-items button { min-height: 44px; padding: 8px 10px; }
+@media (prefers-reduced-motion: no-preference) { .mg-items:not([hidden]) { animation: drop .16s ease-out; } }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 .menu button b { font-weight: 500; }
 .menu small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .md { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }

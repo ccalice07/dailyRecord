@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700);
-  const go = async (pg) => { await p.click('#menubtn'); await p.click(`#menu [data-go="${pg}"]`); await p.waitForTimeout(250); };
+  const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {
     console.log('home before:', await p.textContent('#h-sleep-big'), '| prot hidden:', await p.isHidden('#h-prot'), '| cycle:', await p.textContent('#h-cycle'), '| rose:', await p.evaluate(() => document.getElementById('h-cycle').classList.contains('rose')));
     await go('set'); console.log('height kept in form:', await p.inputValue('#pf-height'), '| hint:', await p.textContent('#pf-protein-hint'));

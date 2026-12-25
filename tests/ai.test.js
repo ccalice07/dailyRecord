@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   await p.goto(PAGE); await p.waitForTimeout(800);
   await p.click('#menubtn');
   if (scheme === 'light') console.log('menu hint:', await p.textContent('#m-ai'));
-  await p.click('#menu [data-go="ai"]'); await p.waitForTimeout(100);
+  await require('./helpers').menuGo(p, 'ai'); await p.waitForTimeout(100);
   if (scheme === 'light') console.log('during:', await p.textContent('#adv-msg'), '| btn disabled:', await p.isDisabled('#adv-btn'));
   await p.waitForTimeout(600);
   if (scheme === 'light') {
@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
     console.log('advice:', (await p.innerText('#advice')).replace(/\n+/g, ' | '));
     console.log('datebar hidden:', await p.isHidden('#datebar'), '| hist still has advice card:', await p.evaluate(() => !!document.querySelector('#view-hist .advice-card')));
     await p.click('#menubtn'); console.log('menu hint after:', await p.textContent('#m-ai'));
-    await p.click('#menu [data-go="home"]'); await p.click('#menubtn'); await p.click('#menu [data-go="ai"]'); await p.waitForTimeout(500);
+    await p.click('#menu [data-go="home"]'); await p.click('#menubtn'); await require('./helpers').menuGo(p, 'ai'); await p.waitForTimeout(500);
     console.log('reopen same day calls:', await p.evaluate(() => window.__calls));
     await p.click('#adv-btn'); await p.waitForTimeout(500); console.log('manual regenerate calls:', await p.evaluate(() => window.__calls));
     await p.reload(); await p.waitForTimeout(800); console.log('reload on ai page calls (no auto):', await p.evaluate(() => window.__calls), '| advice visible:', await p.isVisible('#advice'));

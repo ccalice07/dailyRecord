@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700);
   const visCards = () => p.evaluate(() => [...document.querySelectorAll('section.card')].filter(e => e.offsetParent !== null).map(e => e.querySelector('h2')?.textContent.trim()));
-  const go = async (pg) => { await p.click('#menubtn'); await p.click(`#menu [data-go="${pg}"]`); await p.waitForTimeout(300); };
+  const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(300); };
   if (scheme === 'light') {
     console.log('menu:', (await p.$$eval('#menu b', a => a.map(x => x.textContent))).join(' / '));
     for (const pg of ['hist', 'plan', 'body', 'sleep']) { await go(pg); console.log(pg, '→', (await visCards()).join(' | '), '| del visible:', await p.isVisible('#del')); }

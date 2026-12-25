@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(600);
-  await p.click('#menubtn'); await p.click('#menu [data-go="past"]'); await p.waitForTimeout(200);
+  await p.click('#menubtn'); await require('./helpers').menuGo(p, 'past'); await p.waitForTimeout(200);
   const dump = async () => p.evaluate(() => [...document.querySelectorAll('#pastlist .day')].map(d => d.innerText.replace(/\n/g, ' | ')));
   if (scheme === 'light') {
     console.log('datebar hidden:', await p.isHidden('#datebar'), 'savebar hidden:', await p.isHidden('#savebar'), 'home tiles hidden:', await p.isHidden('.tiles'));
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
   if (scheme === 'light') {
     await p.locator('#pastlist .day').last().click(); await p.waitForTimeout(200);
     console.log('click ->', await p.evaluate(() => document.getElementById('view-day').dataset.show), await p.inputValue('#date'), 'past hidden:', await p.isHidden('#view-past'));
-    await p.click('#menubtn'); await p.click('#menu [data-go="past"]');
+    await p.click('#menubtn'); await require('./helpers').menuGo(p, 'past');
     console.log('remembered cat:', await p.evaluate(() => document.querySelector('[data-past][aria-selected="true"]').dataset.past));
     await p.reload(); await p.waitForTimeout(500); console.log('reload on past:', await p.isVisible('#view-past'), 'items:', (await dump()).length);
     console.log('scrollWidth:', await p.evaluate(() => document.documentElement.scrollWidth));
