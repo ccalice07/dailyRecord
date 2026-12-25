@@ -1,0 +1,20 @@
+# User-experience checks (flows, accessibility, layout, speed): https://github.com/ccalice07/UXcheck
+name: uxcheck
+on:
+  push:
+    branches: [main]   # 只監聽 main，避免同一個 commit 在兩個分支各跑一次
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: uxcheck-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  uxcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ccalice07/UXcheck@main

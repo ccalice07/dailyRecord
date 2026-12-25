@@ -1,0 +1,28 @@
+# UXcheck 設定（https://github.com/ccalice07/UXcheck）。路徑都以這個檔案為準。
+name: 健康日誌
+
+serve:
+  dir: .
+  entry: index.html
+
+clock: "2026-12-25T15:00:00+08:00"   # 固定時間，「還沒記」清單才不會隨執行時間改變
+blockExternal: true                  # 不連外，也不會碰到真實帳號
+errorStorageKey: dailyRecord.errors  # reportError() 接住的錯誤都記在這裡
+
+flows:
+  - uxcheck/first-sleep.mjs
+  - uxcheck/add-meal.mjs
+  - uxcheck/mood-and-report.mjs
+
+# 用示範模式的假資料掃描每一頁。不點「AI 建議」，因為打開就會呼叫 AI。
+pages:
+  - { name: 首頁, path: "/#demo" }
+  - { name: 睡眠, path: "/#demo", click: ["#menubtn", '#menu [data-go="sleep"]'] }
+  - { name: 飲食, path: "/#demo", click: ["#menubtn", '#menu [data-go="food"]'] }
+  - { name: 身體狀況, path: "/#demo", click: ["#menubtn", '#menu [data-go="body"]'] }
+  - { name: 過往記錄, path: "/#demo", click: ["#menubtn", "#mg-toggle", '#menu [data-go="past"]'], waitFor: "#view-past" }
+  - { name: 週報, path: "/#demo", click: ["#menubtn", "#mg-toggle", '#menu [data-go="hist"]'], waitFor: "#view-hist" }
+  - { name: 運動計畫, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="plan"]'], waitFor: "#view-plan" }
+  - { name: 目標與設定, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="set"]'], waitFor: "#view-set" }
+
+lighthouse: { path: "/#demo" }
