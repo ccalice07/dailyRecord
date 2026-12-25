@@ -8,5 +8,8 @@ import * as cycle from "./cycle.js";
 import * as stats from "./stats.js";
 import * as sync from "./sync.js";
 import * as daymap from "./daymap.js";
+import * as migrate from "./migrate.js";
+import * as healthimport from "./healthimport.js";
+import * as demo from "./demo.js";
 
-Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo);

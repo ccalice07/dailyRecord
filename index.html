@@ -11,7 +11,7 @@
       <button class="menubtn" id="menubtn" type="button" aria-label="打開選單" aria-expanded="false" aria-controls="menu">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
-      <h1>健康日誌<span class="pagename" id="pagename"></span></h1>
+      <h1 id="apptitle" tabindex="-1">健康日誌<span class="pagename" id="pagename"></span></h1>
       <span class="status" id="status" role="status">連線中…</span>
     </div>
     <nav class="menu" id="menu" hidden aria-label="功能選單">
@@ -51,6 +51,7 @@
     </div>
   </header>
 
+  <p class="demobar" id="demobar" hidden>👀 示範模式：這些是假資料，可以隨意操作，不會儲存。<button class="btn" id="demo-exit" type="button">離開示範</button></p>
   <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
 
   <main id="view-day" data-show="home">
@@ -62,6 +63,10 @@
       <h2>為了給你合適的建議，請選擇生理性別</h2>
       <div class="sexbtns"><button type="button" class="btn" data-sex="f">女性</button><button type="button" class="btn" data-sex="m">男性</button></div>
       <p class="fieldlabel">只用來決定要不要顯示經期追蹤，之後可以在「計畫與設定 → 目標與設定」更改。</p>
+    </section>
+    <section class="card democard" id="demo-card" data-page="home" hidden>
+      <p>第一次來？先用示範資料看看 60 天的紀錄會變成什麼樣子。</p>
+      <button class="btn" id="demo-go" type="button">👀 看示範</button>
     </section>
     <div class="todo" id="todo" data-page="home">
       <p class="streak" id="streak" hidden></p>
@@ -119,6 +124,15 @@
           <span class="napmsg num" id="napMsg"></span>
         </div>
       </div>
+      <details class="more" id="hk">
+        <summary><span>從 Apple 健康匯入</span><small>貼上捷徑匯出的睡眠資料</small></summary>
+        <div class="more-in">
+          <textarea id="hk-in" placeholder="2026-12-24 23:40,2026-12-25 07:30,核心" aria-label="貼上健康 App 的睡眠資料"></textarea>
+          <button class="btn" id="hk-go" type="button">匯入睡眠</button>
+          <p class="fieldlabel" id="hk-msg" role="status" hidden></p>
+          <p class="fieldlabel">每行一段：開始,結束（可加第三欄睡眠階段，「清醒」會略過）。只會補上還沒記的睡眠，不會覆蓋手動記錄。用捷徑自動匯入的方法見使用說明。</p>
+        </div>
+      </details>
       <div><div class="fieldlabel">睡眠品質</div><div class="scale" id="sleepq"></div></div>
       <label class="f">睡眠備註<textarea id="sleepnote" placeholder="例如：做夢很多、很難入睡"></textarea></label>
     </section>

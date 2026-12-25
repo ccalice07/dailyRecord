@@ -32,5 +32,14 @@ const { page, check, menuGo } = require('./helpers');
   await p.click('#undo-btn');
   check(await p.locator('#meals .meal').count() === before, 'undo brings the meal back');
   check(!(await p.isVisible('#undo')), 'undo bar hidden after undo');
+  // correct the nutrition by hand: locked, and reused next time without asking Claude
+  await p.locator('#meals .meal').first().locator('button[aria-label="修改這一餐"]').click();
+  await p.fill('.mealedit [data-k="kcal"]', '800'); await p.fill('.mealedit [data-k="protein"]', '45');
+  await p.click('.mealedit .btn.primary');
+  check((await p.innerText('#meals')).includes('約 800 大卡') && (await p.innerText('#meals')).includes('手動修正'), 'manual nutrition shown and locked');
+  const calls = await p.evaluate(() => window.__prompts.length);
+  await p.fill('#m-food', '雞腿便當（飯半碗）'); await p.click('#m-add'); await p.waitForTimeout(200);
+  check((await p.locator('#meals .meal', { hasText: '800 大卡' }).count()) === 2, 'same food reuses the manual value');
+  check((await p.evaluate(() => window.__prompts.length)) === calls, 'no AI call for a known food');
 console.log('errs', errs); await b.close();
 })();

@@ -30,11 +30,15 @@ const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view
 let page = "home";
 function show(p, keepScroll) {
   if (!(p in PAGES)) p = "home";
+  // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
+  // so screen readers announce the page change. Not on first load.
+  const byUser = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-go], #menu, .tile"));
   page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
   $("view-day").dataset.show = p;
   document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
   $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off; $("savebar").hidden = off;
   $("pagename").textContent = PAGES[p];
+  document.title = (PAGES[p] ? PAGES[p] + "・" : "") + "健康日誌";
   document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
   if (hist || p === "plan") renderHistory();
   if (past) renderPast();
@@ -42,6 +46,7 @@ function show(p, keepScroll) {
   if (p === "body") renderPattern();
   closeMenu();
   if (!keepScroll) window.scrollTo(0, 0);
+  if (byUser) $("apptitle").focus({ preventScroll: true });
   paintTotop();
   try { localStorage.setItem("dailyRecord.page", p); } catch (e) { reportError("savePage", e); }
 }
@@ -93,6 +98,7 @@ function paintTodo() {
 // Home tiles and menu hints, refreshed whenever the day changes (called from paintSave).
 let openStart = null;
 function paintHome() {
+  $("demo-card").hidden = !(ready && metaLoaded && !days.size && !document.documentElement.classList.contains("demo"));
   try {
     const s = draft.sleep || {}, m = sleepMin(s), naps = s.nap || 0;
     const sg = sleepGoal();

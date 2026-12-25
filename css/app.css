@@ -391,3 +391,11 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 #wipe-confirm[hidden] { display: none; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 20; max-width: min(92vw, 440px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .toast[hidden] { display: none; }
+#apptitle:focus { outline: none; }
+#apptitle:focus-visible { outline: 2px solid var(--night); outline-offset: 4px; border-radius: 6px; }
+.demobar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--night) 14%, var(--surface)); font-size: 14px; }
+.demobar[hidden] { display: none; }
+.demobar .btn { flex: none; min-height: 40px; }
+.democard p { margin: 0 0 10px; }
+.mealedit .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mealedit .row4 .f { font-size: 12px; }

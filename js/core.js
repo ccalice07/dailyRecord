@@ -138,9 +138,23 @@ async function setMeta(name, obj) {
   if (mode === "db") await col.doc("_" + name).set(obj);
   else localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); // throws when storage is full; callers report it
 }
+// Upgrades stored days to SCHEMA_VERSION (js/lib/migrate.js) once, then records the version in _schema.
+// No _schema yet: an account with no days starts at the current version; one with days starts at 0.
+async function runMigrations() {
+  try {
+    const st = await getMeta("schema");
+    const from = st && Number.isFinite(st.v) ? st.v : days.size ? 0 : SCHEMA_VERSION;
+    if (from >= SCHEMA_VERSION) { if (!st) await setMeta("schema", { v: SCHEMA_VERSION }); return; }
+    const changed = migrateDays(days, from);
+    for (const k of changed) { const r = days.get(k); if (mode === "db") await col.doc(k).set(r); }
+    if (mode !== "db" && changed.size && !saveLocal()) throw new Error("local storage full");
+    await setMeta("schema", { v: SCHEMA_VERSION });
+  } catch (e) { reportError("migrate", e); } // retried on the next open; the app still reads old formats
+}
 async function loadMeta() {
   const metaErr = (e) => reportError("loadMeta", e, "部分設定讀取失敗，重新整理頁面再試一次");
   try { profile = (await getMeta("profile")) || {}; } catch (e) { metaErr(e); }
+  await runMigrations();
   try { advice = await getMeta("advice"); } catch (e) { metaErr(e); }
   try { wkAdvice = await getMeta("workoutAdvice"); } catch (e) { metaErr(e); }
   try { const rp = await getMeta("reports"); reports = rp && rp.weeks && typeof rp.weeks === "object" ? rp : { weeks: {} }; } catch (e) { metaErr(e); }

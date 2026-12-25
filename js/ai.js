@@ -87,7 +87,7 @@ $("bk-go").addEventListener("click", async () => {
     }
     if (mode !== "db") saveLocal();
     const flat = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => k !== "__proto__" && (typeof v === "string" ? v.length <= 200 : typeof v === "number" ? Number.isFinite(v) : typeof v === "boolean") || (Array.isArray(v) && v.length <= 50 && v.every((x) => (x && typeof x === "object") || (typeof x === "string" && x.length <= 300)))));
-    if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile) && !Object.keys(profile).length) { profile = flat(data.profile); await setMeta("profile", profile); }
+    if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile) && !Object.keys(profile).length) { profile = flat(data.profile); const nr = data.profile.nutRef; if (nr && typeof nr === "object" && !Array.isArray(nr)) { const c = {}; Object.entries(nr).slice(-300).forEach(([f, n]) => { if (f.length <= 300 && n && typeof n === "object") c[f] = Object.fromEntries(Object.entries(n).filter(([, v]) => typeof v === "number" || typeof v === "boolean")); }); profile.nutRef = c; } await setMeta("profile", profile); }
     if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.slice(0, 200).filter((e) => e && typeof e === "object" && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(flat); await setMeta("inbody", { entries: inbody }); }
     msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "") + (bad.length ? "；" + bad.length + " 天格式不正確已略過" : "");
     $("bk-in").value = ""; loadDraft(); renderHistory(); renderInbody(); paintSettings();
@@ -180,7 +180,7 @@ $("adv-btn").addEventListener("click", async () => {
 
 // ---------- delete all data (account deletion inside the app) ----------
 // Removes every day and every meta doc (_profile, _advice …) of this account, or the local copy.
-const META_NAMES = ["profile", "advice", "workoutAdvice", "reports", "inbody"];
+const META_NAMES = ["profile", "advice", "workoutAdvice", "reports", "inbody", "schema", "state"];
 $("wipe").addEventListener("click", () => { $("wipe-confirm").hidden = false; $("wipe-word").value = ""; $("wipe-go").disabled = true; $("wipe-word").focus(); });
 $("wipe-word").addEventListener("input", () => { $("wipe-go").disabled = $("wipe-word").value.trim() !== "刪除"; });
 $("wipe-go").addEventListener("click", async () => {

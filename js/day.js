@@ -312,8 +312,43 @@ $("napAdd").addEventListener("click", addNap);
 $("napCancel").addEventListener("click", () => { resetNapForm(); paintNaps(); });
 $("stamp-bed").addEventListener("click", () => stamp("bed"));
 $("stamp-wake").addEventListener("click", () => stamp("wake"));
+// ---------- Apple 健康 sleep import (paste box, or #hk=<url-encoded lines> from a Shortcut) ----------
+// parseHealthSleep / sleepByDay are in js/lib/healthimport.js. A day's main sleep is filled only when it has
+// none; naps are added unless one with the same start is already there. Returns a message for the user.
+async function importHealthSleep(text) {
+  const byDay = sleepByDay(parseHealthSleep(text));
+  if (!byDay.size) return "沒有讀到睡眠資料，請確認每行是「開始,結束」";
+  if (dirty) await flushSave();
+  let mains = 0, naps = 0;
+  for (const [k, got] of [...byDay].sort()) {
+    const rec = clone(days.get(k)); rec.sleep = rec.sleep || {};
+    const s = rec.sleep; let ch = false;
+    if (got.bed && !s.bed && !s.wake) { s.bed = got.bed; s.wake = got.wake; mains++; ch = true; }
+    s.naps = s.naps || [];
+    for (const n of got.naps) if (!s.naps.some((q) => q.start === n.start)) { s.naps.push(n); naps++; ch = true; }
+    if (!s.naps.length) delete s.naps;
+    else { s.naps.sort((p, q) => p.start.localeCompare(q.start)); s.nap = s.naps.reduce((t, n) => t + n.min, 0); }
+    if (ch) await writeDay(k, rec);
+  }
+  loadDraft(); renderHistory();
+  return mains || naps ? "已匯入 " + mains + " 晚睡眠" + (naps ? "、" + naps + " 段小睡" : "") + " ✓" : "這些睡眠都已經記過了";
+}
+$("hk-go").addEventListener("click", async () => {
+  const msg = $("hk-msg"), btn = $("hk-go"); msg.hidden = false; btn.disabled = true;
+  try { msg.textContent = await importHealthSleep($("hk-in").value); if (msg.textContent.includes("✓")) $("hk-in").value = ""; }
+  catch (e) { reportError("healthImport", e); msg.textContent = "匯入失敗，請檢查網路後再試一次"; }
+  finally { btn.disabled = false; }
+});
 function readHash() {
   const h = location.hash;
+  if (h.startsWith("#hk=")) {
+    let text = ""; try { text = decodeURIComponent(h.slice(4)); } catch (e) { reportError("hkHash", e); }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* hash stays */ }
+    show("sleep");
+    const go = async () => { try { const m = await importHealthSleep(text); $("savemsg").textContent = m; toast(m); } catch (e) { reportError("healthImport", e, "匯入睡眠失敗，請再試一次"); } };
+    if (ready) go(); else pendingImport = go;
+    return;
+  }
   if (!["#sleep", "#wake", "#water", "#report"].includes(h)) return;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* sandboxed frame may refuse; the hash just stays */ }
   if (h === "#report") { tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
@@ -321,6 +356,7 @@ function readHash() {
   if (h === "#water") drinkOne(); else stamp(h === "#sleep" ? "bed" : "wake");
 }
 window.addEventListener("hashchange", readHash);
+let pendingImport = null;
 function markReady() {
   if (ready) return; ready = true;
   readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
@@ -328,6 +364,7 @@ function markReady() {
   paintNudge();
   if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   if (pendingWater) { pendingWater = false; drinkOne(); }
+  if (pendingImport) { const f = pendingImport; pendingImport = null; f(); }
 }
 $("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
 $("del-no").addEventListener("click", () => { $("del").hidden = false; $("delconfirm").hidden = true; });
