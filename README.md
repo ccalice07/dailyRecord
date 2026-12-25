@@ -116,6 +116,8 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 
 截圖會存到 `tests/out/`（不會進版本控制）。
 
+**體驗檢查**：[`uxcheck.yml`](uxcheck.yml) 是 [UXcheck](https://github.com/ccalice07/UXcheck) 的設定，會走完 `uxcheck/` 裡的使用者任務，並檢查無障礙、排版和速度。push 到 `main` 或開 PR 時由 `.github/workflows/uxcheck.yml` 執行，報告在 Actions 的 Artifacts。
+
 ## 兩種打開方式
 
 | | claude.ai artifact | GitHub Pages |
