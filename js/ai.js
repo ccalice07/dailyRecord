@@ -66,22 +66,30 @@ $("bk-go").addEventListener("click", async () => {
   const btn = $("bk-go"), msg = $("bk-in-msg"); msg.hidden = false;
   let data; try { data = JSON.parse($("bk-in").value.trim()); } catch (e) { data = null; }
   if (!data || data.app !== "health-journal" || !data.days || typeof data.days !== "object") { msg.textContent = "這不是健康日誌的備份內容，請重新貼上"; btn.textContent = "從備份還原"; delete btn.dataset.armed; return; }
-  const keys = Object.keys(data.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && data.days[k] && typeof data.days[k] === "object");
-  if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = "確定還原 " + keys.length + " 天？"; return; }
+  // Every day goes through cleanDay (js/lib/validate.js): types and sizes are checked before anything is written.
+  const clean = {}, bad = [];
+  for (const k of Object.keys(data.days)) {
+    const c = /^\d{4}-\d{2}-\d{2}$/.test(k) ? cleanDay(data.days[k]) : null;
+    if (c) clean[k] = c.rec; else bad.push(k);
+  }
+  const keys = Object.keys(clean).sort();
+  if (!keys.length) { msg.textContent = "備份裡沒有可以還原的紀錄" + (bad.length ? "（" + bad.length + " 天格式不正確）" : ""); return; }
+  if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = "確定還原 " + keys.length + " 天？"; if (bad.length) msg.textContent = bad.length + " 天格式不正確，會略過：" + bad.slice(0, 5).join("、") + (bad.length > 5 ? "…" : ""); return; }
   delete btn.dataset.armed; btn.disabled = true; msg.textContent = "還原中…";
   if (dirty) await flushSave();
   let added = 0, skipped = 0;
   try {
     for (const k of keys) {
-      const rec = { ...data.days[k], date: k }, have = days.get(k);
+      const rec = { ...clean[k], date: k }, have = days.get(k);
       if (have && String(have.updatedAt || "") >= String(rec.updatedAt || "")) { skipped++; continue; }
       if (mode === "db") await col.doc(k).set(rec);
       days.set(k, rec); added++;
     }
     if (mode !== "db") saveLocal();
-    if (data.profile && typeof data.profile === "object" && !Object.keys(profile).length) { profile = { ...data.profile }; await setMeta("profile", profile); }
-    if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)); await setMeta("inbody", { entries: inbody }); }
-    msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "");
+    const flat = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => k !== "__proto__" && (typeof v === "string" ? v.length <= 200 : typeof v === "number" ? Number.isFinite(v) : typeof v === "boolean") || (Array.isArray(v) && v.length <= 50 && v.every((x) => (x && typeof x === "object") || (typeof x === "string" && x.length <= 300)))));
+    if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile) && !Object.keys(profile).length) { profile = flat(data.profile); await setMeta("profile", profile); }
+    if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.slice(0, 200).filter((e) => e && typeof e === "object" && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(flat); await setMeta("inbody", { entries: inbody }); }
+    msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "") + (bad.length ? "；" + bad.length + " 天格式不正確已略過" : "");
     $("bk-in").value = ""; loadDraft(); renderHistory(); renderInbody(); paintSettings();
   } catch (e) { msg.textContent = "還原到一半失敗（已還原 " + added + " 天），請檢查網路後再試一次"; }
   finally { btn.disabled = false; btn.textContent = "從備份還原"; }
@@ -169,3 +177,25 @@ $("adv-btn").addEventListener("click", async () => {
   } finally { advBusy = false; $("adv-btn").disabled = false; }
 });
 
+
+// ---------- delete all data (account deletion inside the app) ----------
+// Removes every day and every meta doc (_profile, _advice …) of this account, or the local copy.
+const META_NAMES = ["profile", "advice", "workoutAdvice", "reports", "inbody"];
+$("wipe").addEventListener("click", () => { $("wipe-confirm").hidden = false; $("wipe-word").value = ""; $("wipe-go").disabled = true; $("wipe-word").focus(); });
+$("wipe-word").addEventListener("input", () => { $("wipe-go").disabled = $("wipe-word").value.trim() !== "刪除"; });
+$("wipe-go").addEventListener("click", async () => {
+  const msg = $("wipe-msg"), btn = $("wipe-go"); msg.hidden = false; btn.disabled = true; msg.textContent = "刪除中…";
+  clearTimeout(autoTimer); dirty = false;
+  try {
+    if (mode === "db") {
+      const snap = await col.orderBy("date", "asc").get();
+      const ids = new Set([...snap.docs.map((d) => d.id), ...days.keys(), ...META_NAMES.map((n) => "_" + n)]);
+      for (const id of ids) await col.doc(id).delete();
+    } else {
+      Object.keys(localStorage).filter((k) => k === LKEY || k.startsWith("dailyRecord.")).forEach((k) => localStorage.removeItem(k));
+    }
+    days.clear(); profile = {}; advice = null; wkAdvice = null; reports = { weeks: {} }; inbody = [];
+    $("wipe-confirm").hidden = true; msg.textContent = "已刪除全部資料";
+    loadDraft(); renderHistory(); renderInbody(); renderReport(); renderAdvice(); renderWkAdvice(); paintSettings(); paintCycleMode(); paintHome();
+  } catch (e) { msg.textContent = "刪除到一半失敗，請檢查網路後再按一次（已刪除的不會回來）"; btn.disabled = false; }
+});

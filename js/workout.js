@@ -107,7 +107,7 @@ function paintExtra() {
     const paintHint = () => { const l = lastExtra(n.value.trim(), cur); hint.textContent = l ? "上次 " + md(l.d) + "：" + l.v : ""; hint.hidden = !l; };
     n.addEventListener("input", () => { e.name = n.value.trim(); markDirty(); paintHint(); });
     d.addEventListener("input", () => { e.detail = d.value.trim(); markDirty(); });
-    x.addEventListener("click", () => { h.extra.splice(i, 1); markDirty(); paintExtra(); });
+    x.addEventListener("click", () => undoable("已刪除動作" + (e.name ? "：" + e.name : ""), () => { h.extra.splice(i, 1); paintExtra(); }));
     paintHint();
     row.append(n, d, x, hint); box.appendChild(row);
   });

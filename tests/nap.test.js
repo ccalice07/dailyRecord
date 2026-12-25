@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
       json: async (input) => { window.__sent = input; return { summary: '這週睡眠進步了。', highlights: ['平均睡 7.2 小時'], focus: ['每天喝滿 8 杯水'] }; }, limits: async () => ({}) }) : null };
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700); await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]');
   const days = async () => JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')))['2026-12-02'].sleep;
   const add = async (a, b) => { await p.fill('#napStart', a); await p.fill('#napEnd', b); const m = await p.textContent('#napMsg'); await p.click('#napAdd'); await p.waitForTimeout(300); return m; };

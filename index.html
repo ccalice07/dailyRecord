@@ -291,6 +291,28 @@
         </div>
       </details>
     </section>
+    <section class="card set-card" id="privacy-card">
+      <h2><span class="dot" style="background:var(--muted)"></span>隱私與資料</h2>
+      <details class="more" id="privacy">
+        <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
+        <div class="more-in privacy-text">
+          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定。不收集姓名、生日、位置或通訊錄。</p>
+          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡。</p>
+          <p><b>送給 AI 的內容</b>：按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」時，相關的紀錄（或照片）會送給 Claude 產生結果。照片只用來估算，不會存進紀錄。</p>
+          <p><b>不分享、不販售</b>：資料不會給第三方，也沒有廣告或追蹤程式。</p>
+          <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。</p>
+          <p><b>健康提醒</b>：營養、週期和建議都是估計值，不能取代醫師的意見。</p>
+        </div>
+      </details>
+      <p class="empty">刪除這個帳號在健康日誌裡的全部紀錄、設定、AI 建議和身體組成資料。刪除後無法復原，建議先「複製全部紀錄」備份。</p>
+      <button class="btn danger" id="wipe" type="button">🗑 刪除全部資料</button>
+      <div id="wipe-confirm" hidden>
+        <p class="fieldlabel">請輸入「刪除」兩個字確認：</p>
+        <input type="text" id="wipe-word" autocomplete="off" aria-label="輸入刪除確認">
+        <button class="btn danger" id="wipe-go" type="button" disabled>永久刪除</button>
+      </div>
+      <p class="fieldlabel" id="wipe-msg" role="status" hidden></p>
+    </section>
   </main>
 
   <main id="view-plan" hidden>
@@ -393,17 +415,19 @@
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
 <div class="savebar" id="savebar">
-  <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
+  <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><span class="undo" id="undo" hidden><span id="undo-msg"></span><button class="btn" id="undo-btn" type="button">復原</button></span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
 
-<!-- Scripts share one global scope and run in this order; keep the order. -->
-<script src="js/core.js"></script>
-<script src="js/food.js"></script>
-<script src="js/day.js"></script>
-<script src="js/pages.js"></script>
-<script src="js/cycle.js"></script>
-<script src="js/workout.js"></script>
-<script src="js/health.js"></script>
-<script src="js/report.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/boot.js"></script>
+<!-- js/lib/index.js is an ES module (pure logic). The classic scripts after it are deferred, share one
+     global scope and run in this order after it; keep the order. -->
+<script type="module" src="js/lib/index.js"></script>
+<script defer src="js/core.js"></script>
+<script defer src="js/food.js"></script>
+<script defer src="js/day.js"></script>
+<script defer src="js/pages.js"></script>
+<script defer src="js/cycle.js"></script>
+<script defer src="js/workout.js"></script>
+<script defer src="js/health.js"></script>
+<script defer src="js/report.js"></script>
+<script defer src="js/ai.js"></script>
+<script defer src="js/boot.js"></script>

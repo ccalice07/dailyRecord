@@ -18,7 +18,7 @@ const { page, check, menuGo } = require('./helpers');
     window.claude = { use: async (n) => n === 'db' ? { collection: () => col } : n === 'user' ? { id: async () => 'u1', can: async () => true } : null };
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.route('**/*', (r) => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(800);
   await p.click('#menubtn'); await menuGo(p, 'set');
   await p.click('#bk-copy'); await p.waitForTimeout(300);

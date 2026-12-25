@@ -1,17 +1,36 @@
 // Shared setup for the Playwright checks in this folder.
-// page(): writes tests/.page.html, a copy of index.html with a doctype, viewport and a
-// <base> pointing at the repo root so css/ and js/ load from file://. Returns its URL.
+// page(): writes tests/.page.html (index.html plus doctype, viewport and <base>) and returns its URL.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 exports.ROOT = ROOT;
+// The page loads an ES module (js/lib/index.js), which Chromium refuses over file://, so each test
+// process serves the repo on 127.0.0.1. unref() lets the process exit when the test is done.
+const http = require('http');
+const PORT = 20000 + (process.pid % 20000);
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+let server = null;
+function serve() {
+  if (server) return;
+  server = http.createServer((req, res) => {
+    const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  }).listen(PORT, '127.0.0.1');
+  server.unref();
+}
+exports.ORIGIN = 'http://127.0.0.1:' + PORT;
+// local(url): true for the test server (and file:); tests abort every other request.
+exports.local = (url) => url.startsWith(exports.ORIGIN) || url.startsWith('file:');
 exports.page = () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   // Two elements with one id make getElementById return the wrong one (a past bug broke adding meals).
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), seen = new Set(), dup = ids.filter((i) => seen.has(i) || !seen.add(i));
   if (dup.length) throw new Error('duplicate ids in index.html: ' + [...new Set(dup)].join(', '));
   const out = path.join(__dirname, '.page.html');
-  fs.writeFileSync(out, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="file://' + ROOT + '/"></head><body>' + html + '</body></html>');
-  return 'file://' + out;
+  fs.writeFileSync(out, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="' + exports.ORIGIN + '/"></head><body>' + html + '</body></html>');
+  serve();
+  return exports.ORIGIN + '/tests/.page.html';
 };
 // menuGo(p, page): with the ☰ menu open, tap a menu item, expanding 回顧與建議 first if the item is inside it.
 exports.menuGo = async (p, pg) => {

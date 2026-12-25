@@ -21,7 +21,7 @@ const { check } = require('./helpers');
     localStorage.setItem('dailyRecord._profile', JSON.stringify({ height: 155 }));
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700);
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {
@@ -59,6 +59,12 @@ const { check } = require('./helpers');
     const after = JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')));
     console.log('restore msg:', await p.textContent('#bk-in-msg'), '| days now:', Object.keys(after).length, '| newer kept water:', after[keep].water, '| profile restored:', await p.evaluate(() => localStorage.getItem('dailyRecord._profile')));
     check((await p.textContent('#bk-in-msg')).includes('已還原'), 'restore merges backup');
+    // a backup with bad fields: wrong types are dropped, unusable days skipped, nothing crashes
+    const badBk = JSON.stringify({ app: 'health-journal', v: 1, days: { '2025-01-01': { water: 'lots', health: { mood: 9, note: 'ok', __proto__x: 1 }, meals: [{ food: 'x'.repeat(5000) }, { food: '粥' }] }, '2025-01-02': 'nope', 'bad-key': {} } });
+    await p.fill('#bk-in', badBk); await p.click('#bk-go'); await p.click('#bk-go'); await p.waitForTimeout(300);
+    const r1 = JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')))['2025-01-01'];
+    check(r1 && r1.water === undefined && r1.health.mood === undefined && r1.health.note === 'ok' && r1.meals.length === 1 && r1.meals[0].food === '粥', 'bad fields dropped, good ones kept');
+    check((await p.textContent('#bk-in-msg')).includes('2 天格式不正確'), 'unusable days reported');
     await p.screenshot({ path: 'set-light.png', fullPage: true });
     await go('home'); await p.screenshot({ path: 'home-goals.png' });
   } else { await go('set'); await p.screenshot({ path: 'set-dark.png', fullPage: true }); await go('body'); await p.locator('#mood button').nth(0).click(); await p.screenshot({ path: 'body-dark.png', fullPage: true }); }

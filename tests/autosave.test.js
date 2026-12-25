@@ -6,7 +6,7 @@ const { check } = require('./helpers');
   // 1) local mode
   let ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   let p = await ctx.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(500);
   const ls = () => p.evaluate(() => JSON.parse(localStorage.getItem('dailyRecord.days') || '{}'));
   const today = await p.inputValue('#date');
@@ -40,7 +40,7 @@ const { check } = require('./helpers');
     window.claude = { use: async (n) => n === 'db' ? { collection: col } : n === 'user' ? { id: async () => 'u1', can: async () => true } : null };
   });
   p = await ctx.newPage(); errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(600);
   await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]');
   await p.fill('#bed', '01:00'); await p.waitForTimeout(1300);

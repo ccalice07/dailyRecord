@@ -17,7 +17,7 @@ const { check } = require('./helpers');
     localStorage.setItem('dailyRecord._profile', JSON.stringify({ height: 155 }));
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(800);
   await p.click('#menubtn'); await require('./helpers').menuGo(p, 'set'); await p.click('#dr-copy'); await p.waitForTimeout(100);
   console.log(await p.textContent('#dr-msg')); console.log(await p.evaluate(() => window.__clip));

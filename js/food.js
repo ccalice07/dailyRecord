@@ -127,7 +127,7 @@ function paintMeals() {
       what.appendChild(nb);
     }
     const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這一餐");
-    x.addEventListener("click", () => { draft.meals = draft.meals.filter((q) => q !== m); markDirty(); paintMeals(); });
+    x.addEventListener("click", () => undoable("已刪除：" + m.type + " " + m.food, () => { draft.meals = draft.meals.filter((q) => q !== m); paintMeals(); }));
     const ed = document.createElement("button"); ed.type = "button"; ed.textContent = "✏️"; ed.setAttribute("aria-label", "修改這一餐"); ed.style.fontSize = "15px";
     ed.addEventListener("click", () => { editingMeal = m; paintMeals(); });
     const acts = document.createElement("div"); acts.className = "acts2"; acts.append(ed, x);

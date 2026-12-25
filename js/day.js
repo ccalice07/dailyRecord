@@ -2,15 +2,33 @@
 // Loaded by index.html as a classic script; all files share one global scope.
 // ---------- day form ----------
 function loadDraft() {
-  draft = clone(days.get(cur));
+  draft = clone(days.get(cur)); draftBase = days.has(cur) ? clone(days.get(cur)) : null;
   draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
-  dirty = false; clearTimeout(autoTimer); saveFailed = false; editingMeal = null;
-  FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-  $("h-more").open = paintMoreSum();
-  resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
+  dirty = false; clearTimeout(autoTimer); saveFailed = false; editingMeal = null; hideUndo();
+  paintDraft();
   $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
   paintSave();
 }
+// Puts the whole draft on screen (form fields, meals, naps, scales…).
+function paintDraft() {
+  FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
+  $("h-more").open = paintMoreSum();
+  resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
+}
+// Deleting a meal, nap or exercise shows 「已刪除…・復原」 for 6 seconds; 復原 puts the draft back as it was.
+let undoTimer = null, undoDraft = null, undoDate = null;
+function undoable(text, change) {
+  const before = clone(draft); change();
+  undoDraft = before; undoDate = cur; markDirty();
+  $("undo-msg").textContent = text; $("undo").hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 6000);
+}
+function hideUndo() { clearTimeout(undoTimer); undoDraft = null; const u = $("undo"); if (u) u.hidden = true; }
+$("undo-btn").addEventListener("click", () => {
+  if (!undoDraft || undoDate !== cur) { hideUndo(); return; }
+  draft = undoDraft; hideUndo(); editingMeal = null; paintDraft(); markDirty();
+  $("savemsg").textContent = "已復原，會自動儲存…";
+});
 function paintDate() {
   $("date").value = cur;
   const d = parse(cur), today = ymd(new Date());
@@ -79,12 +97,28 @@ async function doSave() {
     if (!body.health.extra.length) delete body.health.extra;
   }
   saving = true; paintSave();
+  let merged = false;
   try {
-    if (mode === "db") await col.doc(date).set(body);
+    if (mode === "db") {
+      // Another device may have saved this day since we started editing: merge instead of overwriting.
+      const base = date === cur ? draftBase : null;
+      let remote = null; try { const s = await col.doc(date).get(); remote = s.exists ? s.data() : null; } catch (e) { remote = days.get(date) || null; }
+      if (remote && (!base || remote.updatedAt !== base.updatedAt)) {
+        const { date: _d, updatedAt: _u, ...rest } = merge3(base || {}, body, remote);
+        Object.assign(body, rest); for (const k of Object.keys(body)) if (!(k in rest) && k !== "date" && k !== "updatedAt") delete body[k];
+        merged = true;
+      }
+      await col.doc(date).set(body);
+    }
     else { days.set(date, body); if (!saveLocal()) throw { code: "local" }; }
     days.set(date, body); saving = false; saveFailed = false;
-    if (date === cur) { $("del").hidden = false; if (ver === editVer) dirty = false; else { clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); } }
+    if (date === cur) {
+      draftBase = clone(body); $("del").hidden = false;
+      if (ver === editVer) { dirty = false; if (merged) loadDraft(); }
+      else { clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); }
+    }
     paintSave(); renderHistory();
+    if (merged && date === cur && !dirty) $("savemsg").textContent = "已和其他裝置的變更合併並儲存 ✓";
     return true;
   } catch (e) {
     saving = false; saveFailed = true; paintSave();
@@ -232,11 +266,11 @@ function paintNaps() {
       $("napAdd").textContent = "更新這段"; $("napCancel").hidden = false; paintNapLen(); paintNaps();
     });
     const x = document.createElement("button"); x.type = "button"; x.className = "napx"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這段小睡");
-    x.addEventListener("click", () => {
+    x.addEventListener("click", () => undoable("已刪除小睡 " + (n.start || "") + (n.end ? "–" + n.end : ""), () => {
       draft.sleep.naps.splice(i, 1);
       draft.sleep.nap = draft.sleep.naps.reduce((a, q) => a + q.min, 0);
-      $("nap").value = draft.sleep.nap || ""; resetNapForm(); markDirty(); paintNaps();
-    });
+      $("nap").value = draft.sleep.nap || ""; resetNapForm(); paintNaps();
+    }));
     row.appendChild(t); row.appendChild(x); box.appendChild(row);
   });
 }

@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
     localStorage.setItem('dailyRecord.days', JSON.stringify(o));
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700);
   await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); await p.waitForTimeout(200);
   await p.screenshot({ path: `fav-${scheme}.png` });

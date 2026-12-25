@@ -17,7 +17,7 @@ const { check } = require('./helpers');
     localStorage.setItem('dailyRecord.days', JSON.stringify(o));
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(700);
   const chips = () => p.$$eval('#todo-chips button', a => a.map(x => x.textContent + '→' + x.dataset.go).join(' '));
   console.log('todo:', await p.textContent('#todo-label'), await chips(), '| streak:', await p.textContent('#streak'), 'hidden', await p.isHidden('#streak'));

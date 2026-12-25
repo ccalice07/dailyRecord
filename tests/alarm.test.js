@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
     window.Date = FD;
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(500);
   const at = (h, m) => p.evaluate(([h, m]) => { window.__now = new Date(2026, 11, 5, h, m).getTime(); }, [h, m]);
   const hash = async (h) => { await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(400); };

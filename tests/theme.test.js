@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(500);
   const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor + ' attr=' + document.documentElement.getAttribute('data-theme'));
   const pressed = () => p.$eval('[data-theme-set][aria-pressed="true"]', e => e.dataset.themeSet);
