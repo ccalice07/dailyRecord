@@ -4,7 +4,6 @@ name: 健康日誌
 serve:
   dir: .
   entry: index.html
-  wrap: { lang: zh-Hant }   # index.html 的 doctype、viewport、lang 由 claude.ai 補上，這裡補同樣的外殼
 
 clock: "2026-12-25T15:00:00+08:00"   # 固定時間，「還沒記」清單才不會隨執行時間改變
 blockExternal: true                  # 不連外，也不會碰到真實帳號

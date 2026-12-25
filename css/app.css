@@ -325,7 +325,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .tile.s .t-big { color: var(--night); } .tile.m .t-big { color: var(--meal); } .tile.h .t-big { color: var(--body); }
 .t-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .t-sub.bad { color: var(--danger); }
-.t-bar { height: 6px; border-radius: 999px; background: rgba(181, 98, 42, .18); background: color-mix(in srgb, var(--meal) 18%, transparent); overflow: hidden; margin-top: 4px; }
+.t-bar { height: 6px; border-radius: 999px; background: rgba(155, 84, 36, .18); background: color-mix(in srgb, var(--meal) 18%, transparent); overflow: hidden; margin-top: 4px; }
 .t-bar i { display: block; height: 100%; width: 0; background: var(--meal); border-radius: inherit; }
 [hidden]:not([hidden=until-found i]) { display: none !important; }
 .md.ai { background: linear-gradient(135deg, var(--night), var(--body)); border-radius: 3px; transform: rotate(45deg) scale(.85); }
@@ -399,7 +399,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 #undo-msg { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #undo-btn { flex: none; min-height: 40px; padding: 6px 14px; }
 .privacy-text p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
-.btn.danger { color: var(--rose); border-color: rgba(176, 74, 106, .45); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
+.btn.danger { color: var(--rose); border-color: rgba(167, 70, 101, .45); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
 #wipe-confirm { display: grid; gap: 8px; margin-top: 10px; }
 #wipe-confirm[hidden] { display: none; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 20; max-width: min(92vw, 440px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
