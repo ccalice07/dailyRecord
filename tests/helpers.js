@@ -22,17 +22,20 @@ function serve() {
 exports.ORIGIN = 'http://127.0.0.1:' + PORT;
 // local(url): true for the test server (and file:); tests abort every other request.
 exports.local = (url) => url.startsWith(exports.ORIGIN) || url.startsWith('file:');
-exports.page = () => {
+exports.page = (opts) => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   // Two elements with one id make getElementById return the wrong one (a past bug broke adding meals).
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), seen = new Set(), dup = ids.filter((i) => seen.has(i) || !seen.add(i));
   if (dup.length) throw new Error('duplicate ids in index.html: ' + [...new Set(dup)].join(', '));
-  const out = path.join(__dirname, '.page.html');
+  const out = path.join(__dirname, opts && opts.intro ? '.page-intro.html' : '.page.html');
   // index.html is a full document: only a <base> is added so css/ and js/ resolve from tests/.
   if (!/^<!DOCTYPE html>/i.test(html) || !/<meta name="viewport"/.test(html)) throw new Error('index.html needs a doctype and a viewport meta (Android renders quirks mode at 980 px without them)');
-  fs.writeFileSync(out, html.replace('<head>', '<head><base href="' + exports.ORIGIN + '/">'));
+  // __testSkipIntro: AI counts as agreed and the first-visit intro is skipped, unless a test opts in with
+  // page({ intro: true }) (tests/intro.test.js). The app never sets it.
+  const flag = opts && opts.intro ? '' : '<script>window.__testSkipIntro = true;</script>';
+  fs.writeFileSync(out, html.replace('<head>', '<head><base href="' + exports.ORIGIN + '/">' + flag));
   serve();
-  return exports.ORIGIN + '/tests/.page.html';
+  return exports.ORIGIN + '/tests/' + path.basename(out);
 };
 // menuGo(p, page): with the ☰ menu open, tap a menu item, expanding 回顧與建議 first if the item is inside it.
 exports.menuGo = async (p, pg) => {

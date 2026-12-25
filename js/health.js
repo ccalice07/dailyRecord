@@ -117,12 +117,11 @@ $("ib-photo").addEventListener("change", async () => {
   const m = $("ib-photo-msg"); m.hidden = false; m.textContent = "Claude 正在讀報告…";
   try {
     let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
-    const r = await sample.json(IB_PROMPT, { images: [blob] });
+    const r = await askAI(IB_PROMPT, { images: [blob] }, "這張身體組成報告的照片（先縮小）");
     if (!r || r.is_inbody === false) { m.textContent = "這張照片看起來不是 InBody 報告，換一張再試，或直接手動輸入"; return; }
     ibFill(r); m.textContent = "已填入讀到的數值，請核對一下，沒問題再按「加入這次量測」";
   } catch (e) {
-    const c = e && e.code;
-    m.textContent = c === "not_granted" ? "未允許傳送照片給 Claude，可以手動輸入" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "讀取失敗，請換一張清楚的照片或手動輸入";
+    m.textContent = aiErrText(e, "讀取失敗，請換一張清楚的照片或手動輸入");
   }
 });
 
@@ -186,24 +185,58 @@ function paintLastWeight() {
   const p = weights().filter((x) => x.d < cur).pop();
   $("lastweight").textContent = p ? "上次：" + p.w.toFixed(1) + " kg（" + p.d.slice(5).replace("-", "/") + "）" : "";
 }
+// [profile key, input id, min, max, whole number, unit]
+const PF_FIELDS = [["sleepGoal", "pf-sleep", 5, 10, false, "小時"], ["waterGoal", "pf-water", 4, 20, true, "杯"],
+  ["proteinGoal", "pf-protein", 20, 200, true, "g"], ["goal", "pf-goal", 20, 300, false, "kg"],
+  ["height", "pf-height", 100, 250, false, "cm"], ["weeklyWorkouts", "pf-weekly", 1, 7, true, "天"]];
+// One field's message under the input; empty text clears it.
+function fieldErr(id, text) {
+  const inp = $(id); let el = $(id + "-err");
+  if (!el) { el = document.createElement("small"); el.className = "field-err"; el.id = id + "-err"; inp.insertAdjacentElement("afterend", el); }
+  el.textContent = text; el.hidden = !text;
+  if (text) { inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", el.id); }
+  else { inp.removeAttribute("aria-invalid"); inp.removeAttribute("aria-describedby"); }
+}
+// "" when ok; otherwise what's wrong, with the allowed range.
+function rangeErr(raw, lo, hi, whole, unit) {
+  const v = Number(raw);
+  if (!Number.isFinite(v)) return "請輸入數字";
+  if (whole && !Number.isInteger(v)) return "請輸入整數（" + lo + "–" + hi + " " + unit + "）";
+  return v >= lo && v <= hi ? "" : "請輸入 " + lo + "–" + hi + " " + unit;
+}
 function paintSettings() {
   $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
+  $("pf-ai").checked = aiAgreed();
   paintCycleMode();
+  $("pf-weekly").value = profile.weeklyWorkouts || "";
+  $("pf-type").value = profile.goalType || ""; $("pf-age").value = profile.ageBand || "";
+  PF_FIELDS.forEach(([, id]) => fieldErr(id, ""));
   $("pf-water").value = profile.waterGoal || ""; $("pf-sleep").value = profile.sleepGoal || ""; $("pf-protein").value = profile.proteinGoal || "";
   const w = weights().pop();
   $("pf-protein-hint").textContent = w ? "建議約 " + Math.round(w.w * 1.2) + " g（體重 × 1.2）" : "建議約 體重 × 1.2 g";
 }
+// AI consent, changed in 隱私與資料: saved right away (askAI in js/core.js reads it).
+$("pf-ai").addEventListener("change", async () => {
+  const next = { ...profile, aiConsent: $("pf-ai").checked };
+  if (next.aiConsent) aiDeclined = false;
+  try { await setMeta("profile", next); profile = next; toast(next.aiConsent ? "已允許使用 AI 功能" : "已關閉 AI 功能，資料不會再送給 Claude"); }
+  catch (e) { $("pf-ai").checked = aiAgreed(); reportError("aiToggle", e, "設定沒存起來，請再試一次"); }
+});
+PF_FIELDS.forEach(([, id]) => $(id).addEventListener("input", () => fieldErr(id, "")));
 $("pf-save").addEventListener("click", async () => {
-  const next = { ...profile };
-  [["height", "pf-height", 100, 250, false], ["goal", "pf-goal", 20, 300, false], ["waterGoal", "pf-water", 4, 20, true],
-   ["sleepGoal", "pf-sleep", 5, 10, false], ["proteinGoal", "pf-protein", 20, 200, true]].forEach(([key, id, lo, hi, whole]) => {
+  const next = { ...profile }, bad = [];
+  PF_FIELDS.forEach(([key, id, lo, hi, whole, unit]) => {
     const raw = $(id).value.trim();
-    if (raw === "") { delete next[key]; return; }
-    const v = whole ? Math.round(Number(raw)) : Number(raw);
-    if (v >= lo && v <= hi) next[key] = v;
+    // type=number gives "" for text it can't read (e.g. "abc"): validity.badInput tells that apart from empty
+    if (raw === "" && !$(id).validity.badInput) { fieldErr(id, ""); delete next[key]; return; }
+    const err = raw === "" ? "請輸入數字" : rangeErr(raw, lo, hi, whole, unit);
+    fieldErr(id, err);
+    if (err) bad.push(id); else next[key] = Number(raw);
   });
-  if ($("pf-cycle").checked) delete next.cycleOff; else next.cycleOff = true;
   const msg = $("pf-msg"); msg.hidden = false;
+  if (bad.length) { msg.textContent = "有 " + bad.length + " 個欄位需要修正，還沒有儲存"; $(bad[0]).focus(); return; }
+  if ($("pf-cycle").checked) delete next.cycleOff; else next.cycleOff = true;
+  [["goalType", "pf-type"], ["ageBand", "pf-age"]].forEach(([k, id]) => { if ($(id).value) next[k] = $(id).value; else delete next[k]; });
   try { await setMeta("profile", next); profile = next; msg.textContent = "已儲存目標 ✓"; paintCycleMode(); renderHistory(); renderWeight(); renderCycle(); paintWater(); renderReport(); paintHome(); paintSettings(); }
   catch (e) { msg.textContent = "儲存失敗，請再試一次"; }
 });

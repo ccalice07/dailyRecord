@@ -1,10 +1,12 @@
 export default {
   name: '第一次使用，記下昨晚的睡眠',
-  maxActions: 7,
+  maxActions: 9,
   async run({ user, step }) {
-    await step('回答生理性別', async () => {
-      await user.see('#sex-ask');
-      await user.click('#sex-ask [data-sex="f"]');
+    await step('在第一次的引導裡選生理性別，目標先略過', async () => {
+      await user.see('#intro');
+      await user.click('#intro [data-isex="f"]');
+      await user.click('#intro-next');
+      await user.click('#intro-skip');
     });
     await step('從首頁進入睡眠', () => user.click('.tile.s'));
     await step('填上床和起床時間', async () => {

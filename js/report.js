@@ -22,6 +22,7 @@ function weekStats(mon) {
     kcal: nuts.length ? mean(nuts.map((n) => n.kcal)) : null, protein: nuts.length ? mean(nuts.map((n) => n.protein)) : null,
     water: wat.length ? mean(wat) : null, waterMet: wat.length ? wat.filter((v) => v >= goal).length : null,
     strength: recs.filter((r) => ["A", "B"].includes((r.health || {}).workout)).length,
+    active: activeDaysOfWeek(days, mon), // against weeklyGoal(); shown in the row label
     exMin: recs.reduce((a, r) => a + ((r.health || {}).exercise || 0), 0),
     mood: mean(hv("mood")), energy: mean(hv("energy")),
     topSym: topSym ? topSym[0] + "（" + topSym[1] + " 天）" : null,
@@ -33,7 +34,7 @@ function weekStats(mon) {
 const RP_ROWS = [
   ["睡眠", "平均睡眠", "sleepH", 1, " 小時", 1], ["睡眠", "睡眠達標", "sleep7", 0, " 晚", 1], ["睡眠", "平均品質", "sleepQ", 1, "／5", 1], ["睡眠", "小睡合計", "nap", 0, " 分", 0],
   ["飲食", "平均熱量", "kcal", 0, " 大卡", 0], ["飲食", "平均蛋白質", "protein", 0, " g", 1], ["飲食", "平均喝水", "water", 1, " 杯", 1], ["飲食", "喝水達標", "waterMet", 0, " 天", 1],
-  ["運動", "肌力訓練", "strength", 0, " 次", 1], ["運動", "運動總時間", "exMin", 0, " 分", 1],
+  ["運動", "運動天數", "active", 0, " 天", 1], ["運動", "肌力訓練", "strength", 0, " 次", 1], ["運動", "運動總時間", "exMin", 0, " 分", 1],
   ["身心", "平均心情", "mood", 1, "／5", 1], ["身心", "平均精神", "energy", 1, "／5", 1], ["身心", "最常見症狀", "topSym", -1, "", 0],
   ["身體", "體重", "wLast", 1, " kg", 0], ["身體", "本週體重變化", "wDelta", 1, " kg", 0], ["身體", "經期天數", "period", 0, " 天", 0],
 ];
@@ -46,13 +47,14 @@ function renderReport() {
   const box = $("rp-table"); box.innerHTML = "";
   let group = "";
   RP_ROWS.filter((r) => r[2] !== "period" || cycleOn()).forEach(([g, label, k, dec, unit, better]) => {
-    const v = s[k]; if (v == null || (v === 0 && !["strength", "exMin"].includes(k))) return;
+    const v = s[k]; if (v == null || (v === 0 && !["strength", "exMin", "active"].includes(k))) return;
     if (k === "exMin" && v === 0 && s.strength === 0) return;
     if (g !== group) { const h = document.createElement("div"); h.className = "rp-group"; h.textContent = g; box.appendChild(h); group = g; }
     const row = document.createElement("div"); row.className = "rp-row";
     const a = document.createElement("span"); a.textContent = label;
     const b = document.createElement("span"); b.className = "v";
-    b.textContent = dec < 0 ? v : (k === "wDelta" && v > 0 ? "+" : "") + Number(v).toFixed(dec) + unit;
+    b.textContent = k === "active" ? v + "／" + weeklyGoal() + unit + (v >= weeklyGoal() ? " ✓" : "")
+      : dec < 0 ? v : (k === "wDelta" && v > 0 ? "+" : "") + Number(v).toFixed(dec) + unit;
     const c = document.createElement("span"); c.className = "c";
     const pv = p[k];
     if (dec >= 0 && pv != null && k !== "wDelta") {
@@ -89,12 +91,12 @@ let rpBusy = false;
 $("rp-btn").addEventListener("click", async () => {
   if (rpBusy) return;
   const msg = $("rp-msg"); msg.hidden = false;
-  if (!sample) { msg.textContent = "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"; return; }
+  if (!sample) { msg.textContent = aiErrText({ code: "unavailable" }); return; }
   const wk = rpWeek, round = (o) => JSON.parse(JSON.stringify(o, (k, v) => typeof v === "number" ? Math.round(v * 10) / 10 : v));
-  const data = { week: wk + " ~ " + shift(wk, 6), water_goal: waterGoal(), this_week: round(weekStats(wk)), last_week: round(weekStats(shift(wk, -7))), days: weekSummary(shift(wk, 6)) };
+  const data = { week: wk + " ~ " + shift(wk, 6), water_goal: waterGoal(), workout_goal_days: weeklyGoal(), this_week: round(weekStats(wk)), last_week: round(weekStats(shift(wk, -7))), days: weekSummary(shift(wk, 6)) };
   rpBusy = true; $("rp-btn").disabled = true; msg.textContent = "Claude 正在寫這週的總評…";
   try {
-    const r = await sample.json(RP_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false });
+    const r = await askAI(RP_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false }, "這一週和上一週的紀錄統計");
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 4).map((t) => String(t).slice(0, 220));
     const entry = { summary: String(r.summary || "").slice(0, 400), highlights: clean(r.highlights), focus: clean(r.focus), createdAt: new Date().toISOString() };
     const weeks = { ...reports.weeks, [wk]: entry };
@@ -103,7 +105,6 @@ $("rp-btn").addEventListener("click", async () => {
     try { await setMeta("reports", reports); } catch (e) { reportError("saveReport", e, "週報已產生，但沒存起來"); }
     renderReport();
   } catch (e) {
-    const c = e && e.code;
-    msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生總評" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
+    msg.textContent = aiErrText(e);
   } finally { rpBusy = false; $("rp-btn").disabled = false; }
 });

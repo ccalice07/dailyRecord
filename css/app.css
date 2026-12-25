@@ -428,3 +428,28 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .inapp { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--rose); font-size: 14px; }
 .inapp[hidden] { display: none; }
 .inapp .btn { flex: none; min-height: 40px; }
+.aiask { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .45); padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.aiask[hidden] { display: none; }
+.aiask-box { width: 100%; max-width: 520px; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 18px; }
+.aiask-box h2 { margin: 0 0 8px; font-size: 18px; }
+.aiask-box p { margin: 0 0 10px; }
+.aiask-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.aiask-btns .btn { min-height: 44px; }
+.ai-fields { margin: 0 0 10px; padding-left: 20px; }
+.field-err { display: block; color: var(--rose); font-size: 13px; margin-top: 4px; }
+.field-err[hidden] { display: none; }
+input[aria-invalid="true"] { border-color: var(--rose); }
+.t-bar.wk { background: rgba(44, 122, 100, .18); background: color-mix(in srgb, var(--body) 18%, transparent); }
+.t-bar.wk i { background: var(--body); }
+.intro { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); overflow-y: auto; }
+.intro[hidden] { display: none; }
+.intro-box { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 12px; }
+.intro-box h2 { margin: 0; font-size: 20px; }
+.intro-box section { display: grid; gap: 12px; }
+.intro-box section[hidden] { display: none; }
+.intro-step { margin: 0; color: var(--muted); font-size: 13px; }
+.intro-btns { display: flex; justify-content: space-between; gap: 8px; }
+.intro-btns .btn { min-height: 44px; min-width: 96px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--bg); border-radius: 12px; }
+.seg button { font: inherit; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
