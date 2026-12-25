@@ -3,15 +3,16 @@
   --bg: #eef2f4;
   --surface: #ffffff;
   --ink: #18242b;
-  --muted: #5c6b73;
+  /* --muted, --meal and --rose keep at least 4.5:1 on every light background below (WCAG AA). */
+  --muted: #5b6971;
   --line: #d5dee2;
   --night: #33467a;      /* sleep */
   --night-soft: #e3e8f5;
-  --meal: #b5622a;       /* food */
+  --meal: #9b5424;       /* food */
   --meal-soft: #f6e9de;
   --body: #2c7a64;       /* health */
   --body-soft: #dff0e9;
-  --rose: #b04a6a;       /* cycle */
+  --rose: #a74665;       /* cycle */
   --rose-soft: #f6e3ea;
   --danger: #b3363a;
   /* System fonts only (no web font request): iPhone/Mac PingFang, Android Noto Sans CJK, Windows JhengHei. */
@@ -352,7 +353,9 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .favtools button { min-height: 32px !important; padding: 2px 8px !important; font-size: 12px; background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 8px !important; }
 .mealedit { grid-column: 1 / -1; display: grid; gap: 8px; }
 .mealedit .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.meal .acts2 { display: grid; gap: 2px; justify-items: center; }
+.meal .acts2 { display: grid; gap: 2px; margin: -8px -10px; }
+/* 44px touch targets; the negative margin above lets them use the card's padding, so cards stay about as tall. */
+.meal .acts2 button { width: 44px; height: 44px; padding: 0; }
 .prog { display: grid; gap: 10px; }
 .prog-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .prog-row b { font-weight: 500; overflow-wrap: anywhere; }
