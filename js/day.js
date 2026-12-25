@@ -156,15 +156,19 @@ async function setOpen(v, last) {
 async function noteLast(open, last) { try { await setOpen(open, last); } catch (e) { paintLast(last); } }
 function paintLast(last) {
   const el = $("stamplast");
-  if (!last || !last.at) { el.hidden = true; return; }
+  if (!last || !last.at) { el.hidden = true; paintStampRow(); return; }
   const t = new Date(last.at);
   el.hidden = false; el.classList.toggle("bad", !last.ok);
   el.textContent = "上次自動記錄：" + (t.getMonth() + 1) + "/" + t.getDate() + " " + hhmm(t) + (last.kind === "bed" ? " 入睡，" : " 起床，") + last.msg;
+  paintStampRow();
 }
+// The row holding 上次自動記錄 and 取消計時 hides when both are hidden (done in script, not CSS :has(),
+// which older Android browsers and in-app WebViews don't support).
+function paintStampRow() { $("stamplast").parentElement.classList.toggle("off", $("stamplast").hidden && $("stamp-cancel").hidden); }
 function paintOpen(v) {
   $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
   $("stamp-wake").querySelector("small").textContent = v ? "結束這段睡眠" : "按「我要睡了」後才能用";
-  $("stamp-cancel").hidden = !v;
+  $("stamp-cancel").hidden = !v; paintStampRow();
   openStart = v || null; paintHome();
 }
 $("stamp-cancel").addEventListener("click", async () => {

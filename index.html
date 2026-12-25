@@ -1,7 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- Without a doctype and viewport, Android (and any host that doesn't add them, e.g. GitHub Pages) renders in
+     quirks mode at a 980 px desktop width. claude.ai adds its own; these make the file correct on its own. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11171b" media="(prefers-color-scheme: dark)">
 <title>健康日誌</title>
 <meta name="claude:search" content="A personal daily journal for sleep, meals, water, mood, workouts and cycle tracking. A home screen lists what is still unlogged today and a logging streak; a menu opens separate pages, past records with trends such as sleep debt and exercise progress, weekly reports, AI advice and a copyable summary to show a doctor. Clean cards in light or dark mode, like a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<!-- Startup guard (plain inline script, so it runs even where the app's scripts can't): if a script fails
+     before js/boot.js finishes wiring the page, or the browser has no ES modules, show what to do instead of a
+     page whose buttons silently do nothing. boot.js sets window.__appReady. -->
+<div class="fatal" id="fatal" role="alert" hidden><b>這個瀏覽器沒辦法正常執行健康日誌</b><p>請用最新版的 Chrome、Safari 或 Edge 打開。如果是從 LINE、Instagram、Facebook 點開的，請改用「用瀏覽器開啟」。</p><small id="fatal-why"></small></div>
+<script>
+(function () {
+  var shown = false;
+  function fail(why) {
+    if (window.__appReady || shown) return; shown = true;
+    var f = document.getElementById("fatal"); if (!f) return;
+    f.hidden = false; document.getElementById("fatal-why").textContent = "技術資訊：" + why + "｜" + navigator.userAgent;
+  }
+  window.addEventListener("error", function (e) { fail(e.message || "script error"); });
+  window.addEventListener("load", function () { setTimeout(function () { fail("啟動逾時"); }, 4000); });
+  window.__bootFail = fail;
+})();
+</script>
+<script nomodule>window.__bootFail && window.__bootFail("不支援 ES modules");</script>
 
 <div class="wrap">
   <header>
@@ -58,6 +92,7 @@
 
   <p class="demobar" id="demobar" hidden>👀 示範模式：這些是假資料，可以隨意操作，不會儲存。<button class="btn" id="demo-exit" type="button">離開示範</button></p>
   <div class="linkask" id="linkask" role="alertdialog" aria-labelledby="linkask-what" hidden><p id="linkask-what"></p><div><button class="btn primary" id="linkask-yes" type="button">記錄</button><button class="btn" id="linkask-no" type="button">不要</button></div></div>
+  <p class="inapp" id="inapp" role="status" hidden><span id="inapp-text"></span><button class="btn" id="inapp-x" type="button" aria-label="關閉提示">知道了</button></p>
   <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
 
   <main id="view-day" data-show="home">
@@ -467,3 +502,5 @@
 <script defer src="js/report.js"></script>
 <script defer src="js/ai.js"></script>
 <script defer src="js/boot.js"></script>
+</body>
+</html>
