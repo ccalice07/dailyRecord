@@ -24,6 +24,11 @@ readHash();
 }
 // Every script ran: the startup guard in index.html stops waiting. (Data may still be loading.)
 window.__appReady = true;
+// Installable PWA on a self-hosted copy (GitHub Pages…): register the service worker. Skipped inside claude.ai
+// and other frames (the sandbox refuses it) and on file:// or http (it needs a secure origin).
+if ("serviceWorker" in navigator && window.isSecureContext && window.top === window && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch((e) => reportError("serviceWorker", e));
+}
 
 // 示範模式 (#demo, #demo-m for the male version): an in-memory collection filled with demo data
 // (js/lib/demo.js). Everything works, nothing is saved, and the real account is never opened.
