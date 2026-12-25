@@ -109,7 +109,7 @@ export const EN = {
   "大卡": "kcal", "蛋白質 g": "Protein g", "碳水 g": "Carbs g", "脂肪 g": "Fat g",
   "還沒有記錄任何一餐，在下面加入。": "No meals yet — add one below.", "休息": "Rest", "肌力 A": "Strength A", "肌力 B": "Strength B",
   "輕鬆有氧": "Easy cardio", "散步伸展": "Walk & stretch", "已刪除全部資料": "All data deleted", "刪除中…": "Deleting…",
-  "這些睡眠都已經記過了": "All of these are already logged", "按「我要睡了」後才能用": "Tap Going to sleep first",
+  "這些睡眠都已經記過了": "All of these are already logged", "長按下面的框選「貼上」，再按「匯入睡眠」": "Long-press the box below, choose Paste, then tap Import sleep", "按「我要睡了」後才能用": "Tap Going to sleep first",
   "今天的都記好了 ✓": "All logged for today ✓", "這天的都記好了 ✓": "All logged for this day ✓", "近 7 晚睡眠充足 👍": "Enough sleep over 7 nights 👍",
   "還沒有記錄，點這裡填寫": "Nothing yet — tap to fill in", "計時中": "Timing", "月經期": "Menstrual", "濾泡期": "Follicular",
   "排卵期": "Ovulation", "黃體期": "Luteal", "延遲": "Late", "喝水": "Water", "運動": "Exercise",
