@@ -1,5 +1,5 @@
 <title>每日身體日誌</title>
-<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. A past-records page lists history separately for sleep, food and body. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
+<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. A past-records page lists history separately for sleep, food and body. One tap on AI advice asks Claude for sleep, food and body suggestions from the last week. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -277,6 +277,11 @@ header { position: sticky; }
 .t-sub.bad { color: var(--danger); }
 .t-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--meal) 18%, transparent); overflow: hidden; margin-top: 4px; }
 .t-bar i { display: block; height: 100%; width: 0; background: var(--meal); border-radius: inherit; }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+.md.ai { background: linear-gradient(135deg, var(--night), var(--body)); border-radius: 3px; transform: rotate(45deg) scale(.85); }
+#view-ai .advice-card { margin-top: 14px; }
+#adv-btn { width: 100%; min-height: 48px; }
+.advice h3.s { color: var(--night); } .advice h3.m { color: var(--meal); } .advice h3.h { color: var(--body); }
 .md.past { background: transparent; border: 2px solid var(--muted); border-radius: 3px; }
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .seg button { font: inherit; font-weight: 500; border: 0; border-radius: 9px; padding: 10px 4px; min-height: 44px; background: transparent; color: var(--muted); cursor: pointer; }
@@ -306,8 +311,9 @@ header { position: sticky; }
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
+      <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
       <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
-      <button type="button" data-go="hist"><i class="md r"></i><span><b>回顧</b><small>週報、建議、運動計畫、體重、InBody、經期</small></span></button>
+      <button type="button" data-go="hist"><i class="md r"></i><span><b>回顧</b><small>週報、運動計畫、體重、InBody、經期</small></span></button>
     </nav>
     <div class="datebar" id="datebar">
       <button id="prev" aria-label="前一天">‹</button>
@@ -449,13 +455,6 @@ header { position: sticky; }
       <button class="btn primary" id="rp-btn" type="button">請 Claude 寫這週總評</button>
       <p class="fieldlabel" id="rp-msg" hidden></p>
     </section>
-    <section class="card advice-card">
-      <h2><span class="dot" style="background:var(--body)"></span>健康建議</h2>
-      <p class="empty" id="adv-empty">Claude 會根據你最近 7 天的睡眠、飲食、喝水、運動、心情和體重，整理出做得好的地方和可以調整的地方。</p>
-      <div class="advice" id="advice" hidden></div>
-      <button class="btn primary" id="adv-btn" type="button">產生最近 7 天的健康建議</button>
-      <p class="fieldlabel" id="adv-msg" hidden></p>
-    </section>
     <section class="card plan-card">
       <h2><span class="dot"></span>運動計畫</h2>
       <p class="fieldlabel">目標：增加骨骼肌、加強上半身。每週 3 次肌力訓練＋2 次輕鬆活動，有氧不要過量。</p>
@@ -568,6 +567,16 @@ header { position: sticky; }
       <div class="chart" id="chart"></div>
     </section>
     <div class="daylist" id="daylist"></div>
+  </main>
+
+  <main id="view-ai" hidden>
+    <section class="card advice-card">
+      <h2><span class="dot" style="background:var(--body)"></span>AI 健康建議</h2>
+      <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重和經期，分成睡眠、飲食、身體狀況三部分給你建議。</p>
+      <div class="advice" id="advice" hidden></div>
+      <button class="btn primary" id="adv-btn" type="button">✨ 一鍵產生 AI 建議</button>
+      <p class="fieldlabel" id="adv-msg" hidden></p>
+    </section>
   </main>
 
   <main id="view-past" hidden>
@@ -1154,13 +1163,13 @@ header { position: sticky; }
   });
 
   // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", past: "過往記錄", hist: "回顧" };
+  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", ai: "AI 建議", past: "過往記錄", hist: "回顧" };
   let page = "home";
   function show(p, keepScroll) {
     if (!(p in PAGES)) p = "home";
-    page = p; const hist = p === "hist", past = p === "past", off = hist || past;
+    page = p; const hist = p === "hist", past = p === "past", ai = p === "ai", off = hist || past || ai;
     $("view-day").dataset.show = p;
-    $("view-day").hidden = off; $("view-hist").hidden = !hist; $("view-past").hidden = !past; $("datebar").hidden = off; $("savebar").hidden = off;
+    $("view-day").hidden = off; $("view-hist").hidden = !hist; $("view-past").hidden = !past; $("view-ai").hidden = !ai; $("datebar").hidden = off; $("savebar").hidden = off;
     $("pagename").textContent = PAGES[p];
     document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
     if (hist) renderHistory();
@@ -1176,7 +1185,7 @@ header { position: sticky; }
   $("menubtn").addEventListener("click", (e) => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); });
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
-    if (go) { show(go.dataset.go); return; }
+    if (go) { show(go.dataset.go); if (go.dataset.go === "ai") autoAdvice(); return; }
     if (!$("menu").hidden && !e.target.closest("#menu")) closeMenu();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { closeMenu(); $("menubtn").focus(); } });
@@ -1212,7 +1221,7 @@ header { position: sticky; }
       $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || "心情、體重、運動、經期";
     } catch (e) {}
   }
-  function paintTotop() { $("totop").hidden = ($("view-hist").hidden && $("view-past").hidden) || window.scrollY < 400; }
+  function paintTotop() { $("totop").hidden = ($("view-hist").hidden && $("view-past").hidden && $("view-ai").hidden) || window.scrollY < 400; }
 
   // ---------- 過往記錄: one category at a time ----------
   let pastCat = "sleep", pastN = 30;
@@ -2119,7 +2128,8 @@ header { position: sticky; }
     "如果有 inbody（身體組成）資料，請依骨骼肌、體脂肪、內臟脂肪的數值和變化，給蛋白質攝取與肌力訓練等具體建議。" +
     "如果有 cycle（月經週期）資料，請依目前的週期階段和荷爾蒙變化（月經期、濾泡期、排卵期、黃體期）調整飲食、睡眠和運動建議，並說明原因；若 recent_cycle_lengths 彼此相差超過 7 天，或常短於 21 天、長於 35 天，請溫和提醒可能的原因（壓力、睡眠、體重變化）並建議諮詢婦產科。" +
     "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考。不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
-    "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"good\":[\"做得好的地方，2-3 點\"],\"improve\":[\"最值得調整的地方，2-3 點\"],\"tips\":[\"這週可以試的具體做法，3 點\"],\"see_doctor\":\"\"}\n\n紀錄：";
+    "請分成睡眠、飲食（含喝水）、身體狀況（心情、精神、體重、運動、症狀、經期）三部分，每部分先說做得好的，再說要調整的；某部分完全沒紀錄就提醒記錄的好處。" +
+    "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"sleep\":[\"睡眠建議，2-3 點\"],\"food\":[\"飲食與喝水建議，2-3 點\"],\"body\":[\"身體狀況與運動建議，2-3 點\"],\"tips\":[\"今天就能做的 3 件事\"],\"see_doctor\":\"\"}\n\n紀錄：";
   function weekSummary(endDay) {
     const today = endDay || ymd(new Date()), out = [];
     for (let i = 6; i >= 0; i--) {
@@ -2144,12 +2154,14 @@ header { position: sticky; }
   }
   function renderAdvice() {
     const box = $("advice"); box.innerHTML = "";
-    if (!advice) { box.hidden = true; $("adv-empty").hidden = false; $("adv-btn").textContent = "產生最近 7 天的健康建議"; return; }
-    box.hidden = false; $("adv-empty").hidden = true; $("adv-btn").textContent = "重新產生建議";
+    const when = advice && advice.createdAt ? new Date(advice.createdAt) : null;
+    $("m-ai").textContent = when ? "上次：" + (when.getMonth() + 1) + "/" + when.getDate() + " " + hhmm(when) + "・點進去更新" : "一鍵整理睡眠、飲食、身體狀況的建議";
+    if (!advice) { box.hidden = true; $("adv-empty").hidden = false; $("adv-btn").textContent = "✨ 一鍵產生 AI 建議"; return; }
+    box.hidden = false; $("adv-empty").hidden = true; $("adv-btn").textContent = "✨ 重新產生建議";
     const p = document.createElement("p"); p.className = "sum"; p.textContent = advice.summary || ""; box.appendChild(p);
-    [["good", "👍 做得好"], ["improve", "🔧 可以改善"], ["tips", "📝 這週試試"]].forEach(([k, label]) => {
+    [["sleep", "🌙 睡眠", "s"], ["food", "🍱 飲食與喝水", "m"], ["body", "💪 身體狀況", "h"], ["good", "👍 做得好"], ["improve", "🔧 可以改善"], ["tips", "📝 今天就能做"]].forEach(([k, label, cls]) => {
       const list = Array.isArray(advice[k]) ? advice[k] : []; if (!list.length) return;
-      const div = document.createElement("div"); const h = document.createElement("h3"); h.textContent = label; div.appendChild(h);
+      const div = document.createElement("div"); const h = document.createElement("h3"); h.textContent = label; if (cls) h.className = cls; div.appendChild(h);
       const ul = document.createElement("ul"); list.forEach((t) => { const li = document.createElement("li"); li.textContent = String(t); ul.appendChild(li); });
       div.appendChild(ul); box.appendChild(div);
     });
@@ -2159,6 +2171,12 @@ header { position: sticky; }
     box.appendChild(f);
   }
   let advBusy = false;
+  // Opening the page from the ☰ menu is the "one tap": generate unless today's advice already exists.
+  function autoAdvice() {
+    if (advBusy || !ready || !sample) return;
+    if (advice && advice.createdAt && ymd(new Date(advice.createdAt)) === ymd(new Date())) return;
+    $("adv-btn").click();
+  }
   $("adv-btn").addEventListener("click", async () => {
     if (advBusy) return;
     const msg = $("adv-msg"); msg.hidden = false;
@@ -2174,7 +2192,7 @@ header { position: sticky; }
       const ib = ibSorted().slice(-2);
       const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }), { cache: false });
       const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
-      const next = { summary: String(r.summary || "").slice(0, 300), good: clean(r.good), improve: clean(r.improve), tips: clean(r.tips),
+      const next = { summary: String(r.summary || "").slice(0, 300), sleep: clean(r.sleep), food: clean(r.food), body: clean(r.body), tips: clean(r.tips),
         see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
       advice = next; renderAdvice(); msg.hidden = true;
       try { await setMeta("advice", next); } catch (e) {}
