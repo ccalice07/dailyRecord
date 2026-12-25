@@ -214,7 +214,7 @@ function paintLinkKey() {
   const k = profile && profile.linkKey;
   $("lk-make").textContent = k ? "換一組安全碼" : "產生安全碼"; $("lk-off").hidden = !k; $("lk-urls").hidden = !k;
   $("lk-state").textContent = k ? "已設定。只有帶安全碼的連結會直接記錄：" : "還沒設定。打開帶 #sleep、#wake、#water 的連結就會直接記錄，別人傳給你的連結也一樣。";
-  if (k) $("lk-urls").value = ["sleep", "wake", "water"].map((a) => APP_URL + "#" + a + "-" + k).join("\n") + "\n" + APP_URL + "#hk-" + k + "=（健康 App 的資料）";
+  if (k) $("lk-urls").value = ["sleep", "wake", "water"].map((a) => APP_URL + "#" + a + "-" + k).join("\n") + "\n" + "（#hk 不用安全碼：它只打開匯入框，要你自己貼上）";
 }
 $("linkkey").addEventListener("toggle", paintLinkKey);
 $("lk-make").addEventListener("click", async () => {

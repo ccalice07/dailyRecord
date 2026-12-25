@@ -348,6 +348,13 @@ let linkAction = null;
 function readHash() {
   const h = location.hash;
   if (h === "#report") { clearHash(); tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
+  // #hk (no data): claude.ai passes only a plain #name to the page and the frame can't read the clipboard,
+  // so the Shortcut copies the data and opens #hk; the import box opens for the user to paste it.
+  if (h === "#hk") {
+    clearHash(); show("sleep"); $("hk").open = true;
+    setTimeout(() => { $("hk").scrollIntoView({ block: "center" }); $("hk-in").focus(); }, 50);
+    toast("長按下面的框選「貼上」，再按「匯入睡眠」"); return;
+  }
   const m = h.match(/^#(sleep|wake|water)(?:-([A-Za-z0-9]+))?$/) || h.match(/^#(hk)(?:-([A-Za-z0-9]+))?=(.*)$/s);
   if (!m) return;
   clearHash();
