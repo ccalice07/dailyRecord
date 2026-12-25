@@ -7,7 +7,7 @@ function doctorSummary() {
   const L = [], avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, f1 = (v) => v == null ? "—" : v.toFixed(1);
   L.push("【健康摘要】" + from.replace(/-/g, "/") + " – " + today.replace(/-/g, "/") + "（共記錄 " + keys.length + " 天）");
   if (profile.height) L.push("身高 " + profile.height + " cm");
-  if (!profile.cycleOff) {
+  if (cycleOn()) {
     const ci = cycleInfo(today);
     L.push("", "■ 月經");
     if (!ci) L.push("沒有足夠的經期紀錄。");
@@ -146,8 +146,8 @@ $("adv-btn").addEventListener("click", async () => {
   const week = weekSummary();
   if (!week.length) { msg.textContent = "最近 7 天還沒有紀錄，先記錄幾天再來產生建議"; return; }
   advBusy = true; $("adv-btn").disabled = true; msg.textContent = "Claude 正在看你這週的紀錄…";
-  const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal(), sleep_goal_h: sleepGoal(), protein_goal_g: proteinGoal() || undefined };
-  const ci = profile.cycleOff ? null : cycleInfo(ymd(new Date()));
+  const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal(), sleep_goal_h: sleepGoal(), protein_goal_g: proteinGoal() || undefined, sex: { f: "female", m: "male" }[sexOf()] };
+  const ci = cycleOn() ? cycleInfo(ymd(new Date())) : null;
   const cycle = ci ? { cycle_day: ci.day, phase: ci.phase, next_period: ci.next, avg_cycle_days: ci.cycleLen, avg_period_days: ci.periodLen,
     recent_cycle_lengths: ci.gaps, recent_period_starts: ci.starts.slice(-6), estimated: !ci.measured } : undefined;
   try {

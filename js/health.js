@@ -70,7 +70,7 @@ const PHASE_TIPS = {
     ["提醒", "偶爾延遲幾天很常見；晚超過一週、有懷孕可能，或連續幾個月都不規則，建議就醫檢查。"]] },
 };
 function renderCycle() {
-  const off = !!(typeof profile === "object" && profile && profile.cycleOff);
+  const off = !cycleOn();
   $("period-card").hidden = off; $("cycle-card").hidden = off;
   if (off) return;
   const ci = cycleInfo(ymd(new Date())), body = $("cy-body"); body.innerHTML = "";
@@ -182,7 +182,7 @@ const PHASE_WORKOUT = {
   "延遲": "週期比預計晚：特別累或頭暈就降低強度或休息。",
 };
 function phaseWorkoutTip(d) {
-  if (profile && profile.cycleOff) return "";
+  if (!cycleOn()) return "";
   const ci = cycleInfo(d); return ci ? PHASE_WORKOUT[ci.phase] || "" : "";
 }
 WK_ORDER.forEach((k) => {
@@ -304,7 +304,7 @@ function workoutData() {
     for (let i = 0; i < 7; i++) { const wk = ((days.get(shift(start, i)) || {}).health || {}).workout; if (wk === "A" || wk === "B") n++; }
     weekCounts.push({ week_of: start, strength_sessions: n });
   }
-  const ci = profile.cycleOff ? null : cycleInfo(today);
+  const ci = cycleOn() ? cycleInfo(today) : null;
   return {
     date: today,
     today: { sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, sleep_quality_1to5: s.quality, nap_min: s.nap || undefined,
@@ -315,6 +315,7 @@ function workoutData() {
     workouts, week_counts: weekCounts,
     inbody: ibSorted().slice(-2).map((e) => ({ date: e.date, weight: e.weight, smm: e.smm, fatMass: e.fatMass, pbf: e.pbf })),
     cycle: ci ? { cycle_day: ci.day, phase: ci.phase } : undefined,
+    sex: { f: "female", m: "male" }[sexOf()],
   };
 }
 function renderWkAdvice() {
@@ -574,7 +575,7 @@ function renderReport() {
   $("rp-cover").textContent = "記錄了 " + s.logged + "／7 天" + (p.logged ? "，右欄是和上一週相比" : "");
   const box = $("rp-table"); box.innerHTML = "";
   let group = "";
-  RP_ROWS.forEach(([g, label, k, dec, unit, better]) => {
+  RP_ROWS.filter((r) => r[2] !== "period" || cycleOn()).forEach(([g, label, k, dec, unit, better]) => {
     const v = s[k]; if (v == null || (v === 0 && !["strength", "exMin"].includes(k))) return;
     if (k === "exMin" && v === 0 && s.strength === 0) return;
     if (g !== group) { const h = document.createElement("div"); h.className = "rp-group"; h.textContent = g; box.appendChild(h); group = g; }
@@ -638,7 +639,28 @@ $("rp-btn").addEventListener("click", async () => {
 });
 
 // ---------- profile / advice meta docs (ids start with "_", filtered out of the day list) ----------
-let profile = {}, advice = null;
+let profile = {}, advice = null, metaLoaded = false;
+// 生理性別 decides whether cycle tracking exists at all. Older journals without it but with period days count as 女性.
+function sexOf() {
+  if (profile && (profile.sex === "f" || profile.sex === "m")) return profile.sex;
+  for (const r of days.values()) if (r.period && r.period.flow >= 1) return "f";
+  return null;
+}
+const cycleOn = () => sexOf() === "f" && !(profile && profile.cycleOff);
+function paintCycleMode() {
+  const sx = sexOf();
+  document.documentElement.classList.toggle("nocycle", !cycleOn());
+  $("sex-ask").hidden = !(metaLoaded && sx === null);
+  $("pf-cycle-wrap").hidden = sx !== "f";
+  document.querySelectorAll("[data-sex]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sex === sx && profile.sex ? "true" : "false"));
+}
+async function setSex(sx) {
+  const next = { ...profile, sex: sx };
+  try { await setMeta("profile", next); } catch (e) {}
+  profile = next;
+  paintCycleMode(); renderCycle(); paintHome(); renderHistory(); renderReport(); paintSettings();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-sex]"); if (b) setSex(b.dataset.sex); });
 async function getMeta(name) {
   if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
   try { return JSON.parse(localStorage.getItem("dailyRecord._" + name) || "null"); } catch (e) { return null; }
@@ -655,7 +677,8 @@ async function loadMeta() {
   renderReport(); paintWater();
   renderWkAdvice();
   try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) {}
-  renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout();
+  metaLoaded = true;
+  renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout(); paintCycleMode(); paintHome();
 }
 
 // ---------- weight ----------
@@ -720,6 +743,7 @@ function paintLastWeight() {
 }
 function paintSettings() {
   $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
+  paintCycleMode();
   $("pf-water").value = profile.waterGoal || ""; $("pf-sleep").value = profile.sleepGoal || ""; $("pf-protein").value = profile.proteinGoal || "";
   const w = weights().pop();
   $("pf-protein-hint").textContent = w ? "建議約 " + Math.round(w.w * 1.2) + " g（體重 × 1.2）" : "建議約 體重 × 1.2 g";
@@ -735,7 +759,7 @@ $("pf-save").addEventListener("click", async () => {
   });
   if ($("pf-cycle").checked) delete next.cycleOff; else next.cycleOff = true;
   const msg = $("pf-msg"); msg.hidden = false;
-  try { await setMeta("profile", next); profile = next; msg.textContent = "已儲存目標 ✓"; renderWeight(); renderCycle(); paintWater(); renderReport(); paintHome(); paintSettings(); }
+  try { await setMeta("profile", next); profile = next; msg.textContent = "已儲存目標 ✓"; paintCycleMode(); renderHistory(); renderWeight(); renderCycle(); paintWater(); renderReport(); paintHome(); paintSettings(); }
   catch (e) { msg.textContent = "儲存失敗，請再試一次"; }
 });
 
