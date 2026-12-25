@@ -97,3 +97,45 @@ function paintDuration() {
   el.append(n, s);
 }
 
+// ---------- profile / advice meta docs (ids start with "_", filtered out of the day list) ----------
+let profile = {}, advice = null, metaLoaded = false;
+// 生理性別 decides whether cycle tracking exists at all. Older journals without it but with period days count as 女性.
+function sexOf() {
+  if (profile && (profile.sex === "f" || profile.sex === "m")) return profile.sex;
+  for (const r of days.values()) if (r.period && r.period.flow >= 1) return "f";
+  return null;
+}
+const cycleOn = () => sexOf() === "f" && !(profile && profile.cycleOff);
+function paintCycleMode() {
+  const sx = sexOf();
+  document.documentElement.classList.toggle("nocycle", !cycleOn());
+  $("sex-ask").hidden = !(metaLoaded && sx === null);
+  $("pf-cycle-wrap").hidden = sx !== "f";
+  document.querySelectorAll("[data-sex]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sex === sx && profile.sex ? "true" : "false"));
+}
+async function setSex(sx) {
+  const next = { ...profile, sex: sx };
+  try { await setMeta("profile", next); } catch (e) {}
+  profile = next;
+  paintCycleMode(); renderCycle(); paintHome(); renderHistory(); renderReport(); paintSettings();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-sex]"); if (b) setSex(b.dataset.sex); });
+async function getMeta(name) {
+  if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
+  try { return JSON.parse(localStorage.getItem("dailyRecord._" + name) || "null"); } catch (e) { return null; }
+}
+async function setMeta(name, obj) {
+  if (mode === "db") await col.doc("_" + name).set(obj);
+  else try { localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); } catch (e) {}
+}
+async function loadMeta() {
+  try { profile = (await getMeta("profile")) || {}; } catch (e) {}
+  try { advice = await getMeta("advice"); } catch (e) {}
+  try { wkAdvice = await getMeta("workoutAdvice"); } catch (e) {}
+  try { const rp = await getMeta("reports"); reports = rp && rp.weeks && typeof rp.weeks === "object" ? rp : { weeks: {} }; } catch (e) {}
+  renderReport(); paintWater();
+  renderWkAdvice();
+  try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) {}
+  metaLoaded = true;
+  renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout(); paintCycleMode(); paintHome();
+}

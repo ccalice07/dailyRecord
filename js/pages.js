@@ -32,12 +32,14 @@ function show(p, keepScroll) {
   if (!(p in PAGES)) p = "home";
   page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
   $("view-day").dataset.show = p;
+  document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
   $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off; $("savebar").hidden = off;
   $("pagename").textContent = PAGES[p];
   document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
   if (hist || p === "plan") renderHistory();
   if (past) renderPast();
   if (p === "set") paintSettings();
+  if (p === "body") renderPattern();
   closeMenu();
   if (!keepScroll) window.scrollTo(0, 0);
   paintTotop();
@@ -322,7 +324,9 @@ const NS = "http://www.w3.org/2000/svg";
 const svgEl = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 function renderHistory() {
   if (page === "past") renderPast();
-  renderProgress(); renderPattern();
+  // These two live on single pages; show() draws them when that page opens.
+  if (page === "plan") renderProgress();
+  if (page === "body") renderPattern();
   const today = ymd(new Date());
   const nights = []; for (let i = 13; i >= 0; i--) { const d = shift(today, -i); const r = days.get(d); nights.push({ d, m: r ? sleepMin(r.sleep) : null, q: r && r.sleep ? r.sleep.quality : null }); }
   const withM = nights.filter((n) => n.m != null), withQ = nights.filter((n) => n.q);

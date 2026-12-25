@@ -10,7 +10,7 @@ const { check } = require('./helpers');
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { if (window.__clipFail) throw new Error('no'); window.__clip = t; } }, configurable: true });
     const smp = { json: async (pr) => { window.__prompt = typeof pr === 'string' ? pr : JSON.stringify(pr); return { summary: 's', sleep: ['a'], food: [], body: [], tips: [], see_doctor: '' }; } };
     window.claude = { use: async (n) => n === 'sample' ? smp : n === 'user' ? { id: async () => 'u1', can: async () => false } : { collection: () => ({}) } };
-    if (localStorage.getItem('seeded')) return; localStorage.setItem('seeded', '1');
+    if (localStorage.getItem('seeded') || localStorage.getItem('dailyRecord._profile')) return; localStorage.setItem('seeded', '1');
     const t = new Date(), k = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const o = {}; const beds = ['00:30', '01:30', '23:30', '01:00', '00:30', '01:30'];
     for (let i = 1; i <= 6; i++) { const d = new Date(t); d.setDate(d.getDate() - i); o[k(d)] = { date: k(d), updatedAt: '2026-12-01T00:00:00Z', sleep: { bed: beds[i - 1], wake: '08:30' }, meals: [{ type: '午餐', food: '便當', nut: { kcal: 600, protein: 25, carbs: 1, fat: 1, fiber: 1, sodium: 1 } }], water: 3, health: { mood: i <= 2 ? 2 : 4, weight: 43, symptoms: [] } }; }
