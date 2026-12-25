@@ -27,6 +27,7 @@
   --bg: #11171b; --surface: #1a2227; --ink: #e6edf0; --muted: #96a5ad; --line: #2c373d;
   --night: #9fb1ea; --night-soft: #222c45; --meal: #e7a06d; --meal-soft: #3a2a1f;
   --body: #73c9ad; --body-soft: #1c3430; --rose: #ec9ab4; --rose-soft: #3a222c; --danger: #ef8a8c; color-scheme: dark; } }
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
   --bg: #11171b; --surface: #1a2227; --ink: #e6edf0; --muted: #96a5ad; --line: #2c373d;
   --night: #9fb1ea; --night-soft: #222c45; --meal: #e7a06d; --meal-soft: #3a2a1f;
@@ -258,6 +259,10 @@ header { position: sticky; }
 .menu { position: absolute; z-index: 8; left: 0; right: 0; top: calc(14px + 40px + 6px); display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.16); }
 .menu button { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 10px; padding: 11px 12px; cursor: pointer; min-height: 52px; }
 .menu button[aria-current="page"] { background: var(--bg); }
+.themerow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); margin-top: 4px; padding: 10px 6px 4px 12px; font-size: 14px; color: var(--muted); }
+.themeseg { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; background: var(--bg); border-radius: 10px; }
+.menu .themeseg button { min-height: 40px; padding: 6px 4px; justify-content: center; font-size: 13px; border-radius: 8px; color: var(--muted); }
+.menu .themeseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 500; }
 .menu button span { display: grid; min-width: 0; }
 .menu button b { font-weight: 500; }
 .menu small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
@@ -335,6 +340,14 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
       <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
       <button type="button" data-go="hist"><i class="md r"></i><span><b>週報</b><small>每週健康報告，和上週比較</small></span></button>
+      <div class="themerow" role="group" aria-label="外觀">
+        <span>外觀</span>
+        <div class="themeseg">
+          <button type="button" data-theme-set="auto">自動</button>
+          <button type="button" data-theme-set="light">☀️ 淺色</button>
+          <button type="button" data-theme-set="dark">🌙 深色</button>
+        </div>
+      </div>
     </nav>
     <div class="datebar" id="datebar">
       <button id="prev" aria-label="前一天">‹</button>
@@ -1250,6 +1263,30 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       loadDraft(); renderHistory(); $("savemsg").textContent = "已刪除這天的紀錄";
     } catch (e) { $("savemsg").textContent = "刪除失敗，請稍後再試"; }
   });
+
+  // ---------- appearance: 自動 follows the phone/claude.ai setting; 淺色/深色 override it ----------
+  const root = document.documentElement;
+  let themePref = "auto", hostTheme = root.getAttribute("data-theme"), ourTheme;
+  try { themePref = localStorage.getItem("dailyRecord.theme") || "auto"; } catch (e) {}
+  function applyTheme() {
+    const want = themePref === "auto" ? hostTheme : themePref;
+    ourTheme = want || null;
+    if (want) root.setAttribute("data-theme", want); else root.removeAttribute("data-theme");
+    document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === themePref)));
+    try { renderHistory(); } catch (e) {}
+  }
+  // The viewer may set data-theme itself: remember its choice for 自動, and keep ours when overridden.
+  new MutationObserver(() => {
+    const now = root.getAttribute("data-theme");
+    if (now === ourTheme) return; // our own change
+    hostTheme = now;
+    if (themePref !== "auto" && hostTheme !== themePref) applyTheme();
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+    themePref = b.dataset.themeSet;
+    try { localStorage.setItem("dailyRecord.theme", themePref); } catch (e) {}
+    applyTheme();
+  }));
 
   // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
   const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報" };
@@ -2259,6 +2296,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   });
 
   // ---------- boot ----------
+  applyTheme();
   paintDate(); $("m-type").value = guessMeal(); loadDraft();
   { let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) {} show(p, true); }
   window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
