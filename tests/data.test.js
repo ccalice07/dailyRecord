@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -22,10 +23,14 @@ const { chromium } = require('playwright');
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {
     console.log('home debt:', await p.textContent('#h-sleep-debt'), '| hidden', await p.isHidden('#h-sleep-debt'));
+    check(await p.isVisible('#h-sleep-debt'), 'sleep debt line shown');
     await go('past'); await p.click('[data-past="sleep"]'); console.log('past sleep notes:', (await p.$$eval('#past-stats .past-note', a => a.map(x => x.textContent))).join(' || '));
     await p.click('[data-past="body"]'); console.log('mood links:', (await p.$$eval('#past-stats .past-note', a => a.map(x => x.textContent))).join(' || '));
+    check((await p.innerText('#past-stats')).includes('睡滿 7 小時的日子心情平均 4.0'), 'mood vs sleep comparison');
     await go('plan'); console.log('progress:', (await p.$$eval('.prog-row', a => a.map(x => x.innerText.replace(/\n/g, ' ')))).join(' || '));
+    check((await p.locator('.prog-row').count()) === 3 && (await p.innerText('#prog')).includes('+1.1 kg'), 'three exercise curves with kg gain');
     await go('body'); console.log('pattern:', (await p.innerText('#cy-pattern')).replace(/\n/g, ' | '));
+    check((await p.innerText('#cy-pattern')).includes('月經期') && (await p.innerText('#cy-pattern')).includes('疲倦'), 'cycle phase pattern');
   }
   await go('plan'); await p.screenshot({ path: `prog-${scheme}.png`, fullPage: true });
   await go('body'); await p.locator('#cy-pattern').screenshot({ path: `pattern-${scheme}.png` });

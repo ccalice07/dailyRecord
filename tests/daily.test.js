@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -20,13 +21,17 @@ const { chromium } = require('playwright');
   await p.goto(PAGE); await p.waitForTimeout(700);
   const chips = () => p.$$eval('#todo-chips button', a => a.map(x => x.textContent + '→' + x.dataset.go).join(' '));
   console.log('todo:', await p.textContent('#todo-label'), await chips(), '| streak:', await p.textContent('#streak'), 'hidden', await p.isHidden('#streak'));
+  check((await p.textContent('#todo-label')).includes('還沒記') && (await chips()).includes('早餐→food') && (await p.textContent('#streak')).includes('已連續記錄 5 天'), 'todo chips and streak');
   await p.click('#todo-chips button >> text=午餐'); console.log('chip → page:', await p.evaluate(() => document.getElementById('view-day').dataset.show));
+  check(await p.evaluate(() => document.getElementById('view-day').dataset.show) === 'food', 'chip opens food page');
   // favs: pin/hide
   console.log('favs:', (await p.$$eval('#favchips .fav b', a => a.map(x => x.textContent))).join(','));
   await p.click('#fav-edit'); await p.locator('#favchips .fav').nth(1).locator('text=📌 釘選').click(); await p.waitForTimeout(100);
   console.log('after pin 蛋餅:', (await p.$$eval('#favchips .fav b', a => a.map(x => x.textContent))).join(','));
+  check((await p.textContent('#favchips .fav b')) === '📌 蛋餅', 'pinned meal first');
   await p.locator('#favchips .fav').nth(1).locator('text=隱藏').click(); await p.waitForTimeout(100);
   console.log('after hide 便當:', (await p.$$eval('#favchips .fav b', a => a.map(x => x.textContent))).join(','), '| reset link:', await p.isVisible('#favchips .linkbtn'));
+  check(!(await p.innerText('#favchips')).includes('便當') && await p.isVisible('#favchips .linkbtn'), 'hidden meal gone, reset link shown');
   await p.click('#favchips .linkbtn'); await p.click('#fav-edit');
   console.log('restored:', (await p.$$eval('#favchips .fav b', a => a.map(x => x.textContent))).join(','), '| profile:', await p.evaluate(() => localStorage.getItem('dailyRecord._profile')));
   // add 便當 via fav, then edit it
@@ -34,10 +39,12 @@ const { chromium } = require('playwright');
   await p.click('[aria-label="修改這一餐"]'); await p.fill('.mealedit input[type=text] >> nth=0', '便當（飯半碗）'); await p.selectOption('.mealedit select', '午餐');
   await p.click('.mealedit .check input'); await p.click('text=儲存修改'); await p.waitForTimeout(300);
   console.log('edited:', (await p.innerText('#meals')).replace(/\n/g, ' '), '| calls:', await p.evaluate(() => window.__calls));
+  check((await p.innerText('#meals')).includes('便當（飯半碗）') && (await p.evaluate(() => window.__calls)) === 1, 'meal edited and re-estimated once');
   console.log('pinned list:', (await p.$$eval('#favchips .fav b', a => a.map(x => x.textContent))).join(','));
   await p.waitForTimeout(1200);
   await p.click('#menubtn'); await p.click('#menu [data-go="home"]');
   console.log('todo after lunch:', await p.textContent('#todo-label'), await chips(), '| streak:', await p.textContent('#streak'));
+  check(!(await chips()).includes('午餐') && (await p.textContent('#streak')).includes('6 天'), 'lunch no longer missing, streak 6');
   await p.click('#prev'); await p.waitForTimeout(300); console.log('yesterday todo:', await p.textContent('#todo-label'), await chips(), '| streak hidden:', await p.isHidden('#streak'));
   await p.click('#next'); await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); await p.screenshot({ path: 'daily-food.png', fullPage: true });
   await p.click('#menubtn'); await p.click('#menu [data-go="home"]'); await p.screenshot({ path: 'daily-home.png' });

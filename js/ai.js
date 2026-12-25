@@ -4,7 +4,7 @@
 function doctorSummary() {
   const today = ymd(new Date()), from = shift(today, -89);
   const keys = [...days.keys()].filter((k) => k >= from && k <= today).sort(), recs = keys.map((k) => days.get(k));
-  const L = [], avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, f1 = (v) => v == null ? "—" : v.toFixed(1);
+  const L = [], f1 = (v) => v == null ? "—" : v.toFixed(1);
   L.push("【健康摘要】" + from.replace(/-/g, "/") + " – " + today.replace(/-/g, "/") + "（共記錄 " + keys.length + " 天）");
   if (profile.height) L.push("身高 " + profile.height + " cm");
   if (cycleOn()) {
@@ -26,10 +26,10 @@ function doctorSummary() {
   if (ib) L.push("InBody " + ib.date.replace(/-/g, "/") + "：" + [ib.weight ? "體重 " + ib.weight + " kg" : "", ib.smm ? "骨骼肌 " + ib.smm + " kg" : "", ib.pbf ? "體脂率 " + ib.pbf + "%" : ""].filter(Boolean).join("、"));
   const sl = recs.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
   L.push("", "■ 睡眠");
-  L.push(sl.length ? "平均 " + f1(avg(sl) / 60) + " 小時（" + sl.length + " 晚有紀錄）；少於 6 小時 " + sl.filter((m) => m < 360).length + " 晚" : "沒有紀錄");
+  L.push(sl.length ? "平均 " + f1(mean(sl) / 60) + " 小時（" + sl.length + " 晚有紀錄）；少於 6 小時 " + sl.filter((m) => m < 360).length + " 晚" : "沒有紀錄");
   const mo = recs.map((r) => (r.health || {}).mood).filter(Boolean), en = recs.map((r) => (r.health || {}).energy).filter(Boolean);
   L.push("", "■ 心情與精神（1 很差 – 5 很好）");
-  L.push(mo.length ? "心情平均 " + f1(avg(mo)) + "，低落以下 " + mo.filter((v) => v <= 2).length + " 天；精神平均 " + f1(avg(en)) : "沒有紀錄");
+  L.push(mo.length ? "心情平均 " + f1(mean(mo)) + "，低落以下 " + mo.filter((v) => v <= 2).length + " 天；精神平均 " + f1(mean(en)) : "沒有紀錄");
   const sym = {}; recs.forEach((r) => ((r.health || {}).symptoms || []).forEach((x) => { sym[x] = (sym[x] || 0) + 1; }));
   const top = Object.entries(sym).sort((a, b) => b[1] - a[1]);
   L.push("", "■ 症狀");
@@ -52,6 +52,11 @@ $("dr-copy").addEventListener("click", async () => {
 // ---------- backup / restore (copy as JSON text; restore merges, never deletes) ----------
 $("bk-copy").addEventListener("click", async () => {
   const all = {}; [...days.keys()].sort().forEach((k) => { all[k] = days.get(k); });
+  // The live view only holds the latest DAY_LIMIT days; when it is full, read every day once so the backup is complete.
+  if (mode === "db" && days.size >= DAY_LIMIT) {
+    $("bk-msg").hidden = false; $("bk-msg").textContent = "讀取全部紀錄中…";
+    try { const snap = await col.orderBy("date", "asc").get(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") all[d.id] = d.data(); }); } catch (e) {}
+  }
   const text = JSON.stringify({ app: "health-journal", v: 1, exportedAt: new Date().toISOString(), days: all, profile, inbody });
   const n = Object.keys(all).length, msg = $("bk-msg"), out = $("bk-out"); msg.hidden = false;
   try { await navigator.clipboard.writeText(text); out.hidden = true; msg.textContent = "已複製 " + n + " 天的紀錄，可以貼到「備忘錄」保存"; }
