@@ -25,6 +25,17 @@ const { chromium } = require('playwright');
     await p.click('#menu [data-go="home"]'); await p.click('#menubtn');
     check(await p.isHidden('#mg-items'), 'collapsed when on home');
     await p.keyboard.press('Escape'); check(await p.isHidden('#menu'), 'Escape closes menu');
+    // 計畫與設定 group
+    check(await p.isHidden('#mg-plan-items'), '計畫與設定 starts collapsed');
+    await p.click('#menubtn'); await p.click('#mg-plan-toggle');
+    check(await p.isVisible('#menu [data-go="plan"]') && await p.isVisible('#menu [data-go="set"]'), '計畫與設定 expands to 2 items');
+    check(await p.isHidden('#mg-items'), 'other group stays collapsed');
+    await p.waitForTimeout(250); await p.locator('#menu').screenshot({ path: 'menu2-' + scheme + '.png' });
+    await p.click('#menu [data-go="set"]');
+    check(await p.isVisible('#view-set') && await p.isHidden('#menu'), '目標與設定 opens');
+    await p.click('#menubtn');
+    check(await p.isVisible('#menu [data-go="set"]') && await p.isHidden('#mg-items') && await p.getAttribute('#menu [data-go="set"]', 'aria-current') === 'page', 'group open on 目標與設定');
+    await require('./helpers').menuGo(p, 'plan'); check(await p.isVisible('#view-plan'), '運動計畫 opens');
     await p.goto(PAGE + '#report'); await p.reload(); await p.waitForTimeout(600);
     check(await p.isVisible('#view-hist'), '#report link still opens 週報');
     console.log(scheme, 'errs', errs); await ctx.close();

@@ -44,18 +44,19 @@ function show(p, keepScroll) {
   try { localStorage.setItem("dailyRecord.page", p); } catch (e) {}
 }
 function tab(which) { show(which === "hist" ? "hist" : (which === "day" ? "home" : which)); }
-// 回顧與建議 group in the ☰ menu: AI 建議, 過往記錄, 週報. Opens by itself when one of them is the current page.
-const REVIEW = ["ai", "past", "hist"];
-function setReviewOpen(open) {
-  $("mg-items").hidden = !open; $("mg-toggle").setAttribute("aria-expanded", open ? "true" : "false");
-}
-$("mg-toggle").addEventListener("click", () => setReviewOpen($("mg-items").hidden));
+// Expandable groups in the ☰ menu (回顧與建議, 計畫與設定). A group opens by itself when it holds the current page.
+const MGROUPS = [...document.querySelectorAll("#menu .mgroup")].map((g) => ({
+  head: g.querySelector(".mg-head"), items: g.querySelector(".mg-items"),
+  pages: [...g.querySelectorAll(".mg-items [data-go]")].map((x) => x.dataset.go),
+}));
+function setGroupOpen(gr, open) { gr.items.hidden = !open; gr.head.setAttribute("aria-expanded", open ? "true" : "false"); }
+MGROUPS.forEach((gr) => gr.head.addEventListener("click", () => setGroupOpen(gr, gr.items.hidden)));
 function openMenu() {
   paintHome();
-  const inGroup = REVIEW.includes(page);
-  setReviewOpen(inGroup); $("mg-toggle").classList.toggle("has-current", inGroup);
+  MGROUPS.forEach((gr) => { const on = gr.pages.includes(page); setGroupOpen(gr, on); gr.head.classList.toggle("has-current", on); });
   $("menu").hidden = false; $("menubtn").setAttribute("aria-expanded", "true");
 }
+
 function closeMenu() { $("menu").hidden = true; $("menubtn").setAttribute("aria-expanded", "false"); }
 $("menubtn").addEventListener("click", (e) => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); });
 document.addEventListener("click", (e) => {

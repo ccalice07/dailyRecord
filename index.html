@@ -19,7 +19,6 @@
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
-      <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
       <div class="mgroup" id="mg-review">
         <button type="button" class="mg-head" id="mg-toggle" aria-expanded="false" aria-controls="mg-items"><i class="md past"></i><span><b>回顧與建議</b><small>AI 建議・過往記錄・週報</small></span><i class="chev" aria-hidden="true"></i></button>
         <div class="mg-items" id="mg-items" hidden>
@@ -28,7 +27,13 @@
           <button type="button" data-go="hist"><i class="md r"></i><span><b>週報</b><small>每週健康報告，和上週比較</small></span></button>
         </div>
       </div>
-      <button type="button" data-go="set"><i class="md set"></i><span><b>目標與設定</b><small>睡眠、喝水、蛋白質目標・資料備份</small></span></button>
+      <div class="mgroup" id="mg-setup">
+        <button type="button" class="mg-head" id="mg-plan-toggle" aria-expanded="false" aria-controls="mg-plan-items"><i class="md plan"></i><span><b>計畫與設定</b><small>運動計畫・目標與設定</small></span><i class="chev" aria-hidden="true"></i></button>
+        <div class="mg-items" id="mg-plan-items" hidden>
+          <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
+          <button type="button" data-go="set"><i class="md set"></i><span><b>目標與設定</b><small>睡眠、喝水、蛋白質目標・資料備份</small></span></button>
+        </div>
+      </div>
       <div class="themerow" role="group" aria-label="外觀">
         <span>外觀</span>
         <div class="themeseg">

@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(800);
-  await p.click('#menubtn'); await p.click('#menu [data-go="set"]'); await p.click('#dr-copy'); await p.waitForTimeout(100);
+  await p.click('#menubtn'); await require('./helpers').menuGo(p, 'set'); await p.click('#dr-copy'); await p.waitForTimeout(100);
   console.log(await p.textContent('#dr-msg')); console.log(await p.evaluate(() => window.__clip));
   await p.locator('#dr-out').screenshot({ path: 'doctor.png' });
   console.log('errs', errs); await b.close();
