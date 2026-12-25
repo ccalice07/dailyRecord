@@ -1,5 +1,5 @@
 <title>每日身體日誌</title>
-<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
+<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. A past-records page lists history separately for sleep, food and body. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -277,6 +277,17 @@ header { position: sticky; }
 .t-sub.bad { color: var(--danger); }
 .t-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--meal) 18%, transparent); overflow: hidden; margin-top: 4px; }
 .t-bar i { display: block; height: 100%; width: 0; background: var(--meal); border-radius: inherit; }
+.md.past { background: transparent; border: 2px solid var(--muted); border-radius: 3px; }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.seg button { font: inherit; font-weight: 500; border: 0; border-radius: 9px; padding: 10px 4px; min-height: 44px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button.s[aria-selected="true"] { background: var(--night); color: var(--bg); }
+.seg button.m[aria-selected="true"] { background: var(--meal); color: var(--bg); }
+.seg button.h[aria-selected="true"] { background: var(--body); color: var(--bg); }
+.past-stats { margin-top: 12px; }
+.past-more { width: 100%; margin-top: 10px; }
+.day .lines { display: grid; gap: 3px; font-size: 13px; }
+.day .lines div { overflow-wrap: anywhere; }
+.day .lines .k { color: var(--muted); }
 .note-local { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 @media (prefers-reduced-motion: no-preference) { .btn, .scale button, .chips button { transition: background .15s, color .15s; } }
 </style>
@@ -295,6 +306,7 @@ header { position: sticky; }
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
+      <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
       <button type="button" data-go="hist"><i class="md r"></i><span><b>回顧</b><small>週報、建議、運動計畫、體重、InBody、經期</small></span></button>
     </nav>
     <div class="datebar" id="datebar">
@@ -556,6 +568,17 @@ header { position: sticky; }
       <div class="chart" id="chart"></div>
     </section>
     <div class="daylist" id="daylist"></div>
+  </main>
+
+  <main id="view-past" hidden>
+    <div class="seg" role="tablist" aria-label="過往記錄類別">
+      <button type="button" role="tab" data-past="sleep" class="s">睡眠</button>
+      <button type="button" role="tab" data-past="food" class="m">飲食</button>
+      <button type="button" role="tab" data-past="body" class="h">身體狀況</button>
+    </div>
+    <div class="stats past-stats" id="past-stats"></div>
+    <div class="daylist" id="pastlist"></div>
+    <button type="button" class="btn ghost past-more" id="past-more" hidden>顯示更早的記錄</button>
   </main>
 </div>
 
@@ -1131,16 +1154,17 @@ header { position: sticky; }
   });
 
   // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", hist: "回顧" };
+  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", past: "過往記錄", hist: "回顧" };
   let page = "home";
   function show(p, keepScroll) {
     if (!(p in PAGES)) p = "home";
-    page = p; const hist = p === "hist";
+    page = p; const hist = p === "hist", past = p === "past", off = hist || past;
     $("view-day").dataset.show = p;
-    $("view-day").hidden = hist; $("view-hist").hidden = !hist; $("datebar").hidden = hist; $("savebar").hidden = hist;
+    $("view-day").hidden = off; $("view-hist").hidden = !hist; $("view-past").hidden = !past; $("datebar").hidden = off; $("savebar").hidden = off;
     $("pagename").textContent = PAGES[p];
     document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
     if (hist) renderHistory();
+    if (past) renderPast();
     closeMenu();
     if (!keepScroll) window.scrollTo(0, 0);
     paintTotop();
@@ -1188,7 +1212,97 @@ header { position: sticky; }
       $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || "心情、體重、運動、經期";
     } catch (e) {}
   }
-  function paintTotop() { $("totop").hidden = $("view-hist").hidden || window.scrollY < 400; }
+  function paintTotop() { $("totop").hidden = ($("view-hist").hidden && $("view-past").hidden) || window.scrollY < 400; }
+
+  // ---------- 過往記錄: one category at a time ----------
+  let pastCat = "sleep", pastN = 30;
+  try { pastCat = localStorage.getItem("dailyRecord.pastCat") || "sleep"; } catch (e) {}
+  document.querySelectorAll("[data-past]").forEach((b) => b.addEventListener("click", () => {
+    pastCat = b.dataset.past; pastN = 30;
+    try { localStorage.setItem("dailyRecord.pastCat", pastCat); } catch (e) {}
+    renderPast();
+  }));
+  $("past-more").addEventListener("click", () => { pastN += 30; renderPast(); });
+  const pastAvg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  function pastHas(r, cat) {
+    if (cat === "sleep") { const s = r.sleep || {}; return sleepMin(s) != null || !!s.nap || !!s.quality || !!s.note || s.wakeups != null; }
+    if (cat === "food") return (r.meals || []).length > 0 || !!r.water;
+    const h = r.health || {}, pd = r.period || {};
+    return !!(h.mood || h.energy || h.weight || h.exercise || h.note || (h.workout && h.workout !== "") || (h.symptoms || []).length || pd.flow || pd.pain);
+  }
+  function renderPast() {
+    if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
+    document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
+    const all = [...days.keys()].sort().reverse().filter((k) => pastHas(days.get(k), pastCat));
+    const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
+    const stat = (v, label) => '<div class="stat"><span class="num">' + v + '</span><span>' + label + '</span></div>';
+    let st = "";
+    if (pastCat === "sleep") {
+      const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null), qs = recent.map((r) => (r.sleep || {}).quality).filter(Boolean);
+      st = stat(ms.length ? (pastAvg(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(qs.length ? pastAvg(qs).toFixed(1) : "—", "平均品質（/5）") + stat(all.length, "有記錄的天數");
+    } else if (pastCat === "food") {
+      const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
+      st = stat(ks.length ? Math.round(pastAvg(ks)) : "—", "近 30 天平均熱量（大卡）") + stat(ws.length ? pastAvg(ws).toFixed(1) : "—", "平均喝水（杯）") + stat(all.length, "有記錄的天數");
+    } else {
+      const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
+      const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
+      st = stat(ws.length ? ws[0] : "—", "最近體重（kg）") + stat(mo.length ? pastAvg(mo).toFixed(1) : "—", "近 30 天平均心情（/5）") + stat(ex, "近 30 天運動天數");
+    }
+    $("past-stats").innerHTML = st;
+    const list = $("pastlist"); list.innerHTML = "";
+    const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
+    if (!all.length) {
+      const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
+      p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫並儲存後，就會出現在這裡。";
+      list.appendChild(p); $("past-more").hidden = true; return;
+    }
+    all.slice(0, pastN).forEach((k) => {
+      const r = days.get(k), d = parse(k);
+      const b = document.createElement("button"); b.type = "button"; b.className = "day";
+      const top = document.createElement("div"); top.className = "top";
+      const l = document.createElement("span"); l.textContent = (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + WEEK[d.getDay()];
+      const rr = document.createElement("span"); rr.className = "fieldlabel"; rr.textContent = "查看 ›";
+      top.append(l, rr);
+      const pills = document.createElement("div"); pills.className = "pills";
+      const lines = document.createElement("div"); lines.className = "lines";
+      const cls = { sleep: "s", food: "m", body: "h" }[pastCat];
+      const add = (t) => { const s = document.createElement("span"); s.className = "pill " + cls; s.textContent = t; pills.appendChild(s); };
+      const line = (k2, t) => { const x = document.createElement("div"); if (k2) { const sp = document.createElement("span"); sp.className = "k"; sp.textContent = k2 + "："; x.appendChild(sp); } x.appendChild(document.createTextNode(t)); lines.appendChild(x); };
+      if (pastCat === "sleep") {
+        const s = r.sleep || {}, m = sleepMin(s);
+        if (m != null) add((m / 60).toFixed(1) + " 小時");
+        if (s.quality) add("品質 " + QUAL[s.quality - 1]);
+        if (s.wakeups != null) add("醒來 " + s.wakeups + " 次");
+        if (s.bed && s.wake) line("主要睡眠", s.bed + " → " + s.wake);
+        if ((s.naps || []).length) line("小睡", s.naps.map((n) => n.start + "–" + n.end).join("、") + "（共 " + (s.nap || 0) + " 分）");
+        else if (s.nap) line("小睡", s.nap + " 分");
+        if (s.note) line("備註", s.note);
+      } else if (pastCat === "food") {
+        const ms = r.meals || [], nt = sumNut(ms);
+        if (ms.length) add(ms.length + " 餐");
+        if (nt) add("約 " + Math.round(nt.kcal) + " 大卡・蛋白質 " + Math.round(nt.protein) + " g");
+        if (r.water) add("水 " + r.water + " 杯");
+        ms.forEach((x) => line(x.type || "餐", x.food + (x.nut && x.nut.kcal ? "（約 " + Math.round(x.nut.kcal) + " 大卡）" : "")));
+      } else {
+        const h = r.health || {}, pd = r.period || {};
+        if (h.mood) add("心情 " + MOOD[h.mood - 1]);
+        if (h.energy) add("精神 " + ENERGY[h.energy - 1]);
+        if (h.weight) add(h.weight + " kg");
+        const wk = h.workout && h.workout !== "rest" ? (WORKOUTS[h.workout] ? WORKOUTS[h.workout].name : "運動") : "";
+        if (wk || h.exercise) line("運動", [wk, h.exercise ? h.exercise + " 分鐘" : ""].filter(Boolean).join("・"));
+        if (h.sets && Object.keys(h.sets).length) line("訓練", Object.entries(h.sets).map(([n, v]) => n + " " + v).join("、"));
+        if ((h.symptoms || []).length) line("症狀", h.symptoms.join("、"));
+        if (pd.flow || pd.pain) line("經期", [pd.flow ? "出血 " + FLOW[pd.flow] : "", pd.pain ? "經痛 " + PAIN[pd.pain] : ""].filter(Boolean).join("・"));
+        if (h.note) line("備註", h.note);
+      }
+      b.append(top);
+      if (pills.children.length) b.append(pills);
+      if (lines.children.length) b.append(lines);
+      b.addEventListener("click", () => { goto(k); show(pastCat); });
+      list.appendChild(b);
+    });
+    $("past-more").hidden = all.length <= pastN;
+  }
   window.addEventListener("scroll", paintTotop, { passive: true });
   $("totop").addEventListener("click", () => {
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1199,6 +1313,7 @@ header { position: sticky; }
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
   function renderHistory() {
+    if (page === "past") renderPast();
     const today = ymd(new Date());
     const nights = []; for (let i = 13; i >= 0; i--) { const d = shift(today, -i); const r = days.get(d); nights.push({ d, m: r ? sleepMin(r.sleep) : null, q: r && r.sleep ? r.sleep.quality : null }); }
     const withM = nights.filter((n) => n.m != null), withQ = nights.filter((n) => n.q);
