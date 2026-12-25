@@ -25,4 +25,4 @@ pages:
   - { name: 運動計畫, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="plan"]'], waitFor: "#view-plan" }
   - { name: 目標與設定, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="set"]'], waitFor: "#view-set" }
 
-lighthouse: { path: "/#demo" }
+lighthouse: { path: / }   # 真正第一次打開的樣子；示範模式的區塊不同，測不到首頁的跳動
