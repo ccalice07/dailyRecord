@@ -268,7 +268,19 @@ header { position: sticky; }
 #view-day:not([data-show="home"]) > [data-page="home"],
 #view-day:not([data-show="sleep"]) > [data-page="sleep"],
 #view-day:not([data-show="food"]) > [data-page="food"],
-#view-day:not([data-show="body"]) > [data-page="body"] { display: none !important; }
+#view-day:not([data-show="body"]) > [data-page="body"],
+#view-day[data-show="home"] > [data-page="day"] { display: none !important; }
+.md.plan { background: var(--body); border-radius: 3px; }
+.daydel { margin-top: 18px; display: grid; justify-items: center; }
+.ghostdel { background: transparent; }
+details.more { border-top: 1px dashed var(--line); padding-top: 10px; }
+details.more summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::before { content: "▸"; color: var(--muted); }
+details.more[open] summary::before { content: "▾"; }
+details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.more-in { display: grid; gap: 12px; padding-top: 6px; }
+.past-extra .card { margin-top: 12px; }
 .tiles { display: grid; gap: 12px; margin-top: 14px; }
 .tile { display: grid; gap: 4px; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 16px; cursor: pointer; background: var(--surface); }
 .tile.s { background: var(--night-soft); } .tile.m { background: var(--meal-soft); } .tile.h { background: var(--body-soft); }
@@ -314,9 +326,10 @@ header { position: sticky; }
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
+      <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
       <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
       <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
-      <button type="button" data-go="hist"><i class="md r"></i><span><b>回顧</b><small>週報、運動計畫、體重、InBody、經期</small></span></button>
+      <button type="button" data-go="hist"><i class="md r"></i><span><b>週報</b><small>每週健康報告，和上週比較</small></span></button>
     </nav>
     <div class="datebar" id="datebar">
       <button id="prev" aria-label="前一天">‹</button>
@@ -427,13 +440,13 @@ header { position: sticky; }
         <div class="wk-extra" id="wk-extra" hidden></div>
         <datalist id="wk-names"></datalist>
       </div>
-      <div><div class="fieldlabel">今天有的症狀</div><div class="chips" id="symptoms"></div></div>
-      <label class="f">備註<textarea id="healthnote" placeholder="例如：吃藥、看醫生、血壓 120/80"></textarea></label>
-      <button class="btn danger" id="del" hidden>刪除這天的紀錄</button>
-      <div id="delconfirm" hidden style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="fieldlabel">確定刪除這一天？</span>
-        <button class="btn danger" id="del-yes">刪除</button><button class="btn" id="del-no">取消</button>
-      </div>
+      <details class="more" id="h-more">
+        <summary><span>症狀和備註</span><small id="h-more-sum"></small></summary>
+        <div class="more-in">
+          <div><div class="fieldlabel">今天有的症狀</div><div class="chips" id="symptoms"></div></div>
+          <label class="f">備註<textarea id="healthnote" placeholder="例如：吃藥、看醫生、血壓 120/80"></textarea></label>
+        </div>
+      </details>
     </section>
 
     <section class="card period" id="period-card" data-page="body">
@@ -442,6 +455,39 @@ header { position: sticky; }
       <div><div class="fieldlabel">今天的出血量</div><div class="chips" id="p-flow"></div></div>
       <div><div class="fieldlabel">經痛</div><div class="chips" id="p-pain"></div></div>
     </section>
+    <section class="card period" id="cycle-card" data-page="body">
+      <h2><span class="dot"></span>經期週期</h2>
+      <div class="stats">
+        <div class="stat"><span class="num" id="cy-day">—</span><span id="cy-phase">週期第幾天</span></div>
+        <div class="stat"><span class="num" id="cy-next">—</span><span id="cy-next-l">預計下次來潮</span></div>
+        <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
+      </div>
+      <div class="cycle-body" id="cy-body"></div>
+      <div class="past">
+        <button class="btn" id="pp-toggle" type="button">＋ 補登過往經期</button>
+        <div class="past-form" id="pp-form" hidden>
+          <p class="fieldlabel">照著以前的 App、行事曆或記憶，一次輸入一筆。補得越多次，預測越準。</p>
+          <div class="row">
+            <label class="f">開始日期<input type="date" id="pp-start"></label>
+            <label class="f">持續天數<input type="number" id="pp-len" min="1" max="10" value="5" inputmode="numeric"></label>
+          </div>
+          <label class="f">大致出血量<select id="pp-flow"><option value="2">少量</option><option value="3" selected>中量</option><option value="4">大量</option></select></label>
+          <button class="btn primary" id="pp-add" type="button">加入這次經期</button>
+          <p class="fieldlabel" id="pp-msg" hidden></p>
+        </div>
+        <h3 class="subhead">已記錄的經期</h3>
+        <p class="fieldlabel" id="pp-range" hidden></p>
+        <div class="pp-list" id="pp-list"></div>
+      </div>
+      <p class="cy-foot">週期和排卵日是依過去紀錄推算的估計值，僅供參考，不能用來避孕。週期經常短於 21 天或長於 35 天、經痛嚴重影響生活，或出血量大到 1–2 小時就要換衛生棉，建議就醫檢查。</p>
+    </section>
+    <div class="daydel" data-page="day">
+      <button class="btn danger ghostdel" id="del" type="button" hidden>刪除這天的紀錄</button>
+      <div id="delconfirm" hidden style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="fieldlabel">確定刪除這一天的睡眠、飲食和身體狀況紀錄？</span>
+        <button class="btn danger" id="del-yes" type="button">刪除</button><button class="btn" id="del-no" type="button">取消</button>
+      </div>
+    </div>
   </main>
 
   <main id="view-hist" hidden>
@@ -458,6 +504,19 @@ header { position: sticky; }
       <button class="btn primary" id="rp-btn" type="button">請 Claude 寫這週總評</button>
       <p class="fieldlabel" id="rp-msg" hidden></p>
     </section>
+  </main>
+
+  <main id="view-ai" hidden>
+    <section class="card advice-card">
+      <h2><span class="dot" style="background:var(--body)"></span>AI 健康建議</h2>
+      <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重和經期，分成睡眠、飲食、身體狀況三部分給你建議。</p>
+      <div class="advice" id="advice" hidden></div>
+      <button class="btn primary" id="adv-btn" type="button">✨ 一鍵產生 AI 建議</button>
+      <p class="fieldlabel" id="adv-msg" hidden></p>
+    </section>
+  </main>
+
+  <main id="view-plan" hidden>
     <section class="card plan-card">
       <h2><span class="dot"></span>運動計畫</h2>
       <p class="fieldlabel">目標：增加骨骼肌、加強上半身。每週 3 次肌力訓練＋2 次輕鬆活動，有氧不要過量。</p>
@@ -482,6 +541,22 @@ header { position: sticky; }
         <p class="fieldlabel" id="wk-adv-msg" hidden></p>
       </div>
     </section>
+  </main>
+
+  <main id="view-past" hidden>
+    <div class="seg" role="tablist" aria-label="過往記錄類別">
+      <button type="button" role="tab" data-past="sleep" class="s">睡眠</button>
+      <button type="button" role="tab" data-past="food" class="m">飲食</button>
+      <button type="button" role="tab" data-past="body" class="h">身體狀況</button>
+    </div>
+    <div class="stats past-stats" id="past-stats"></div>
+    <div class="past-extra" data-cat="sleep">
+    <section class="card">
+      <h2>最近 14 晚的睡眠</h2>
+      <div class="chart" id="chart"></div>
+    </section>
+    </div>
+    <div class="past-extra" data-cat="body" hidden>
     <section class="card weight-card">
       <h2><span class="dot" style="background:var(--meal)"></span>體重追蹤</h2>
       <div class="stats">
@@ -534,60 +609,7 @@ header { position: sticky; }
       <h3 class="subhead">歷次量測</h3>
       <div class="pp-list" id="ib-list"></div>
     </section>
-    <section class="card period" id="cycle-card">
-      <h2><span class="dot"></span>經期週期</h2>
-      <div class="stats">
-        <div class="stat"><span class="num" id="cy-day">—</span><span id="cy-phase">週期第幾天</span></div>
-        <div class="stat"><span class="num" id="cy-next">—</span><span id="cy-next-l">預計下次來潮</span></div>
-        <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
-      </div>
-      <div class="cycle-body" id="cy-body"></div>
-      <div class="past">
-        <button class="btn" id="pp-toggle" type="button">＋ 補登過往經期</button>
-        <div class="past-form" id="pp-form" hidden>
-          <p class="fieldlabel">照著以前的 App、行事曆或記憶，一次輸入一筆。補得越多次，預測越準。</p>
-          <div class="row">
-            <label class="f">開始日期<input type="date" id="pp-start"></label>
-            <label class="f">持續天數<input type="number" id="pp-len" min="1" max="10" value="5" inputmode="numeric"></label>
-          </div>
-          <label class="f">大致出血量<select id="pp-flow"><option value="2">少量</option><option value="3" selected>中量</option><option value="4">大量</option></select></label>
-          <button class="btn primary" id="pp-add" type="button">加入這次經期</button>
-          <p class="fieldlabel" id="pp-msg" hidden></p>
-        </div>
-        <h3 class="subhead">已記錄的經期</h3>
-        <p class="fieldlabel" id="pp-range" hidden></p>
-        <div class="pp-list" id="pp-list"></div>
-      </div>
-      <p class="cy-foot">週期和排卵日是依過去紀錄推算的估計值，僅供參考，不能用來避孕。週期經常短於 21 天或長於 35 天、經痛嚴重影響生活，或出血量大到 1–2 小時就要換衛生棉，建議就醫檢查。</p>
-    </section>
-    <section class="card">
-      <h2>最近 14 晚的睡眠</h2>
-      <div class="stats">
-        <div class="stat"><span class="num" id="st-avg">—</span><span>平均睡眠（小時）</span></div>
-        <div class="stat"><span class="num" id="st-q">—</span><span>平均品質（/5）</span></div>
-        <div class="stat"><span class="num" id="st-days">0</span><span>有記錄的天數</span></div>
-      </div>
-      <div class="chart" id="chart"></div>
-    </section>
-  </main>
-
-  <main id="view-ai" hidden>
-    <section class="card advice-card">
-      <h2><span class="dot" style="background:var(--body)"></span>AI 健康建議</h2>
-      <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重和經期，分成睡眠、飲食、身體狀況三部分給你建議。</p>
-      <div class="advice" id="advice" hidden></div>
-      <button class="btn primary" id="adv-btn" type="button">✨ 一鍵產生 AI 建議</button>
-      <p class="fieldlabel" id="adv-msg" hidden></p>
-    </section>
-  </main>
-
-  <main id="view-past" hidden>
-    <div class="seg" role="tablist" aria-label="過往記錄類別">
-      <button type="button" role="tab" data-past="sleep" class="s">睡眠</button>
-      <button type="button" role="tab" data-past="food" class="m">飲食</button>
-      <button type="button" role="tab" data-past="body" class="h">身體狀況</button>
     </div>
-    <div class="stats past-stats" id="past-stats"></div>
     <div class="daylist" id="pastlist"></div>
     <button type="button" class="btn ghost past-more" id="past-more" hidden>顯示更早的記錄</button>
   </main>
@@ -657,7 +679,13 @@ header { position: sticky; }
     });
     $("symptoms").appendChild(b);
   });
-  function paintSymptoms() { const arr = draft.health.symptoms || []; [...$("symptoms").children].forEach((b) => b.setAttribute("aria-pressed", arr.includes(b.textContent) ? "true" : "false")); }
+  function paintSymptoms() { const arr = draft.health.symptoms || []; [...$("symptoms").children].forEach((b) => b.setAttribute("aria-pressed", arr.includes(b.textContent) ? "true" : "false")); paintMoreSum(); }
+  // 症狀和備註 stay folded unless the day already has some.
+  function paintMoreSum() {
+    const arr = draft.health.symptoms || [], note = draft.health.note;
+    $("h-more-sum").textContent = [arr.join("、"), note ? "有備註" : ""].filter(Boolean).join("・") || "沒有";
+    return arr.length > 0 || !!note;
+  }
 
   // ---------- text/number fields ----------
   const FIELDS = [
@@ -668,7 +696,7 @@ header { position: sticky; }
     $(id).addEventListener("input", () => {
       const v = $(id).value;
       if (v === "") delete draft[grp][key]; else draft[grp][key] = isNum ? Number(v) : v;
-      markDirty(); if (grp === "sleep") paintDuration();
+      markDirty(); if (grp === "sleep") paintDuration(); if (id === "healthnote") paintMoreSum();
     });
   });
   function paintDuration() {
@@ -884,6 +912,7 @@ header { position: sticky; }
     draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
     dirty = false; clearTimeout(autoTimer); saveFailed = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
+    $("h-more").open = paintMoreSum();
     resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
     paintSave();
@@ -1182,16 +1211,17 @@ header { position: sticky; }
   });
 
   // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", ai: "AI 建議", past: "過往記錄", hist: "回顧" };
+  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報" };
+  const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan" };
   let page = "home";
   function show(p, keepScroll) {
     if (!(p in PAGES)) p = "home";
-    page = p; const hist = p === "hist", past = p === "past", ai = p === "ai", off = hist || past || ai;
+    page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
     $("view-day").dataset.show = p;
-    $("view-day").hidden = off; $("view-hist").hidden = !hist; $("view-past").hidden = !past; $("view-ai").hidden = !ai; $("datebar").hidden = off; $("savebar").hidden = off;
+    $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off; $("savebar").hidden = off;
     $("pagename").textContent = PAGES[p];
     document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
-    if (hist) renderHistory();
+    if (hist || p === "plan") renderHistory();
     if (past) renderPast();
     closeMenu();
     if (!keepScroll) window.scrollTo(0, 0);
@@ -1240,7 +1270,7 @@ header { position: sticky; }
       $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || "心情、體重、運動、經期";
     } catch (e) {}
   }
-  function paintTotop() { $("totop").hidden = ($("view-hist").hidden && $("view-past").hidden && $("view-ai").hidden) || window.scrollY < 400; }
+  function paintTotop() { $("totop").hidden = Object.values(VIEWS).every((id) => $(id).hidden) || window.scrollY < 400; }
 
   // ---------- 過往記錄: one category at a time ----------
   let pastCat = "sleep", pastN = 30;
@@ -1261,6 +1291,7 @@ header { position: sticky; }
   function renderPast() {
     if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
     document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
+    document.querySelectorAll(".past-extra").forEach((x) => { x.hidden = x.dataset.cat !== pastCat; });
     const all = [...days.keys()].sort().reverse().filter((k) => pastHas(days.get(k), pastCat));
     const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
     const stat = (v, label) => '<div class="stat"><span class="num">' + v + '</span><span>' + label + '</span></div>';
@@ -1345,9 +1376,9 @@ header { position: sticky; }
     const today = ymd(new Date());
     const nights = []; for (let i = 13; i >= 0; i--) { const d = shift(today, -i); const r = days.get(d); nights.push({ d, m: r ? sleepMin(r.sleep) : null, q: r && r.sleep ? r.sleep.quality : null }); }
     const withM = nights.filter((n) => n.m != null), withQ = nights.filter((n) => n.q);
-    $("st-avg").textContent = withM.length ? (withM.reduce((a, n) => a + n.m, 0) / withM.length / 60).toFixed(1) : "—";
-    $("st-q").textContent = withQ.length ? (withQ.reduce((a, n) => a + n.q, 0) / withQ.length).toFixed(1) : "—";
-    $("st-days").textContent = nights.filter((n) => days.has(n.d)).length;
+    if ($("st-avg")) $("st-avg").textContent = withM.length ? (withM.reduce((a, n) => a + n.m, 0) / withM.length / 60).toFixed(1) : "—";
+    if ($("st-q")) $("st-q").textContent = withQ.length ? (withQ.reduce((a, n) => a + n.q, 0) / withQ.length).toFixed(1) : "—";
+    if ($("st-days")) $("st-days").textContent = nights.filter((n) => days.has(n.d)).length;
 
     const W = 340, H = 170, L = 26, R = 6, T = 10, B = 24, maxH = 12;
     const cs = getComputedStyle(document.documentElement);
@@ -1456,7 +1487,7 @@ header { position: sticky; }
       $("cy-day").textContent = "—"; $("cy-phase").textContent = "週期第幾天";
       $("cy-next").textContent = "—"; $("cy-avg").textContent = "—";
       const p = document.createElement("p"); p.className = "empty";
-      p.textContent = "在「身體狀況」頁的經期卡片選出血量（少量以上），這裡會顯示你目前在週期的哪個階段，以及適合這個階段的飲食、睡眠和運動建議。";
+      p.textContent = "在上面的經期卡片選出血量（少量以上），這裡會顯示你目前在週期的哪個階段，以及適合這個階段的飲食、睡眠和運動建議。";
       body.appendChild(p); return;
     }
     $("cy-day").textContent = ci.day; $("cy-phase").textContent = "週期第幾天 · " + ci.phase;
