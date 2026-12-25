@@ -284,6 +284,7 @@ function renderPast() {
   if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
   document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
   document.querySelectorAll(".past-extra").forEach((x) => { x.hidden = x.dataset.cat !== pastCat; });
+  $("view-past").classList.toggle("nochart", ![...document.querySelectorAll("#view-past > .past-extra")].some((x) => !x.hidden));
   const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat));
   const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
   const stat = (v, label) => '<div class="stat"><span class="num">' + v + '</span><span>' + label + '</span></div>';

@@ -1,5 +1,5 @@
 // Shared setup for the Playwright checks in this folder.
-// page(): writes tests/.page.html (index.html plus doctype, viewport and <base>) and returns its URL.
+// page(): writes tests/.page.html (index.html with a <base>) and returns its URL.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 exports.ROOT = ROOT;
@@ -28,7 +28,9 @@ exports.page = () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), seen = new Set(), dup = ids.filter((i) => seen.has(i) || !seen.add(i));
   if (dup.length) throw new Error('duplicate ids in index.html: ' + [...new Set(dup)].join(', '));
   const out = path.join(__dirname, '.page.html');
-  fs.writeFileSync(out, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="' + exports.ORIGIN + '/"></head><body>' + html + '</body></html>');
+  // index.html is a full document: only a <base> is added so css/ and js/ resolve from tests/.
+  if (!/^<!DOCTYPE html>/i.test(html) || !/<meta name="viewport"/.test(html)) throw new Error('index.html needs a doctype and a viewport meta (Android renders quirks mode at 980 px without them)');
+  fs.writeFileSync(out, html.replace('<head>', '<head><base href="' + exports.ORIGIN + '/">'));
   serve();
   return exports.ORIGIN + '/tests/.page.html';
 };
