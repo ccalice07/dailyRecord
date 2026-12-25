@@ -1,0 +1,315 @@
+// 健康日誌 — meals, frequent meals, nutrition and photo estimates, water, goals.
+// Loaded by index.html as a classic script; all files share one global scope.
+// ---------- meals ----------
+// 常吃的: meals eaten 2+ times in the last 60 days (other days), most frequent first.
+// 常吃的: pinned meals first, then meals eaten 2+ times in the last 60 days (other days). Hidden ones are skipped.
+let favEditing = false;
+const favPins = () => Array.isArray(profile.favPin) ? profile.favPin.filter((x) => x && x.food) : [];
+const favHides = () => Array.isArray(profile.favHide) ? profile.favHide : [];
+async function saveFavPrefs(pin, hide) {
+  profile = { ...profile, favPin: pin.slice(0, 12), favHide: hide.slice(0, 50) };
+  if (!profile.favPin.length) delete profile.favPin;
+  if (!profile.favHide.length) delete profile.favHide;
+  try { await setMeta("profile", profile); } catch (e) {}
+  renderFavMeals();
+}
+function pinFav(food, nut) {
+  const pin = favPins().filter((x) => x.food !== food);
+  pin.push({ food, nut: nut || undefined });
+  saveFavPrefs(pin, favHides().filter((f) => f !== food));
+}
+$("fav-edit").addEventListener("click", () => { favEditing = !favEditing; renderFavMeals(); });
+function renderFavMeals() {
+  const from = shift(ymd(new Date()), -60), map = new Map();
+  [...days.keys()].filter((k) => k >= from && k !== cur).sort().forEach((k) => {
+    (days.get(k).meals || []).forEach((m) => {
+      const f = String(m.food || "").trim(); if (!f) return;
+      const e = map.get(f) || { food: f, n: 0, last: "", nut: null };
+      e.n++; e.last = k; if (m.nut) e.nut = m.nut;
+      map.set(f, e);
+    });
+  });
+  const pins = favPins(), hide = new Set(favHides()), pinned = new Set(pins.map((x) => x.food));
+  const auto = [...map.values()].filter((e) => e.n >= 2 && !pinned.has(e.food) && !hide.has(e.food)).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+  const todayNut = (f) => ((draft.meals || []).find((m) => m.food === f && m.nut) || {}).nut;
+  const list = [...pins.map((x) => ({ food: x.food, nut: (map.get(x.food) || {}).nut || x.nut || todayNut(x.food) || null, n: (map.get(x.food) || {}).n || 0, pin: true })), ...auto].slice(0, Math.max(6, pins.length));
+  const box = $("favchips"); box.innerHTML = "";
+  $("favs").hidden = !list.length && !hide.size;
+  $("fav-edit").textContent = favEditing ? "完成" : "編輯";
+  list.forEach((e) => {
+    const wrap = document.createElement("div"); wrap.className = "fav" + (e.pin ? " pinned" : "");
+    const b = document.createElement("button"); b.type = "button"; b.title = e.food;
+    const t = document.createElement("b"); t.textContent = (e.pin ? "📌 " : "") + e.food; b.appendChild(t);
+    const sm = document.createElement("small"); sm.textContent = (e.nut && e.nut.kcal ? "約 " + e.nut.kcal + " 大卡" : "") + (e.nut && e.nut.kcal && e.n ? "・" : "") + (e.n ? "吃過 " + e.n + " 次" : (e.nut && e.nut.kcal ? "" : "釘選")); b.appendChild(sm);
+    b.addEventListener("click", () => {
+      if (favEditing) return;
+      const meal = { type: guessMeal(), time: nowHM(), food: e.food, feel: "" };
+      if (e.nut) meal.nut = { ...e.nut };
+      (draft.meals || (draft.meals = [])).push(meal);
+      markDirty(); paintMeals();
+      if (!meal.nut) estimate(meal);
+      const msg = $("favmsg"); msg.hidden = false; msg.textContent = "已加入：" + meal.type + " " + e.food + (meal.nut ? "（沿用上次的營養估算）" : "");
+      clearTimeout(renderFavMeals.t); renderFavMeals.t = setTimeout(() => { msg.hidden = true; }, 4000);
+    });
+    wrap.appendChild(b);
+    if (favEditing) {
+      const tools = document.createElement("div"); tools.className = "favtools";
+      const pb = document.createElement("button"); pb.type = "button"; pb.textContent = e.pin ? "取消釘選" : "📌 釘選";
+      pb.addEventListener("click", () => e.pin ? saveFavPrefs(favPins().filter((x) => x.food !== e.food), favHides()) : pinFav(e.food, e.nut));
+      const hb = document.createElement("button"); hb.type = "button"; hb.textContent = "隱藏";
+      hb.addEventListener("click", () => saveFavPrefs(favPins().filter((x) => x.food !== e.food), [...favHides().filter((f) => f !== e.food), e.food]));
+      tools.append(pb, hb); wrap.appendChild(tools);
+    }
+    box.appendChild(wrap);
+  });
+  if (favEditing && hide.size) {
+    const r = document.createElement("button"); r.type = "button"; r.className = "linkbtn"; r.textContent = "已隱藏 " + hide.size + " 個・全部顯示";
+    r.addEventListener("click", () => saveFavPrefs(favPins(), []));
+    box.appendChild(r);
+  }
+}
+// Inline editor for one meal: changing what was eaten re-runs the nutrition estimate.
+let editingMeal = null;
+function mealEditor(m) {
+  const f = document.createElement("div"); f.className = "mealedit";
+  const row = document.createElement("div"); row.className = "row3";
+  const tl = document.createElement("label"); tl.className = "f"; tl.textContent = "餐別";
+  const ty = document.createElement("select"); ["早餐", "午餐", "晚餐", "點心", "飲料", "宵夜"].forEach((o) => { const op = document.createElement("option"); op.textContent = o; ty.appendChild(op); }); ty.value = m.type; tl.appendChild(ty);
+  const hl = document.createElement("label"); hl.className = "f"; hl.textContent = "時間";
+  const tm = document.createElement("input"); tm.type = "time"; tm.value = m.time || ""; hl.appendChild(tm);
+  row.append(tl, hl);
+  const fl = document.createElement("label"); fl.className = "f"; fl.textContent = "吃了什麼";
+  const fd = document.createElement("input"); fd.type = "text"; fd.maxLength = 300; fd.value = m.food; fl.appendChild(fd);
+  const el = document.createElement("label"); el.className = "f"; el.textContent = "吃完感覺";
+  const fe = document.createElement("input"); fe.type = "text"; fe.maxLength = 100; fe.value = m.feel || ""; el.appendChild(fe);
+  const pl = document.createElement("label"); pl.className = "f check";
+  const pc = document.createElement("input"); pc.type = "checkbox"; pc.checked = favPins().some((x) => x.food === m.food); pl.append(pc, document.createTextNode("釘選到「常吃的」"));
+  const acts = document.createElement("div"); acts.className = "acts";
+  const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn primary"; ok.textContent = "儲存修改";
+  const no = document.createElement("button"); no.type = "button"; no.className = "btn"; no.textContent = "取消";
+  acts.append(ok, no);
+  ok.addEventListener("click", () => {
+    const food = fd.value.trim(); if (!food) { fd.focus(); return; }
+    const changed = food !== m.food;
+    m.type = ty.value; m.time = tm.value || ""; m.food = food; m.feel = fe.value.trim();
+    if (changed) { delete m.nut; delete m._err; }
+    editingMeal = null; markDirty(); paintMeals();
+    if (changed) estimate(m);
+    const was = favPins().some((x) => x.food === food);
+    if (pc.checked && !was) pinFav(food, m.nut); else if (!pc.checked && was) saveFavPrefs(favPins().filter((x) => x.food !== food), favHides());
+  });
+  no.addEventListener("click", () => { editingMeal = null; paintMeals(); });
+  f.append(row, fl, el, pl, acts);
+  return f;
+}
+function paintMeals() {
+  renderFavMeals();
+  const box = $("meals"); box.innerHTML = "";
+  const list = (draft.meals || []).slice().sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  if (!list.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "還沒有記錄任何一餐，在下面加入。"; box.appendChild(p); return; }
+  list.forEach((m) => {
+    const row = document.createElement("div"); row.className = "meal";
+    const tag = document.createElement("div"); tag.className = "tag"; tag.textContent = m.type;
+    const t = document.createElement("span"); t.className = "num"; t.textContent = m.time || ""; tag.appendChild(t);
+    const what = document.createElement("div"); what.className = "what"; what.textContent = m.food;
+    if (m.feel) { const s = document.createElement("small"); s.textContent = "感覺：" + m.feel; what.appendChild(s); }
+    if (m.nut) {
+      const s = document.createElement("span"); s.className = "nut num";
+      s.textContent = "約 " + m.nut.kcal + " 大卡 · 蛋白質 " + m.nut.protein + "g · 碳水 " + m.nut.carbs + "g · 脂肪 " + m.nut.fat + "g";
+      what.appendChild(s);
+      if (m.nut.basis) { const b = document.createElement("small"); b.textContent = "估算依據：" + m.nut.basis; what.appendChild(b); }
+    } else if (m._busy) {
+      const s = document.createElement("span"); s.className = "nut wait"; s.textContent = "Claude 正在估算營養…"; what.appendChild(s);
+    } else if (sample) {
+      const nb = document.createElement("button"); nb.type = "button"; nb.className = "nutbtn";
+      nb.textContent = m._err ? m._err + "，再試一次" : "估算營養";
+      nb.addEventListener("click", () => estimate(m));
+      what.appendChild(nb);
+    }
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這一餐");
+    x.addEventListener("click", () => { draft.meals = draft.meals.filter((q) => q !== m); markDirty(); paintMeals(); });
+    const ed = document.createElement("button"); ed.type = "button"; ed.textContent = "✏️"; ed.setAttribute("aria-label", "修改這一餐"); ed.style.fontSize = "15px";
+    ed.addEventListener("click", () => { editingMeal = m; paintMeals(); });
+    const acts = document.createElement("div"); acts.className = "acts2"; acts.append(ed, x);
+    row.append(tag, what, acts);
+    if (editingMeal === m) row.replaceChildren(mealEditor(m));
+    box.appendChild(row);
+  });
+  paintNutTotal();
+}
+const sumNut = (meals) => {
+  const withN = (meals || []).filter((m) => m.nut);
+  if (!withN.length) return null;
+  const s = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sodium: 0, n: withN.length };
+  withN.forEach((m) => { for (const k in m.nut) if (typeof m.nut[k] === "number") s[k] += m.nut[k]; });
+  return s;
+};
+function paintNutTotal() {
+  const box = $("nuttotal"), s = sumNut(draft.meals);
+  box.innerHTML = ""; box.hidden = !s; if (!s) return;
+  [["kcal", "大卡"], ["protein", "蛋白質 g"], ["carbs", "碳水 g"], ["fat", "脂肪 g"]].forEach(([k, label]) => {
+    const c = document.createElement("div"); c.className = "cell";
+    const n = document.createElement("span"); n.className = "num"; n.textContent = Math.round(s[k]);
+    const l = document.createElement("span"); l.textContent = label;
+    c.append(n, l); box.appendChild(c);
+  });
+  const f = document.createElement("div"); f.className = "foot";
+  f.textContent = "今天合計（" + s.n + " 餐）· 纖維 " + Math.round(s.fiber) + "g · 鈉 " + Math.round(s.sodium) + "mg · Claude 依描述估算，僅供參考";
+  box.appendChild(f);
+}
+
+// ---------- nutrition estimate ----------
+let sample = null;
+const NUT_PROMPT = "你是台灣的營養師。請依照下面這一餐的描述，估算整份的營養成分。份量沒寫清楚時，用台灣外食或家常的一般份量。" +
+  "只回 JSON，不要任何其他文字，格式：" +
+  "{\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明你假設的份量，30 字內，繁體中文\"}\n\n餐點：";
+const toNum = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? Math.round(n) : 0; };
+async function estimate(m) {
+  if (!sample || m._busy) return;
+  m._busy = true; delete m._err; paintMeals();
+  try {
+    const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food }], { modelTier: "quick" });
+    m.nut = { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) };
+    delete m._busy;
+    // the form may have reloaded from the store meanwhile: find the same meal again
+    const target = draft.meals.includes(m) ? m : draft.meals.find((q) => !q.nut && q.food === m.food && q.type === m.type && q.time === m.time);
+    if (target) { target.nut = m.nut; delete target._busy; markDirty(); paintMeals(); saveDraft(); }
+  } catch (e) {
+    delete m._busy;
+    if (e && e.code === "not_granted") { sample = null; m._err = null; $("savemsg").textContent = "未允許 Claude 估算營養，可以手動記錄"; }
+    else m._err = e && e.code === "rate_limited" ? "目前使用量已達上限" : "估算失敗";
+    if (draft.meals.includes(m)) paintMeals();
+  }
+}
+function guessMeal() {
+  const h = new Date().getHours();
+  return h < 10 ? "早餐" : h < 14 ? "午餐" : h < 17 ? "點心" : h < 21 ? "晚餐" : "宵夜";
+}
+$("m-add").addEventListener("click", () => {
+  const food = $("m-food").value.trim();
+  if (!food) { $("m-food").focus(); $("m-food").placeholder = "請先寫下吃了什麼"; return; }
+  const meal = { type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() };
+  (draft.meals || (draft.meals = [])).push(meal);
+  $("m-food").value = ""; $("m-feel").value = "";
+  markDirty(); paintMeals();
+  estimate(meal);
+});
+
+// ---------- photo estimate ----------
+const PHOTO_PROMPT = "這張照片是使用者的一餐。你是台灣的營養師，請辨識照片裡的每樣食物，依餐具大小估計各自的份量，再估算整份的營養成分。" +
+  "只回 JSON，不要任何其他文字，格式：" +
+  "{\"is_food\":true,\"food\":\"繁體中文，列出每樣食物和估計份量，例如：黑胡椒牛柳炒洋蔥（牛肉約120g）、白飯約1碗、燙菠菜約100g\"," +
+  "\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明份量和烹調方式的假設，30 字內\"}" +
+  "。如果照片裡不是食物，回 {\"is_food\":false}。";
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+let photoBusy = false;
+$("m-photo").addEventListener("change", async () => {
+  const file = $("m-photo").files && $("m-photo").files[0];
+  $("m-photo").value = "";
+  if (!file || !sample || photoBusy) return;
+  photoBusy = true;
+  const st = $("photostatus"), msg = $("photomsg"), prev = $("photoprev");
+  st.hidden = false; msg.textContent = "Claude 正在看這餐…";
+  if (prev.src) URL.revokeObjectURL(prev.src);
+  prev.src = URL.createObjectURL(file);
+  const type = $("m-type").value, time = $("m-time").value || hhmm(new Date()), day = cur;
+  const hint = $("m-food").value.trim();
+  try {
+    let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
+    const r = await sample.json(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : ""), { images: [blob] });
+    if (!r || r.is_food === false || !r.food) { msg.textContent = "照片裡好像沒有食物，換一張再試，或直接用文字記錄"; return; }
+    if (day !== cur) { msg.textContent = "已切換到別天，這次結果沒有加入"; return; }
+    const meal = { type, time, food: String(r.food).slice(0, 300), feel: $("m-feel").value.trim(), fromPhoto: true,
+      nut: { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) } };
+    draft.meals.push(meal);
+    $("m-food").value = ""; $("m-feel").value = "";
+    markDirty(); paintMeals();
+    msg.textContent = "已加入" + type + "：約 " + meal.nut.kcal + " 大卡。份量不對的話，刪掉後用文字重新描述即可";
+    saveDraft();
+  } catch (e) {
+    const c = e && e.code;
+    msg.textContent = c === "not_granted" ? "未允許傳送照片給 Claude，可以改用文字記錄"
+      : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
+      : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
+      : "估算失敗，請檢查網路後再試一次";
+  } finally { photoBusy = false; }
+});
+async function initPhoto() {
+  if (!sample || !sample.limits) return;
+  try {
+    const lim = await sample.limits();
+    if (lim && lim.images) { $("photobox").hidden = false; $("ib-photo-l").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
+  } catch (e) {}
+}
+
+// ---------- water ----------
+const waterGoal = () => (profile && profile.waterGoal) || 8;
+const sleepGoal = () => (profile && profile.sleepGoal) || 7;
+const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// 睡眠負債: Σ(goal − slept) over the 7 nights ending on `end` that have a recorded sleep.
+function sleepDebt(end) {
+  let net = 0, n = 0;
+  for (let i = 0; i < 7; i++) { const r = days.get(shift(end, -i)); const m = r ? sleepMin(r.sleep) : null; if (m == null) continue; n++; net += sleepGoal() * 60 - m; }
+  return n ? { min: net, nights: n } : null;
+}
+const proteinGoal = () => (profile && profile.proteinGoal) || null;
+const nowHM = () => { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); };
+function paintWater() {
+  const w = draft.water || 0, goal = waterGoal();
+  $("water").textContent = w; $("waterml").textContent = "／" + goal + " 杯（約 " + (w * 250) + " ml）";
+  const bar = $("wbar"); bar.style.width = Math.min(100, Math.round(w / goal * 100)) + "%"; bar.classList.toggle("met", w >= goal);
+  const times = draft.waterTimes || [], last = times[times.length - 1];
+  let meta = w >= goal ? "今天的目標達成了 👍" : "還差 " + (goal - w) + " 杯";
+  if (last && cur === ymd(new Date())) {
+    const [h, m] = last.split(":").map(Number), n = new Date(), diff = n.getHours() * 60 + n.getMinutes() - (h * 60 + m);
+    if (diff >= 0) meta += " · 上次喝水 " + last + (diff >= 60 ? "（" + Math.floor(diff / 60) + " 小時 " + (diff % 60) + " 分前）" : "（" + diff + " 分前）");
+  } else if (last) meta += " · 最後一杯 " + last;
+  $("wmeta").textContent = meta;
+  paintNudge();
+}
+// Pace the goal evenly between 08:00 and 22:00; nudge when at least one cup behind.
+function paintNudge() {
+  const box = $("water-nudge"), today = ymd(new Date());
+  if (cur !== today || !ready) { box.hidden = true; return; }
+  const n = new Date(), mins = n.getHours() * 60 + n.getMinutes(), goal = waterGoal(), w = draft.water || 0;
+  const expected = mins < 480 ? 0 : Math.min(goal, Math.floor(goal * (mins - 480) / 840) + 1);
+  const behind = expected - w;
+  box.hidden = !(behind >= 1 && w < goal && mins < 23 * 60);
+  if (!box.hidden) $("water-nudge-t").textContent = "💧 今天喝了 " + w + " 杯，這個時間大約該喝到 " + expected + " 杯，現在喝一杯吧";
+}
+setInterval(() => { if (!$("view-day").hidden) paintWater(); }, 5 * 60 * 1000);
+$("w-plus").addEventListener("click", () => {
+  draft.water = Math.min(30, (draft.water || 0) + 1);
+  if (cur === ymd(new Date())) (draft.waterTimes || (draft.waterTimes = [])).push(nowHM());
+  markDirty(); paintWater();
+});
+$("w-minus").addEventListener("click", () => {
+  draft.water = Math.max(0, (draft.water || 0) - 1);
+  if (draft.waterTimes && draft.waterTimes.length > draft.water) draft.waterTimes.pop();
+  markDirty(); paintWater();
+});
+let pendingWater = false;
+async function drinkOne() {
+  if (!ready) { pendingWater = true; $("savemsg").textContent = "讀取紀錄後會記一杯水…"; return; }
+  const today = ymd(new Date());
+  if (cur !== today) {
+    if (dirty && !(await flushSave())) { $("savemsg").textContent = "目前這天的變更存不起來，請稍後再記錄喝水"; return; }
+    cur = today; paintDate(); loadDraft();
+  }
+  draft.water = Math.min(30, (draft.water || 0) + 1);
+  (draft.waterTimes || (draft.waterTimes = [])).push(nowHM());
+  markDirty(); paintWater();
+  if (await saveDraft()) $("savemsg").textContent = "💧 已記錄一杯水（今天第 " + draft.water + " 杯）";
+}
+$("water-nudge-b").addEventListener("click", () => drinkOne());
+

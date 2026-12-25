@@ -1,0 +1,306 @@
+// 健康日誌 — day form, auto-save, delete, one-tap sleep stamps and naps.
+// Loaded by index.html as a classic script; all files share one global scope.
+// ---------- day form ----------
+function loadDraft() {
+  draft = clone(days.get(cur));
+  draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
+  dirty = false; clearTimeout(autoTimer); saveFailed = false; editingMeal = null;
+  FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
+  $("h-more").open = paintMoreSum();
+  resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
+  $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
+  paintSave();
+}
+function paintDate() {
+  $("date").value = cur;
+  const d = parse(cur), today = ymd(new Date());
+  $("weekday").textContent = cur === today ? "今天" : WEEK[d.getDay()];
+  $("next").disabled = cur >= today;
+}
+async function goto(d) {
+  if (dirty && !(await flushSave()) && !confirmLeave()) return;
+  cur = d; paintDate(); loadDraft();
+}
+let leaveArmed = false;
+function confirmLeave() {
+  if (leaveArmed) { leaveArmed = false; return true; }
+  leaveArmed = true; $("savemsg").textContent = "這天的變更存不起來，再按一次會放棄變更";
+  setTimeout(() => { leaveArmed = false; paintSave(); }, 4000);
+  return false;
+}
+$("prev").addEventListener("click", () => goto(shift(cur, -1)));
+$("next").addEventListener("click", () => goto(shift(cur, 1)));
+$("date").addEventListener("change", () => { const v = $("date").value; if (v) goto(v); else paintDate(); });
+
+// ---------- save / delete ----------
+// Auto-save: every change is saved ~1s after the last edit, and right away when leaving the page.
+let editVer = 0, autoTimer = null, saveFailed = false;
+function markDirty() { dirty = true; editVer++; saveFailed = false; paintSave(); clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); }
+function flushSave() { clearTimeout(autoTimer); return dirty ? saveDraft() : saveChain.then(() => true, () => true); }
+function paintSave() {
+  $("save").hidden = !saveFailed || saving;
+  $("savemsg").classList.toggle("bad", saveFailed && !saving);
+  $("savemsg").textContent = saving ? "儲存中…" : saveFailed ? "儲存失敗，會自動再試一次" : dirty ? "編輯中，會自動儲存…" : days.has(cur) ? "已自動儲存 ✓" : "這天還沒有紀錄，填了就會自動儲存";
+  paintHome();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) flushSave(); });
+window.addEventListener("pagehide", () => { if (dirty) flushSave(); });
+function isEmpty(d) {
+  return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
+    !(d.period && (d.period.flow > 0 || d.period.pain > 0)) &&
+    !Object.keys(d.health).some((k) => {
+      const v = d.health[k];
+      if (k === "extra") return Array.isArray(v) && v.some((e) => e && e.name);
+      if (Array.isArray(v)) return v.length > 0;
+      if (v && typeof v === "object") return Object.keys(v).length > 0;
+      return v != null;
+    });
+}
+let saveChain = Promise.resolve();
+function saveDraft() { saveChain = saveChain.then(doSave, doSave); return saveChain; }
+async function doSave() {
+  if (!dirty) return true;
+  clearTimeout(autoTimer);
+  const date = cur, ver = editVer;
+  if (isEmpty(draft)) {
+    // Everything was cleared: drop the day instead of keeping an empty record.
+    if (!days.has(date)) { dirty = false; paintSave(); return true; }
+    try {
+      if (mode === "db") await col.doc(date).delete();
+      days.delete(date); if (mode !== "db") saveLocal();
+      if (date === cur && ver === editVer) { dirty = false; $("del").hidden = true; }
+      saveFailed = false; paintSave(); renderHistory(); return true;
+    } catch (e) { saveFailed = true; paintSave(); autoTimer = setTimeout(() => saveDraft(), 5000); return false; }
+  }
+  const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
+  body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
+  if (body.health && Array.isArray(body.health.extra)) {
+    body.health.extra = body.health.extra.filter((e) => e && e.name);
+    if (!body.health.extra.length) delete body.health.extra;
+  }
+  saving = true; paintSave();
+  try {
+    if (mode === "db") await col.doc(date).set(body);
+    else { days.set(date, body); if (!saveLocal()) throw { code: "local" }; }
+    days.set(date, body); saving = false; saveFailed = false;
+    if (date === cur) { $("del").hidden = false; if (ver === editVer) dirty = false; else { clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); } }
+    paintSave(); renderHistory();
+    return true;
+  } catch (e) {
+    saving = false; saveFailed = true; paintSave();
+    if (e && e.code === "quota_exceeded") $("savemsg").textContent = "儲存空間已滿，請刪除一些舊紀錄";
+    else { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (dirty) saveDraft(); }, 5000); }
+    return false;
+  }
+}
+$("save").addEventListener("click", () => { clearTimeout(autoTimer); saveDraft(); });
+
+// ---------- one-tap bed / wake stamps (also #sleep / #wake links for phone automations) ----------
+// Each "我要睡了" opens a sleep segment, each "我起床了" closes it. A closed segment of 3h+ that is
+// the longest of its wake-up day becomes the main sleep (bed/wake); everything else is a nap.
+let ready = false, pendingStamp = null;
+const OPEN_KEY = "dailyRecord.sleepStart";
+const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const LAST_KEY = "dailyRecord.lastStamp";
+async function readState() {
+  if (mode === "db") { const s = await col.doc("_state").get(); const d = s.exists ? s.data() : {}; return { open: d.sleepStart || null, last: d.last || null }; }
+  let open = null, last = null;
+  try { open = localStorage.getItem(OPEN_KEY); last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) {}
+  return { open, last };
+}
+async function getOpen() { return (await readState()).open; }
+// Writes the open sleep start (or clears it) together with the outcome of this stamp.
+async function setOpen(v, last) {
+  if (mode === "db") await col.doc("_state").set(Object.assign(v ? { sleepStart: v } : {}, last ? { last } : {}));
+  else try {
+    v ? localStorage.setItem(OPEN_KEY, v) : localStorage.removeItem(OPEN_KEY);
+    if (last) localStorage.setItem(LAST_KEY, JSON.stringify(last));
+  } catch (e) {}
+  paintOpen(v); if (last) paintLast(last);
+}
+async function noteLast(open, last) { try { await setOpen(open, last); } catch (e) { paintLast(last); } }
+function paintLast(last) {
+  const el = $("stamplast");
+  if (!last || !last.at) { el.hidden = true; return; }
+  const t = new Date(last.at);
+  el.hidden = false; el.classList.toggle("bad", !last.ok);
+  el.textContent = "上次自動記錄：" + (t.getMonth() + 1) + "/" + t.getDate() + " " + hhmm(t) + (last.kind === "bed" ? " 入睡，" : " 起床，") + last.msg;
+}
+function paintOpen(v) {
+  $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
+  $("stamp-wake").querySelector("small").textContent = v ? "結束這段睡眠" : "按「我要睡了」後才能用";
+  $("stamp-cancel").hidden = !v;
+  openStart = v || null; paintHome();
+}
+$("stamp-cancel").addEventListener("click", async () => {
+  const at = new Date().toISOString();
+  try { await setOpen(null, { kind: "bed", at, ok: true, msg: "已取消計時" }); $("savemsg").textContent = "已取消計時"; }
+  catch (e) { $("savemsg").textContent = "取消失敗，請檢查網路後再按一次"; }
+});
+async function stamp(kind) {
+  if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
+  const now = new Date(), at = now.toISOString();
+  const tell = (msg) => { $("savemsg").textContent = msg; };
+  let startIso = null;
+  try {
+    if (kind === "bed") {
+      // A bedtime notification tapped in the morning would start a bogus timer: say so.
+      const odd = now.getHours() >= 6 && now.getHours() < 12;
+      const warn = "現在是 " + hhmm(now) + "，如果這是昨晚的入睡通知晚點才打開，請按「取消計時」，再手動填昨晚的睡眠";
+      const msg = odd ? warn : "🌙 " + hhmm(now) + " 開始計時，醒來後按「我起床了」";
+      await setOpen(at, { kind, at, ok: !odd, msg: odd ? warn : "開始計時 ✓" });
+      tell(msg); return;
+    }
+    const state = await readState();
+    startIso = state.open;
+    const d = ymd(now);
+    // The page may have been left open on another day: save that day first instead of giving up.
+    const toToday = async () => {
+      if (d === cur) return true;
+      if (dirty && !isEmpty(draft) && !(await saveDraft())) return false;
+      cur = d; paintDate(); loadDraft(); return true;
+    };
+    if (!startIso) {
+      // Woke at the first alarm, then slept on: a later wake within 3 h extends that same sleep.
+      const L = state.last;
+      if (L && L.kind === "wake" && L.ok && L.seg && L.seg.day === d && now - new Date(L.at) <= 3 * 3600000 && now > new Date(L.at)) {
+        if (!(await toToday())) { const msg = "前一天（" + cur + "）有變更存不起來，請檢查網路後再按一次「我起床了」"; tell(msg); await noteLast(null, { kind, at, ok: false, msg, seg: L.seg }); return; }
+        const s = draft.sleep, end = hhmm(now), add = Math.round((now - new Date(L.at)) / 60000);
+        let hit = null;
+        if (L.seg.main && s.bed === L.seg.start && s.wake === L.seg.end) { s.wake = end; hit = sleepMin(s); }
+        else { const n = (s.naps || []).find((q) => q.start === L.seg.start && q.end === L.seg.end); if (n) { n.end = end; n.min += add; hit = n.min; s.nap = s.naps.reduce((a, q) => a + q.min, 0); } }
+        if (hit != null) {
+          FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = s[key]; $(id).value = v == null ? "" : v; } });
+          paintDuration(); paintNaps(); markDirty();
+          if (await saveDraft()) {
+            const msg = "又睡了一下，" + (L.seg.main ? "主要睡眠" : "小睡") + "改成 " + L.seg.start + "–" + end + "（" + fmtH(hit) + "）✓";
+            tell(msg); await noteLast(null, { kind, at, ok: true, msg, seg: { day: d, start: L.seg.start, end, main: L.seg.main } });
+          } else { const msg = "更新起床時間失敗，請檢查網路後再按一次「我起床了」"; tell(msg); paintLast({ kind, at, ok: false, msg }); }
+          return;
+        }
+      }
+      const msg = "找不到入睡時間，請先按「我要睡了」，或直接手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return;
+    }
+    const start = new Date(startIso), mins = Math.round((now - start) / 60000);
+    if (mins < 15) { const msg = "這次只有 " + mins + " 分鐘，不列入紀錄"; tell(msg); await noteLast(null, { kind, at, ok: true, msg }); return; }
+    if (mins > 18 * 60) { const msg = "入睡時間 " + hhmm(start) + " 已超過 18 小時，可能忘了按起床，這次不列入，請手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
+    if (!(await toToday())) {
+      const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請檢查網路後再按一次「我起床了」";
+      tell(msg); await noteLast(startIso, { kind, at, ok: false, msg }); return;
+    }
+    const backup = clone(draft.sleep);
+    const s = draft.sleep, seg = { start: hhmm(start), end: hhmm(now), min: mins };
+    s.naps = s.naps || [];
+    const mainMin = sleepMin(s);
+    let label;
+    if (mins >= 180 && (mainMin == null || mins > mainMin)) {
+      if (mainMin != null) s.naps.push({ start: s.bed, end: s.wake, min: mainMin });
+      s.bed = seg.start; s.wake = seg.end; label = "已記錄主要睡眠 ";
+    } else { s.naps.push(seg); label = "已記錄小睡 "; }
+    s.nap = s.naps.reduce((a, n) => a + n.min, 0);
+    FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = s[key]; $(id).value = v == null ? "" : v; } });
+    paintDuration(); paintNaps(); markDirty();
+    if (await saveDraft()) {
+      const msg = label + seg.start + "–" + seg.end + "（" + fmtH(mins) + "）✓";
+      tell(msg); await noteLast(null, { kind, at, ok: true, msg, seg: { day: d, start: seg.start, end: seg.end, main: label === "已記錄主要睡眠 " } });
+    } else {
+      // Undo the segment so a retry doesn't add it twice; keep the start for the retry.
+      draft.sleep = backup;
+      FIELDS.forEach(([id, grp, key]) => { if (grp === "sleep") { const v = draft.sleep[key]; $(id).value = v == null ? "" : v; } });
+      paintDuration(); paintNaps();
+      const msg = "記錄失敗，入睡時間 " + seg.start + " 還保留著，請檢查網路後再按一次「我起床了」";
+      tell(msg); await noteLast(startIso, { kind, at, ok: false, msg });
+    }
+  } catch (e) {
+    const msg = "記錄失敗" + (startIso ? "，入睡時間還保留著" : "") + "，請檢查網路後再按一次";
+    tell(msg); paintLast({ kind, at, ok: false, msg });
+  }
+}
+var napEditing = -1;
+function paintNaps() {
+  const box = $("naps"), naps = (draft.sleep.naps || []);
+  box.innerHTML = ""; box.hidden = !naps.length;
+  $("nap").readOnly = naps.length > 0;
+  $("nap").title = naps.length ? "由下面的小睡時段自動加總" : "";
+  naps.forEach((n, i) => {
+    const row = document.createElement("span"); row.className = "napchip num" + (i === napEditing ? " editing" : "");
+    const t = document.createElement("button"); t.type = "button"; t.className = "napedit";
+    t.textContent = "小睡 " + n.start + "–" + n.end + "（" + n.min + " 分）";
+    t.setAttribute("aria-label", "編輯這段小睡 " + n.start + " 到 " + n.end);
+    t.addEventListener("click", () => {
+      napEditing = i; $("napStart").value = n.start; $("napEnd").value = n.end;
+      $("napAdd").textContent = "更新這段"; $("napCancel").hidden = false; paintNapLen(); paintNaps();
+    });
+    const x = document.createElement("button"); x.type = "button"; x.className = "napx"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這段小睡");
+    x.addEventListener("click", () => {
+      draft.sleep.naps.splice(i, 1);
+      draft.sleep.nap = draft.sleep.naps.reduce((a, q) => a + q.min, 0);
+      $("nap").value = draft.sleep.nap || ""; resetNapForm(); markDirty(); paintNaps();
+    });
+    row.appendChild(t); row.appendChild(x); box.appendChild(row);
+  });
+}
+// manual nap entry: "from HH:MM to HH:MM", crossing midnight allowed
+const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const napLen = (a, b) => (toMin(b) - toMin(a) + 1440) % 1440;
+function napMsg(text, err) { const m = $("napMsg"); m.textContent = text; m.classList.toggle("err", !!err); }
+function paintNapLen() {
+  const a = $("napStart").value, b = $("napEnd").value;
+  if (a && b) { const l = napLen(a, b); napMsg(l ? "共 " + fmtH(l) : "開始和結束不能相同", !l); } else napMsg("");
+}
+function resetNapForm() {
+  napEditing = -1; $("napStart").value = ""; $("napEnd").value = "";
+  $("napAdd").textContent = "＋ 新增小睡"; $("napCancel").hidden = true; napMsg("");
+}
+async function addNap() {
+  const a = $("napStart").value, b = $("napEnd").value;
+  if (!a || !b) { napMsg("請填開始和結束時間", true); return; }
+  const min = napLen(a, b);
+  if (min < 5) { napMsg("小睡至少要 5 分鐘", true); return; }
+  if (min > 720) { napMsg("超過 12 小時，請確認時間；夜間主要睡眠請填在上面的上床／起床", true); return; }
+  const s = draft.sleep; s.naps = s.naps || [];
+  const seg = { start: a, end: b, min }, editing = napEditing;
+  const ov = (x, y) => { const xs = toMin(x.start), ys = toMin(y.start), xe = xs + x.min, ye = ys + y.min;
+    return [0, 1440, -1440].some((d) => xs < ye + d && ys + d < xe); };
+  const overlap = s.naps.some((n, i) => i !== editing && ov(n, seg));
+  if (editing >= 0 && editing < s.naps.length) s.naps[editing] = seg; else s.naps.push(seg);
+  s.naps.sort((p, q) => toMin(p.start) - toMin(q.start));
+  s.nap = s.naps.reduce((t, n) => t + n.min, 0);
+  $("nap").value = s.nap;
+  resetNapForm(); paintNaps(); markDirty();
+  if (overlap) napMsg("已加入，但和另一段小睡時間重疊，請確認", true);
+  if (await saveDraft()) $("savemsg").textContent = (editing >= 0 ? "已更新小睡 " : "已新增小睡 ") + a + "–" + b + "（" + fmtH(min) + "）✓";
+}
+$("napStart").addEventListener("input", paintNapLen);
+$("napEnd").addEventListener("input", paintNapLen);
+$("napAdd").addEventListener("click", addNap);
+$("napCancel").addEventListener("click", () => { resetNapForm(); paintNaps(); });
+$("stamp-bed").addEventListener("click", () => stamp("bed"));
+$("stamp-wake").addEventListener("click", () => stamp("wake"));
+function readHash() {
+  const h = location.hash;
+  if (!["#sleep", "#wake", "#water", "#report"].includes(h)) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  if (h === "#report") { tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
+  show(h === "#water" ? "home" : "sleep");
+  if (h === "#water") drinkOne(); else stamp(h === "#sleep" ? "bed" : "wake");
+}
+window.addEventListener("hashchange", readHash);
+function markReady() {
+  if (ready) return; ready = true;
+  readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
+  loadMeta();
+  paintNudge();
+  if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
+  if (pendingWater) { pendingWater = false; drinkOne(); }
+}
+$("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
+$("del-no").addEventListener("click", () => { $("del").hidden = false; $("delconfirm").hidden = true; });
+$("del-yes").addEventListener("click", async () => {
+  try {
+    if (mode === "db") await col.doc(cur).delete();
+    days.delete(cur); if (mode !== "db") saveLocal();
+    loadDraft(); renderHistory(); $("savemsg").textContent = "已刪除這天的紀錄";
+  } catch (e) { $("savemsg").textContent = "刪除失敗，請稍後再試"; }
+});
+
