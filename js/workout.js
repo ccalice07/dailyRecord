@@ -39,7 +39,7 @@ WK_ORDER.forEach((k) => {
   $("wk-type").appendChild(b);
 });
 function lastSet(name, before) {
-  const keys = [...days.keys()].filter((k) => k < before).sort().reverse();
+  const keys = days.sortedKeys().slice(0, lowerBound(days.sortedKeys(), before)).reverse();
   for (const k of keys) { const s = (days.get(k).health || {}).sets; if (s && s[name]) return { d: k, v: s[name] }; }
   return null;
 }
@@ -73,7 +73,7 @@ function paintWorkout() {
 // user-defined exercises: health.extra = [{ name, detail }]
 function lastExtra(name, before) {
   if (!name) return null;
-  const keys = [...days.keys()].filter((k) => k < before).sort().reverse();
+  const keys = days.sortedKeys().slice(0, lowerBound(days.sortedKeys(), before)).reverse();
   for (const k of keys) {
     const x = ((days.get(k).health || {}).extra || []).find((e) => e && e.name === name);
     if (x) return { d: k, v: x.detail || "有做" };
@@ -193,7 +193,7 @@ $("wk-adv-btn").addEventListener("click", async () => {
       adjust: clean(r.adjust), recovery: clean(r.recovery), caution: String(r.caution || "").slice(0, 300),
       createdAt: new Date().toISOString(), sessions: data.workouts.length };
     wkAdvice = next; renderWkAdvice(); msg.hidden = true;
-    try { await setMeta("workoutAdvice", next); } catch (e) {}
+    try { await setMeta("workoutAdvice", next); } catch (e) { reportError("saveWkAdvice", e, "運動建議已產生，但沒存起來"); }
   } catch (e) {
     const c = e && e.code;
     msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";

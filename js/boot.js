@@ -3,7 +3,7 @@
 // ---------- boot ----------
 applyTheme();
 paintDate(); $("m-type").value = guessMeal(); loadDraft();
-{ let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) {} show(p, true); }
+{ let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) { /* storage blocked: start on home */ } show(p, true); }
 window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
 
 function useLocal(reason) {
@@ -19,7 +19,7 @@ readHash();
   const uid = user ? await user.id() : null;
   if (!db || !uid) { useLocal("只存在本機"); return; }
   // Visitors opening a shared link can read but not write the store: keep their journal on this phone instead.
-  let canWrite = null; try { canWrite = await user.can("data.write"); } catch (e) {}
+  let canWrite = null; try { canWrite = await user.can("data.write"); } catch (e) { reportError("canWrite", e); }
   if (canWrite === false) {
     $("localnote").textContent = "你是用分享連結開啟的，紀錄只存在這支手機的瀏覽器裡，別人看不到。清除 Safari 的網站資料會一起清掉。";
     useLocal("存在這支手機"); return;
@@ -27,11 +27,17 @@ readHash();
   mode = "db"; col = db.collection("data/users/" + uid);
   $("status").textContent = "讀取紀錄中…";
   let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
+  let firstSnap = true;
   col.orderBy("date", "desc").limit(DAY_LIMIT).onSnapshot((snap) => {
-    days.clear(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") days.set(d.id, d.data()); });
+    // Incremental: only days whose updatedAt changed are replaced (applySnapshot in js/lib/sync.js).
+    // Nothing changed (e.g. the echo of our own save) → no redraw; the form reloads only if the open day changed.
+    const changed = applySnapshot(days, snap.docs.filter((d) => d.exists && d.id[0] !== "_").map((d) => [d.id, d.data()]));
     if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = "已同步到你的帳號"; }
-    if (!dirty && !saving) loadDraft(); else paintSave();
-    renderHistory();
+    if (firstSnap || changed.size) {
+      if (firstSnap || changed.has(cur)) { if (!dirty && !saving) loadDraft(); else paintSave(); }
+      renderHistory();
+    }
+    firstSnap = false;
     if (!snap.metadata.fromCache) markReady();
   }, (e) => {
     clearTimeout(timer);

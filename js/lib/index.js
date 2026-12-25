@@ -3,5 +3,10 @@
 // also put on globalThis for them. New logic should go here as modules; the rest moves over step by step.
 import * as merge from "./merge.js";
 import * as validate from "./validate.js";
+import * as date from "./date.js";
+import * as cycle from "./cycle.js";
+import * as stats from "./stats.js";
+import * as sync from "./sync.js";
+import * as daymap from "./daymap.js";
 
-Object.assign(globalThis, merge, validate);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap);

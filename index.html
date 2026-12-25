@@ -312,6 +312,10 @@
         <button class="btn danger" id="wipe-go" type="button" disabled>永久刪除</button>
       </div>
       <p class="fieldlabel" id="wipe-msg" role="status" hidden></p>
+      <details class="more" id="errlog">
+        <summary><span>錯誤紀錄</span><small>出問題時，複製給開發者看</small></summary>
+        <div class="more-in"><textarea id="errlog-out" readonly aria-label="錯誤紀錄"></textarea><button class="btn" id="errlog-clear" type="button">清除紀錄</button></div>
+      </details>
     </section>
   </main>
 
@@ -420,6 +424,7 @@
 
 <!-- js/lib/index.js is an ES module (pure logic). The classic scripts after it are deferred, share one
      global scope and run in this order after it; keep the order. -->
+<div class="toast" id="toast" role="alert" hidden></div>
 <script type="module" src="js/lib/index.js"></script>
 <script defer src="js/core.js"></script>
 <script defer src="js/food.js"></script>

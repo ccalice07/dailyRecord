@@ -7,33 +7,41 @@ const MOOD = ["很低落","低落","普通","不錯","很好"];
 const ENERGY = ["很累","累","普通","有精神","很有活力"];
 const SYMPTOMS = ["頭痛","胃不舒服","腹瀉/便秘","疲倦","肌肉痠痛","過敏","感冒","失眠","經期","焦慮"];
 
-const pad = (n) => String(n).padStart(2, "0");
-// Average of a list of numbers; null for an empty list.
-const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+// pad, ymd, parse, shift, diffDays, mean, sleepMin come from js/lib/date.js (an ES module that runs first).
 const blank = () => ({ sleep: {}, meals: [], health: { symptoms: [] }, water: 0 });
 const clone = (o) => JSON.parse(JSON.stringify(o || blank()));
-const sleepMin = (s) => {
-  if (!s || !s.bed || !s.wake) return null;
-  const [bh, bm] = s.bed.split(":").map(Number), [wh, wm] = s.wake.split(":").map(Number);
-  let m = (wh * 60 + wm) - (bh * 60 + bm); if (m <= 0) m += 1440; return m;
-};
 const fmtH = (m) => Math.floor(m / 60) + " 小時 " + (m % 60) + " 分";
 
 let mode = "local", col = null;
 const DAY_LIMIT = 400; // days kept in the live view (boot.js); backup reads past it
-const days = new Map();
+const days = new DayMap(); // js/lib/daymap.js: a Map with cached sortedKeys() and range(from, to)
 let cur = ymd(new Date());
 let draft = blank(), dirty = false, saving = false;
 // draftBase: the saved record the current draft started from; doSave merges against it (merge3 in js/lib/merge.js).
 let draftBase = null;
 
+// ---------- errors ----------
+// reportError(where, e, msg): every caught error goes through here. It keeps the last 30 in localStorage
+// (shown under 目標與設定 → 隱私與資料 → 錯誤紀錄) and, when msg is given, tells the user in a toast.
+// Errors that don't affect the user's data (a theme preference that can't be stored) pass no msg.
+const ERR_KEY = "dailyRecord.errors";
+function readErrors() { try { const a = JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function reportError(where, e, msg) {
+  const text = e && (e.message || e.code) ? String(e.message || e.code) : String(e);
+  if (typeof console !== "undefined") console.warn("[健康日誌] " + where + ": " + text);
+  try { const a = readErrors(); a.push({ at: new Date().toISOString(), where, error: text.slice(0, 300) }); localStorage.setItem(ERR_KEY, JSON.stringify(a.slice(-30))); } catch (x) { /* storage full or blocked: console only */ }
+  if (msg) toast(msg);
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast"); if (!t) return;
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+}
+
 // ---------- local fallback ----------
 const LKEY = "dailyRecord.days";
-const loadLocal = () => { try { const o = JSON.parse(localStorage.getItem(LKEY) || "{}"); Object.entries(o).forEach(([k, v]) => days.set(k, v)); } catch (e) {} };
-const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify(Object.fromEntries(days))); return true; } catch (e) { return false; } };
+const loadLocal = () => { try { const o = JSON.parse(localStorage.getItem(LKEY) || "{}"); Object.entries(o).forEach(([k, v]) => days.set(k, v)); } catch (e) { reportError("loadLocal", e, "這支手機上的紀錄讀不出來，請到「資料備份」檢查"); } };
+const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify(Object.fromEntries(days))); return true; } catch (e) { reportError("saveLocal", e); return false; } };
 
 // ---------- builders ----------
 function scale(el, labels, get, set) {
@@ -51,7 +59,7 @@ function paintScales() { ["sleepq", "mood", "energy"].forEach((id) => paintScale
 function paintMoodNote() {
   const h = draft.health || {};
   $("moodnote-wrap").hidden = !((h.mood && h.mood <= 2) || h.moodNote);
-  const recent = [...days.keys()].filter((k) => k < cur && (days.get(k).health || {}).mood).sort().slice(-2).map((k) => days.get(k).health.mood);
+  const recent = days.sortedKeys().filter((k) => k < cur && (days.get(k).health || {}).mood).slice(-2).map((k) => days.get(k).health.mood);
   const seq = h.mood ? [...recent, h.mood] : [];
   $("cheer").hidden = !(seq.length >= 3 && seq.every((v) => v <= 2));
 }
@@ -117,7 +125,7 @@ function paintCycleMode() {
 }
 async function setSex(sx) {
   const next = { ...profile, sex: sx };
-  try { await setMeta("profile", next); } catch (e) {}
+  try { await setMeta("profile", next); } catch (e) { reportError("setSex", e, "設定沒存起來，請檢查網路後再選一次"); }
   profile = next;
   paintCycleMode(); renderCycle(); paintHome(); renderHistory(); renderReport(); paintSettings();
 }
@@ -128,16 +136,17 @@ async function getMeta(name) {
 }
 async function setMeta(name, obj) {
   if (mode === "db") await col.doc("_" + name).set(obj);
-  else try { localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); } catch (e) {}
+  else localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); // throws when storage is full; callers report it
 }
 async function loadMeta() {
-  try { profile = (await getMeta("profile")) || {}; } catch (e) {}
-  try { advice = await getMeta("advice"); } catch (e) {}
-  try { wkAdvice = await getMeta("workoutAdvice"); } catch (e) {}
-  try { const rp = await getMeta("reports"); reports = rp && rp.weeks && typeof rp.weeks === "object" ? rp : { weeks: {} }; } catch (e) {}
+  const metaErr = (e) => reportError("loadMeta", e, "部分設定讀取失敗，重新整理頁面再試一次");
+  try { profile = (await getMeta("profile")) || {}; } catch (e) { metaErr(e); }
+  try { advice = await getMeta("advice"); } catch (e) { metaErr(e); }
+  try { wkAdvice = await getMeta("workoutAdvice"); } catch (e) { metaErr(e); }
+  try { const rp = await getMeta("reports"); reports = rp && rp.weeks && typeof rp.weeks === "object" ? rp : { weeks: {} }; } catch (e) { metaErr(e); }
   renderReport(); paintWater();
   renderWkAdvice();
-  try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) {}
+  try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) { metaErr(e); }
   metaLoaded = true;
   renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout(); paintCycleMode(); paintHome();
 }

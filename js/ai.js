@@ -3,7 +3,7 @@
 // ---------- 給醫師看的摘要: plain-text summary of the last 90 days ----------
 function doctorSummary() {
   const today = ymd(new Date()), from = shift(today, -89);
-  const keys = [...days.keys()].filter((k) => k >= from && k <= today).sort(), recs = keys.map((k) => days.get(k));
+  const keys = days.range(from, today), recs = keys.map((k) => days.get(k));
   const L = [], f1 = (v) => v == null ? "—" : v.toFixed(1);
   L.push("【健康摘要】" + from.replace(/-/g, "/") + " – " + today.replace(/-/g, "/") + "（共記錄 " + keys.length + " 天）");
   if (profile.height) L.push("身高 " + profile.height + " cm");
@@ -51,11 +51,11 @@ $("dr-copy").addEventListener("click", async () => {
 
 // ---------- backup / restore (copy as JSON text; restore merges, never deletes) ----------
 $("bk-copy").addEventListener("click", async () => {
-  const all = {}; [...days.keys()].sort().forEach((k) => { all[k] = days.get(k); });
+  const all = {}; days.sortedKeys().forEach((k) => { all[k] = days.get(k); });
   // The live view only holds the latest DAY_LIMIT days; when it is full, read every day once so the backup is complete.
   if (mode === "db" && days.size >= DAY_LIMIT) {
     $("bk-msg").hidden = false; $("bk-msg").textContent = "讀取全部紀錄中…";
-    try { const snap = await col.orderBy("date", "asc").get(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") all[d.id] = d.data(); }); } catch (e) {}
+    try { const snap = await col.orderBy("date", "asc").get(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") all[d.id] = d.data(); }); } catch (e) { reportError("backupAll", e, "沒辦法讀到較舊的紀錄，這份備份只有最近 " + DAY_LIMIT + " 天"); }
   }
   const text = JSON.stringify({ app: "health-journal", v: 1, exportedAt: new Date().toISOString(), days: all, profile, inbody });
   const n = Object.keys(all).length, msg = $("bk-msg"), out = $("bk-out"); msg.hidden = false;
@@ -91,7 +91,7 @@ $("bk-go").addEventListener("click", async () => {
     if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.slice(0, 200).filter((e) => e && typeof e === "object" && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(flat); await setMeta("inbody", { entries: inbody }); }
     msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "") + (bad.length ? "；" + bad.length + " 天格式不正確已略過" : "");
     $("bk-in").value = ""; loadDraft(); renderHistory(); renderInbody(); paintSettings();
-  } catch (e) { msg.textContent = "還原到一半失敗（已還原 " + added + " 天），請檢查網路後再試一次"; }
+  } catch (e) { reportError("restore", e); msg.textContent = "還原到一半失敗（已還原 " + added + " 天），請檢查網路後再試一次"; }
   finally { btn.disabled = false; btn.textContent = "從備份還原"; }
 });
 
@@ -170,7 +170,7 @@ $("adv-btn").addEventListener("click", async () => {
     const next = { summary: String(r.summary || "").slice(0, 300), sleep: clean(r.sleep), food: clean(r.food), body: clean(r.body), tips: clean(r.tips),
       see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
     advice = next; renderAdvice(); msg.hidden = true;
-    try { await setMeta("advice", next); } catch (e) {}
+    try { await setMeta("advice", next); } catch (e) { reportError("saveAdvice", e, "建議已產生，但沒存起來，重新整理後會不見"); }
   } catch (e) {
     const c = e && e.code;
     msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
@@ -192,10 +192,18 @@ $("wipe-go").addEventListener("click", async () => {
       const ids = new Set([...snap.docs.map((d) => d.id), ...days.keys(), ...META_NAMES.map((n) => "_" + n)]);
       for (const id of ids) await col.doc(id).delete();
     } else {
-      Object.keys(localStorage).filter((k) => k === LKEY || k.startsWith("dailyRecord.")).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k === LKEY || (k.startsWith("dailyRecord.") && k !== ERR_KEY)).forEach((k) => localStorage.removeItem(k));
     }
     days.clear(); profile = {}; advice = null; wkAdvice = null; reports = { weeks: {} }; inbody = [];
     $("wipe-confirm").hidden = true; msg.textContent = "已刪除全部資料";
     loadDraft(); renderHistory(); renderInbody(); renderReport(); renderAdvice(); renderWkAdvice(); paintSettings(); paintCycleMode(); paintHome();
-  } catch (e) { msg.textContent = "刪除到一半失敗，請檢查網路後再按一次（已刪除的不會回來）"; btn.disabled = false; }
+  } catch (e) { reportError("wipe", e); msg.textContent = "刪除到一半失敗，請檢查網路後再按一次（已刪除的不會回來）"; btn.disabled = false; }
 });
+
+// ---------- error log (written by reportError in core.js) ----------
+$("errlog").addEventListener("toggle", () => {
+  if (!$("errlog").open) return;
+  const a = readErrors();
+  $("errlog-out").value = a.length ? a.map((x) => x.at.slice(0, 16).replace("T", " ") + "  " + x.where + "：" + x.error).join("\n") : "目前沒有錯誤";
+});
+$("errlog-clear").addEventListener("click", () => { try { localStorage.removeItem(ERR_KEY); } catch (e) { reportError("clearErrors", e); } $("errlog-out").value = "目前沒有錯誤"; });

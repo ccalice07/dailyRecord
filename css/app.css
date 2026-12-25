@@ -389,3 +389,5 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .btn.danger { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
 #wipe-confirm { display: grid; gap: 8px; margin-top: 10px; }
 #wipe-confirm[hidden] { display: none; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 20; max-width: min(92vw, 440px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+.toast[hidden] { display: none; }
