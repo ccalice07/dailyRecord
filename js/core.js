@@ -140,6 +140,50 @@ async function setSex(sx) {
   paintCycleMode(); renderCycle(); paintHome(); renderHistory(); renderReport(); paintSettings();
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-sex]"); if (b) setSex(b.dataset.sex); });
+// ---------- AI: consent before the first send, then one place for every call to Claude ----------
+// profile.aiConsent: true = agreed, false = turned off in settings, missing = never asked.
+// window.__testSkipIntro (set only by tests/helpers.js) counts as agreed, so older tests don't meet the sheet.
+let aiDeclined = false, aiAsking = null;
+const aiAgreed = () => profile.aiConsent === true || (profile.aiConsent === undefined && !!window.__testSkipIntro);
+function aiConsent(what, auto) {
+  if (aiAgreed()) return Promise.resolve(true);
+  if (auto && (aiDeclined || profile.aiConsent === false)) return Promise.resolve(false); // automatic calls never re-ask
+  if (aiAsking) return aiAsking;
+  const box = $("aiask"), back = document.activeElement;
+  $("aiask-what").textContent = what;
+  box.hidden = false; $("aiask-yes").focus();
+  aiAsking = new Promise((resolve) => {
+    const done = async (yes) => {
+      box.hidden = true; aiAsking = null; $("aiask-yes").onclick = $("aiask-no").onclick = null;
+      if (back && back.focus) back.focus({ preventScroll: true });
+      if (!yes) { aiDeclined = true; resolve(false); return; }
+      const next = { ...profile, aiConsent: true };
+      try { await setMeta("profile", next); } catch (e) { reportError("aiConsent", e); } // still agreed for this visit
+      profile = next; paintSettings(); resolve(true);
+    };
+    $("aiask-yes").onclick = () => done(true); $("aiask-no").onclick = () => done(false);
+  });
+  return aiAsking;
+}
+// askAI(prompt, opts, what, auto): sample.json() after checking Claude is there and the user agreed.
+// what: the data sent, in words, for the consent sheet. auto: started by the app, not a button press.
+// Throws { code: "unavailable" | "declined" | a sample error code }; aiErrText() turns it into a message.
+async function askAI(prompt, opts, what, auto) {
+  const fail = (code) => Object.assign(new Error(code), { code });
+  if (!sample) throw fail("unavailable");
+  if (!(await aiConsent(what, auto))) throw fail("declined");
+  return sample.json(prompt, opts);
+}
+function aiErrText(e, failed) {
+  const c = e && e.code;
+  return c === "unavailable" ? "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"
+    : c === "declined" ? "沒有同意使用 AI，可以手動記錄。要使用的話，到「計畫與設定 → 隱私與資料」打勾"
+    : c === "not_granted" ? "未允許使用 Claude，可以手動記錄"
+    : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
+    : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
+    : failed || "產生失敗，請檢查網路後再試一次";
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("aiask").hidden) $("aiask-no").click(); });
 async function getMeta(name) {
   if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
   try { return JSON.parse(localStorage.getItem("dailyRecord._" + name) || "null"); } catch (e) { return null; }
@@ -173,4 +217,5 @@ async function loadMeta() {
   try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) { metaErr(e); }
   metaLoaded = true;
   renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout(); paintCycleMode(); paintHome();
+  maybeIntro(); // first visit only (js/intro.js)
 }

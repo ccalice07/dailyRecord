@@ -1,7 +1,8 @@
 export default {
   name: '記喝水和心情，再看週報',
-  maxActions: 8,
+  maxActions: 9,
   async run({ user, step }) {
+    await step('略過第一次的引導', () => user.click('#intro-skip'));
     await step('記一杯水', async () => {
       await user.click('.tile.m');
       await user.click('#w-plus');
