@@ -1,0 +1,28 @@
+// Adding a meal by typing it (the most common action) must add it and ask Claude for an estimate.
+const { chromium } = require('playwright');
+const { page, check, menuGo } = require('./helpers');
+(async () => {
+  const PAGE = page();
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => {
+    window.__prompts = [];
+    const smp = { json: async (p) => { window.__prompts.push(String(p)); return { kcal: 700, protein_g: 30, carbs_g: 80, fat_g: 25, fiber_g: 3, sodium_mg: 1100, assumption: '一個便當' }; } };
+    window.claude = { use: async (n) => n === 'sample' ? smp : null };
+  });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.route('**/*', (r) => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.goto(PAGE); await p.waitForTimeout(700);
+  await p.click('#menubtn'); await menuGo(p, 'food');
+  await p.click('#m-add'); check((await p.locator('#meals .meal').count()) === 0, 'empty text adds nothing');
+  await p.fill('#m-food', '雞腿便當（飯半碗）'); await p.fill('#m-feel', '很飽'); await p.click('#m-add'); await p.waitForTimeout(400);
+  const txt = await p.innerText('#meals');
+  check(txt.includes('雞腿便當（飯半碗）') && txt.includes('很飽'), 'typed meal is listed');
+  check(txt.includes('700 大卡'), 'nutrition estimate shown');
+  check((await p.inputValue('#m-food')) === '', 'input cleared after adding');
+  check(!(await p.textContent('#m-food-hint')).includes('雞腿') && (await p.textContent('#m-food-hint')).includes('1 餐'), 'menu hint counts the meal');
+  await p.waitForTimeout(1300);
+  const saved = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('dailyRecord.days') || '{}'))[0]);
+  check(saved && saved.meals && saved.meals[0].food === '雞腿便當（飯半碗）', 'meal auto-saved');
+  console.log('errs', errs); await b.close();
+})();

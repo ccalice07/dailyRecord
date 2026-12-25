@@ -108,7 +108,7 @@ function paintHome() {
     $("h-food-sub").textContent = nut ? "約 " + Math.round(nut.kcal) + " 大卡・蛋白質 " + Math.round(nut.protein) + " g" : (meals.length ? meals.map((x) => x.type).join("、") : "還沒有記錄，點這裡填寫");
     $("h-water-bar").style.width = Math.min(100, Math.round(w / goal * 100)) + "%";
     $("h-water").textContent = "喝水 " + w + "／" + goal + " 杯";
-    $("m-food").textContent = (meals.length ? meals.length + " 餐・" : "") + "水 " + w + "／" + goal + " 杯";
+    $("m-food-hint").textContent = (meals.length ? meals.length + " 餐・" : "") + "水 " + w + "／" + goal + " 杯";
 
     const h = draft.health || {}, bits = [];
     if (h.energy) bits.push("精神" + ENERGY[h.energy - 1]);
@@ -139,7 +139,6 @@ document.querySelectorAll("[data-past]").forEach((b) => b.addEventListener("clic
   renderPast();
 }));
 $("past-more").addEventListener("click", () => { pastN += 30; renderPast(); });
-const pastAvg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 function pastHas(r, cat) {
   if (cat === "sleep") { const s = r.sleep || {}; return sleepMin(s) != null || !!s.nap || !!s.quality || !!s.note || s.wakeups != null; }
   if (cat === "food") return (r.meals || []).length > 0 || !!r.water;
@@ -153,7 +152,7 @@ function moodLinks() {
   const pair = (label, yesName, noName, test) => {
     const y = recs.filter((r) => test(r) === true).map((r) => r.health.mood), n = recs.filter((r) => test(r) === false).map((r) => r.health.mood);
     if (y.length < 3 || n.length < 3) return;
-    const a = pastAvg(y), b = pastAvg(n), diff = a - b;
+    const a = mean(y), b = mean(n), diff = a - b;
     out.push(label + "：" + yesName + "的日子心情平均 <b>" + a.toFixed(1) + "</b>（" + y.length + " 天），" + noName + " <b>" + b.toFixed(1) + "</b>（" + n.length + " 天）" + (Math.abs(diff) >= 0.5 ? (diff > 0 ? "，差得蠻多的 👀" : "") : "，差不多"));
   };
   pair("😴 睡眠", "睡滿 " + sleepGoal() + " 小時", "沒睡滿", (r) => { const m = sleepMin(r.sleep); return m == null ? null : m >= g; });
@@ -218,13 +217,13 @@ function renderPattern() {
   if (!order.length) return;
   const line = (ph) => {
     const a = agg[ph], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).slice(0, 2).filter(([, c]) => c >= 2).map(([x]) => x);
-    return "<b>" + ph + "</b>（" + a.n + " 天）：" + [a.mood.length ? "心情 " + pastAvg(a.mood).toFixed(1) : "", a.energy.length ? "精神 " + pastAvg(a.energy).toFixed(1) : "", top.length ? "常見 " + top.map(escH).join("、") : ""].filter(Boolean).join("・");
+    return "<b>" + ph + "</b>（" + a.n + " 天）：" + [a.mood.length ? "心情 " + mean(a.mood).toFixed(1) : "", a.energy.length ? "精神 " + mean(a.energy).toFixed(1) : "", top.length ? "常見 " + top.map(escH).join("、") : ""].filter(Boolean).join("・");
   };
   let html = '<h3 class="subhead">你的週期模式</h3>' + order.map((ph) => "<p>" + line(ph) + "</p>").join("");
   const now = cycleInfo(ymd(new Date()));
   if (now && agg[now.phase] && agg[now.phase].n >= 3) {
     const a = agg[now.phase], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).filter(([, c]) => c >= 2).map(([x]) => x)[0];
-    const low = a.mood.length && pastAvg(a.mood) < 3;
+    const low = a.mood.length && mean(a.mood) < 3;
     html += '<p class="now">現在是' + now.phase + "。" + (top ? "你這個階段常出現「" + escH(top) + "」，" : "") + (low ? "心情也比較容易低落，對自己溫柔一點、早點休息。" : "照平常的節奏就好。") + "</p>";
   }
   box.innerHTML = html; box.hidden = false;
@@ -241,19 +240,19 @@ function renderPast() {
     const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null), qs = recent.map((r) => (r.sleep || {}).quality).filter(Boolean);
     // bedtimes before 18:00 count as after midnight (01:00 → 25:00) so averaging works across midnight
     const beds = recent.map((r) => (r.sleep || {}).bed).filter((b) => /^\d{2}:\d{2}$/.test(b || "")).map((b) => { const [h, mi] = b.split(":").map(Number); return (h < 18 ? h + 24 : h) * 60 + mi; });
-    const mean = beds.length ? pastAvg(beds) : null, sd = beds.length >= 3 ? Math.sqrt(pastAvg(beds.map((x) => (x - mean) ** 2))) : null;
+    const bedMean = beds.length ? mean(beds) : null, sd = beds.length >= 3 ? Math.sqrt(mean(beds.map((x) => (x - bedMean) ** 2))) : null;
     const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
-    st = stat(ms.length ? (pastAvg(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(mean != null ? fmt(mean) : "—", "平均上床時間") + stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）");
+    st = stat(ms.length ? (mean(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(bedMean != null ? fmt(bedMean) : "—", "平均上床時間") + stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）");
     const dbt = sleepDebt(ymd(new Date()));
     if (dbt && dbt.nights >= 2) st += '<p class="past-note">' + (dbt.min > 30 ? "😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 <b>" + (dbt.min / 60).toFixed(1) + " 小時</b>。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。" : "😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍") + "</p>";
     if (sd != null) st += '<p class="past-note">' + (sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。") + "</p>";
   } else if (pastCat === "food") {
     const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
-    st = stat(ks.length ? Math.round(pastAvg(ks)) : "—", "近 30 天平均熱量（大卡）") + stat(ws.length ? pastAvg(ws).toFixed(1) : "—", "平均喝水（杯）") + stat(all.length, "有記錄的天數");
+    st = stat(ks.length ? Math.round(mean(ks)) : "—", "近 30 天平均熱量（大卡）") + stat(ws.length ? mean(ws).toFixed(1) : "—", "平均喝水（杯）") + stat(all.length, "有記錄的天數");
   } else {
     const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
     const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
-    st = stat(ws.length ? ws[0] : "—", "最近體重（kg）") + stat(mo.length ? pastAvg(mo).toFixed(1) : "—", "近 30 天平均心情（/5）") + stat(ex, "近 30 天運動天數");
+    st = stat(ws.length ? ws[0] : "—", "最近體重（kg）") + stat(mo.length ? mean(mo).toFixed(1) : "—", "近 30 天平均心情（/5）") + stat(ex, "近 30 天運動天數");
     st += moodLinks().map((t) => '<p class="past-note">' + t + "</p>").join("");
   }
   $("past-stats").innerHTML = st;

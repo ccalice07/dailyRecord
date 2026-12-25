@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -42,10 +43,12 @@ const { chromium } = require('playwright');
     await go('past'); await p.click('[data-past="sleep"]'); console.log('regularity:', (await p.innerText('#past-stats')).replace(/\n/g, ' '));
     await p.click('[data-past="body"]'); console.log('mood note in history:', (await p.innerText('#pastlist .day >> nth=0')).includes('心情小記'));
     await go('hist'); console.log('report row:', await p.evaluate(() => document.getElementById('report-card').innerText.includes('睡眠達標')));
+    check(await p.evaluate(() => document.getElementById('report-card').innerText.includes('睡眠達標')), 'report shows sleep goal row');
     // backup
     await go('set'); await p.click('#bk-copy'); await p.waitForTimeout(100);
     const clip = await p.evaluate(() => window.__clip); const data = JSON.parse(clip);
     console.log('copy msg:', await p.textContent('#bk-msg'), '| days in backup:', Object.keys(data.days).length, '| profile sleepGoal:', data.profile.sleepGoal);
+    check(Object.keys(data.days).length > 0 && data.profile.sleepGoal === 8, 'backup has days and goals');
     await p.evaluate(() => { window.__clipFail = true; }); await p.click('#bk-copy'); console.log('fallback textarea visible:', await p.isVisible('#bk-out'), (await p.inputValue('#bk-out')).length > 100);
     // wipe & restore; keep one local day newer
     const keys = Object.keys(data.days).sort(); const keep = keys[keys.length - 2];
@@ -55,6 +58,7 @@ const { chromium } = require('playwright');
     await p.fill('#bk-in', clip); await p.click('#bk-go'); console.log('arm:', await p.textContent('#bk-go')); await p.click('#bk-go'); await p.waitForTimeout(300);
     const after = JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')));
     console.log('restore msg:', await p.textContent('#bk-in-msg'), '| days now:', Object.keys(after).length, '| newer kept water:', after[keep].water, '| profile restored:', await p.evaluate(() => localStorage.getItem('dailyRecord._profile')));
+    check((await p.textContent('#bk-in-msg')).includes('已還原'), 'restore merges backup');
     await p.screenshot({ path: 'set-light.png', fullPage: true });
     await go('home'); await p.screenshot({ path: 'home-goals.png' });
   } else { await go('set'); await p.screenshot({ path: 'set-dark.png', fullPage: true }); await go('body'); await p.locator('#mood button').nth(0).click(); await p.screenshot({ path: 'body-dark.png', fullPage: true }); }

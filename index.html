@@ -2,7 +2,7 @@
 <meta name="claude:search" content="A personal daily journal for sleep, meals, water, mood, workouts and cycle tracking. A home screen lists what is still unlogged today and a logging streak; a menu opens separate pages, past records with trends such as sleep debt and exercise progress, weekly reports, AI advice and a copyable summary to show a doctor. Clean cards in light or dark mode, like a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/app.css">
 
 <div class="wrap">
@@ -12,12 +12,12 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
       <h1>健康日誌<span class="pagename" id="pagename"></span></h1>
-      <span class="status" id="status">連線中…</span>
+      <span class="status" id="status" role="status">連線中…</span>
     </div>
     <nav class="menu" id="menu" hidden aria-label="功能選單">
       <button type="button" data-go="home"><i class="md home"></i><span><b>首頁</b><small>今天的摘要</small></span></button>
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
-      <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
+      <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food-hint"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
       <div class="mgroup" id="mg-review">
         <button type="button" class="mg-head" id="mg-toggle" aria-expanded="false" aria-controls="mg-items"><i class="md past"></i><span><b>回顧與建議</b><small>AI 建議・過往記錄・週報</small></span><i class="mg-chev" aria-hidden="true"></i></button>
@@ -136,12 +136,12 @@
         <div class="favs" id="favs" hidden>
           <div class="favhead"><span class="fieldlabel">常吃的（點一下就加入）</span><button type="button" class="linkbtn" id="fav-edit">編輯</button></div>
           <div class="chips favchips" id="favchips"></div>
-          <p class="fieldlabel" id="favmsg" hidden></p>
+          <p class="fieldlabel" id="favmsg" role="status" hidden></p>
         </div>
         <div class="photo" id="photobox" hidden>
           <label class="btn photo-btn" for="m-photo">📷 拍照估算<small>拍下這餐，Claude 判斷食物、份量和營養</small></label>
           <input type="file" id="m-photo" accept="image/*" hidden>
-          <div class="photo-status" id="photostatus" hidden><img id="photoprev" alt="剛拍的餐點"><span id="photomsg"></span></div>
+          <div class="photo-status" id="photostatus" hidden><img id="photoprev" alt="剛拍的餐點"><span id="photomsg" role="status"></span></div>
         </div>
         <div class="row3">
           <label class="f">餐別<select id="m-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option><option>飲料</option><option>宵夜</option></select></label>
@@ -205,7 +205,7 @@
           </div>
           <label class="f">大致出血量<select id="pp-flow"><option value="2">少量</option><option value="3" selected>中量</option><option value="4">大量</option></select></label>
           <button class="btn primary" id="pp-add" type="button">加入這次經期</button>
-          <p class="fieldlabel" id="pp-msg" hidden></p>
+          <p class="fieldlabel" id="pp-msg" role="status" hidden></p>
         </div>
         <h3 class="subhead">已記錄的經期</h3>
         <p class="fieldlabel" id="pp-range" hidden></p>
@@ -234,7 +234,7 @@
       <div class="rp-table" id="rp-table"></div>
       <div class="advice" id="rp-ai" hidden></div>
       <button class="btn primary" id="rp-btn" type="button">請 Claude 寫這週總評</button>
-      <p class="fieldlabel" id="rp-msg" hidden></p>
+      <p class="fieldlabel" id="rp-msg" role="status" hidden></p>
     </section>
   </main>
 
@@ -244,7 +244,7 @@
       <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重<span class="cy-only">和經期</span>，分成睡眠、飲食、身體狀況三部分給你建議。</p>
       <div class="advice" id="advice" hidden></div>
       <button class="btn primary" id="adv-btn" type="button">✨ 一鍵產生 AI 建議</button>
-      <p class="fieldlabel" id="adv-msg" hidden></p>
+      <p class="fieldlabel" id="adv-msg" role="status" hidden></p>
     </section>
   </main>
 
@@ -266,27 +266,27 @@
         <label class="f check" id="pf-cycle-wrap"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
       </div>
       <button class="btn primary" id="pf-save" type="button">儲存目標</button>
-      <p class="fieldlabel" id="pf-msg" hidden></p>
+      <p class="fieldlabel" id="pf-msg" role="status" hidden></p>
     </section>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--rose)"></span>給醫師看的摘要</h2>
       <p class="empty">把最近 3 個月的<span class="cy-only">經期、</span>體重、睡眠、心情和症狀整理成一段文字。看<span class="cy-only">婦產科或</span>家醫科時，可以直接給醫生看。</p>
       <button class="btn primary" id="dr-copy" type="button">🩺 產生並複製健康摘要</button>
-      <p class="fieldlabel" id="dr-msg" hidden></p>
+      <p class="fieldlabel" id="dr-msg" role="status" hidden></p>
       <textarea id="dr-out" readonly hidden aria-label="健康摘要"></textarea>
     </section>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--night)"></span>資料備份</h2>
       <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。換帳號或資料出問題時，再貼回來還原。</p>
       <button class="btn primary" id="bk-copy" type="button">📋 複製全部紀錄</button>
-      <p class="fieldlabel" id="bk-msg" hidden></p>
+      <p class="fieldlabel" id="bk-msg" role="status" hidden></p>
       <textarea id="bk-out" readonly hidden aria-label="備份內容"></textarea>
       <details class="more" id="bk-restore">
         <summary><span>從備份還原</span><small>貼上之前複製的內容</small></summary>
         <div class="more-in">
           <textarea id="bk-in" placeholder="把備份內容貼在這裡" aria-label="貼上備份"></textarea>
           <button class="btn" id="bk-go" type="button">從備份還原</button>
-          <p class="fieldlabel" id="bk-in-msg" hidden></p>
+          <p class="fieldlabel" id="bk-in-msg" role="status" hidden></p>
           <p class="fieldlabel">只會補上沒有的日子，或用比較新的備份更新，不會刪掉現有的紀錄。</p>
         </div>
       </details>
@@ -315,7 +315,7 @@
         <p class="empty" id="wk-adv-empty">Claude 會看你今天的睡眠、精神<span class="cy-only">、經期</span>，以及最近 4 週的訓練紀錄（動作、重量、次數），告訴你今天怎麼練、哪裡進步了、下次怎麼加量。</p>
         <div class="advice" id="wk-adv" hidden></div>
         <button class="btn primary" id="wk-adv-btn" type="button">產生今天的運動建議</button>
-        <p class="fieldlabel" id="wk-adv-msg" hidden></p>
+        <p class="fieldlabel" id="wk-adv-msg" role="status" hidden></p>
       </div>
     </section>
     <section class="card prog-card">
@@ -393,7 +393,7 @@
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
 <div class="savebar" id="savebar">
-  <div class="in"><span class="msg" id="savemsg">還沒有變更</span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
+  <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
 
 <!-- Scripts share one global scope and run in this order; keep the order. -->

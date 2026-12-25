@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -14,6 +15,7 @@ const { chromium } = require('playwright');
   await p.fill('#weight', '43.2'); console.log('typing msg:', await p.textContent('#savemsg'));
   await p.waitForTimeout(400); console.log('saved before 1s?', !!(await ls())[today]);
   await p.waitForTimeout(900); console.log('saved after 1s:', (await ls())[today]?.health?.weight, '|', await p.textContent('#savemsg'));
+  check((await ls())[today]?.health?.weight === 43.2, 'auto-saved after 1s');
   await p.click('#mood button:nth-child(4)').catch(async () => { await p.locator('[id*="mood"] button').nth(3).click(); });
   await p.click('#prev'); await p.waitForTimeout(300);
   console.log('mood saved on day switch:', (await ls())[today]?.health?.mood, '| now on', await p.inputValue('#date'));
@@ -43,6 +45,7 @@ const { chromium } = require('playwright');
   await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]');
   await p.fill('#bed', '01:00'); await p.waitForTimeout(1300);
   console.log('fail msg:', await p.textContent('#savemsg'), '| retry visible:', await p.isVisible('#save'));
+  check(await p.isVisible('#save'), 'retry button on failed save');
   await p.evaluate(() => { window.__fail = false; }); await p.waitForTimeout(5200);
   console.log('auto retry:', JSON.stringify(Object.values(await p.evaluate(() => window.__w)).map(d => d.sleep)), '|', await p.textContent('#savemsg'), '| retry hidden:', await p.isHidden('#save'));
   await p.evaluate(() => { window.__fail = true; }); await p.fill('#wake', '08:00'); await p.waitForTimeout(1300);

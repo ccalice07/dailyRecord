@@ -27,7 +27,7 @@ readHash();
   mode = "db"; col = db.collection("data/users/" + uid);
   $("status").textContent = "讀取紀錄中…";
   let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
-  col.orderBy("date", "desc").limit(400).onSnapshot((snap) => {
+  col.orderBy("date", "desc").limit(DAY_LIMIT).onSnapshot((snap) => {
     days.clear(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") days.set(d.id, d.data()); });
     if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = "已同步到你的帳號"; }
     if (!dirty && !saving) loadDraft(); else paintSave();

@@ -29,9 +29,9 @@ function cycleInfo(asOf) {
   if (!starts.length) return null;
   const lens = starts.map((s) => { let n = 0, d = s; while (((days.get(d) || {}).period || {}).flow >= 1 && n < 15) { n++; d = shift(d, 1); } return n; });
   const gaps = []; for (let i = 1; i < starts.length; i++) { const g = diffDays(starts[i - 1], starts[i]); if (g >= 21 && g <= 45) gaps.push(g); }
-  const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+  const roundMean = (a) => Math.round(mean(a));
   const rg = gaps.slice(-6), rl = lens.slice(-6).filter((n) => n >= 2 && n <= 10);
-  const cycleLen = rg.length ? avg(rg) : 28, periodLen = rl.length ? avg(rl) : 5;
+  const cycleLen = rg.length ? roundMean(rg) : 28, periodLen = rl.length ? roundMean(rl) : 5;
   const last = starts[starts.length - 1], day = diffDays(last, asOf) + 1, ovu = cycleLen - 14;
   const bleeding = ((days.get(asOf) || {}).period || {}).flow >= 2;
   const phase = day <= periodLen || bleeding ? "月經期" : day < ovu - 1 ? "濾泡期" : day <= ovu + 1 ? "排卵期" : day <= cycleLen ? "黃體期" : "延遲";
@@ -533,7 +533,6 @@ $("ib-photo").addEventListener("change", async () => {
 let reports = { weeks: {} };
 const mondayOf = (d) => shift(d, -((parse(d).getDay() + 6) % 7));
 let rpWeek = mondayOf(ymd(new Date()));
-const avgOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 function weekStats(mon) {
   const ds = [...Array(7)].map((_, i) => shift(mon, i)), recs = ds.map((d) => days.get(d)).filter(Boolean);
   const sl = recs.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
@@ -547,13 +546,13 @@ function weekStats(mon) {
   const hv = (k) => recs.map((r) => (r.health || {})[k]).filter((v) => v > 0);
   return {
     logged: recs.length,
-    sleepH: sl.length ? avgOf(sl) / 60 : null, sleepQ: avgOf(q), nap: recs.reduce((a, r) => a + ((r.sleep || {}).nap || 0), 0) || null,
+    sleepH: sl.length ? mean(sl) / 60 : null, sleepQ: mean(q), nap: recs.reduce((a, r) => a + ((r.sleep || {}).nap || 0), 0) || null,
     sleep7: sl.length ? sl.filter((m) => m >= sleepGoal() * 60).length : null,
-    kcal: nuts.length ? avgOf(nuts.map((n) => n.kcal)) : null, protein: nuts.length ? avgOf(nuts.map((n) => n.protein)) : null,
-    water: wat.length ? avgOf(wat) : null, waterMet: wat.length ? wat.filter((v) => v >= goal).length : null,
+    kcal: nuts.length ? mean(nuts.map((n) => n.kcal)) : null, protein: nuts.length ? mean(nuts.map((n) => n.protein)) : null,
+    water: wat.length ? mean(wat) : null, waterMet: wat.length ? wat.filter((v) => v >= goal).length : null,
     strength: recs.filter((r) => ["A", "B"].includes((r.health || {}).workout)).length,
     exMin: recs.reduce((a, r) => a + ((r.health || {}).exercise || 0), 0),
-    mood: avgOf(hv("mood")), energy: avgOf(hv("energy")),
+    mood: mean(hv("mood")), energy: mean(hv("energy")),
     topSym: topSym ? topSym[0] + "（" + topSym[1] + " 天）" : null,
     wDelta: ws.length >= 2 ? ws[ws.length - 1].w - ws[0].w : null, wLast: ws.length ? ws[ws.length - 1].w : null,
     period: recs.filter((r) => (r.period || {}).flow >= 1).length || null,

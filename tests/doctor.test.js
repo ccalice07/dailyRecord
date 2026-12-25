@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -20,6 +21,7 @@ const { chromium } = require('playwright');
   await p.goto(PAGE); await p.waitForTimeout(800);
   await p.click('#menubtn'); await require('./helpers').menuGo(p, 'set'); await p.click('#dr-copy'); await p.waitForTimeout(100);
   console.log(await p.textContent('#dr-msg')); console.log(await p.evaluate(() => window.__clip));
+  { const t = await p.evaluate(() => window.__clip) || ''; check(t.includes('■ 月經') && t.includes('週期長度：30 天') && t.includes('■ 體重') && t.includes('疲倦'), 'doctor summary sections'); }
   await p.locator('#dr-out').screenshot({ path: 'doctor.png' });
   console.log('errs', errs); await b.close();
 })();

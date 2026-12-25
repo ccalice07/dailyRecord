@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { check } = require('./helpers');
 (async () => {
   const PAGE = require('./helpers').page();
   const b = await chromium.launch();
@@ -26,6 +27,7 @@ const { chromium } = require('playwright');
   if (scheme === 'light') {
     console.log('menu items:', await p.locator('#menu button').count(), '| hints:', await p.textContent('#m-sleep'), '/', await p.textContent('#m-food'), '/', await p.textContent('#m-body'));
     await p.keyboard.press('Escape'); console.log('esc closes:', await p.isHidden('#menu'));
+    check(await p.isHidden('#menu'), 'Escape closes menu');
     await p.click('#menubtn'); await p.click('#savebar', { position: { x: 20, y: 20 } }); console.log('outside closes:', await p.isHidden('#menu'));
     await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); console.log('food page:', await vis(), '| title:', await p.textContent('h1'));
     await p.screenshot({ path: 'food-page.png' });
@@ -34,12 +36,15 @@ const { chromium } = require('playwright');
     await p.click('#menubtn'); await p.click('#menu [data-go="home"]'); console.log('home updated:', await p.textContent('#h-sleep-big'), await p.textContent('#h-sleep-sub'));
     await p.waitForTimeout(1300);
     await p.click('.tile.h'); console.log('tile -> body:', await vis());
+    check(await p.evaluate(() => document.getElementById('view-day').dataset.show) === 'body', 'tile opens body page');
     await p.evaluate(() => { location.hash = '#sleep'; }); await p.waitForTimeout(400); console.log('#sleep -> page:', await p.evaluate(() => document.getElementById('view-day').dataset.show), '| state:', await p.textContent('#stamplast'));
     await p.click('#stamp-cancel'); await p.waitForTimeout(200);
     await p.evaluate(() => { location.hash = '#water'; }); await p.waitForTimeout(400); console.log('#water -> page:', await p.evaluate(() => document.getElementById('view-day').dataset.show), '| water:', await p.textContent('#h-water'));
     await p.evaluate(() => { location.hash = '#report'; }); await p.waitForTimeout(400); console.log('#report hist visible:', await p.isVisible('#view-hist'), '| datebar hidden:', await p.isHidden('#datebar'));
+    check(await p.isVisible('#view-hist') && await p.isHidden('#datebar'), '#report opens 週報');
     await p.click('#menubtn'); await p.click('#menu [data-go="body"]'); await p.reload(); await p.waitForTimeout(500); console.log('restore page:', await p.evaluate(() => document.getElementById('view-day').dataset.show));
     console.log('scrollWidth:', await p.evaluate(() => document.documentElement.scrollWidth));
+    check((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'no sideways scrolling');
   }
   console.log(scheme, 'errs', errs);
   await ctx.close();

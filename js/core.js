@@ -8,6 +8,8 @@ const ENERGY = ["很累","累","普通","有精神","很有活力"];
 const SYMPTOMS = ["頭痛","胃不舒服","腹瀉/便秘","疲倦","肌肉痠痛","過敏","感冒","失眠","經期","焦慮"];
 
 const pad = (n) => String(n).padStart(2, "0");
+// Average of a list of numbers; null for an empty list.
+const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
@@ -21,6 +23,7 @@ const sleepMin = (s) => {
 const fmtH = (m) => Math.floor(m / 60) + " 小時 " + (m % 60) + " 分";
 
 let mode = "local", col = null;
+const DAY_LIMIT = 400; // days kept in the live view (boot.js); backup reads past it
 const days = new Map();
 let cur = ymd(new Date());
 let draft = blank(), dirty = false, saving = false;
