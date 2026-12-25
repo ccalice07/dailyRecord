@@ -366,3 +366,18 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .sexrow .themeseg { grid-template-columns: 1fr 1fr; }
 .sexrow .themeseg button { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
 .sexrow .themeseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 500; }
+
+/* Tablet / desktop: 過往記錄 and 週報 use the extra width as two columns. Phones keep one column. */
+@media (min-width: 900px) {
+  body[data-page="past"] .wrap, body[data-page="hist"] .wrap { max-width: 1040px; }
+  #view-past { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  #view-past > .seg, #view-past > .past-stats { grid-column: 1 / -1; }
+  #view-past > .past-extra { grid-column: 1; grid-row: 3 / span 2; }
+  #view-past > #pastlist, #view-past > .past-more { grid-column: 2; }
+  #view-past:not(:has(> .past-extra:not([hidden]))) > #pastlist,
+  #view-past:not(:has(> .past-extra:not([hidden]))) > .past-more { grid-column: 1 / -1; }
+  .report-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .report-card > * { grid-column: 1 / -1; }
+  .report-card > .rp-table { grid-column: 1; grid-row: 4 / span 3; }
+  .report-card > #rp-ai, .report-card > #rp-btn, .report-card > #rp-msg { grid-column: 2; }
+}

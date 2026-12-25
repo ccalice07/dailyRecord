@@ -44,11 +44,14 @@
 |---|---|
 | `index.html` | 頁面結構 |
 | `css/app.css` | 樣式（含深色模式） |
-| `js/core.js` | 共用工具、資料狀態、表單欄位 |
+| `js/core.js` | 共用工具、資料狀態、表單欄位、個人設定（profile）與生理性別 |
 | `js/food.js` | 餐點、常吃的、營養與拍照估算、喝水、目標 |
 | `js/day.js` | 每日表單、自動儲存、睡眠計時與小睡 |
 | `js/pages.js` | 外觀、首頁與 ☰ 選單、過往記錄、圖表 |
-| `js/health.js` | 經期、運動計畫、InBody、週報、體重 |
+| `js/cycle.js` | 經期預測、階段建議、補登過往經期 |
+| `js/workout.js` | 運動計畫、每組紀錄、AI 運動建議 |
+| `js/health.js` | InBody、體重、目標設定表單 |
+| `js/report.js` | 每週健康報告 |
 | `js/ai.js` | 醫師摘要、備份、AI 建議、設定頁 |
 | `js/boot.js` | 啟動：選擇存在帳號或這支手機 |
 | `GUIDE.html` | 使用說明 |
@@ -61,11 +64,13 @@ JS 檔都是一般的 `<script>`，共用同一個全域範圍，**要照 `index
 測試用 [Playwright](https://playwright.dev/) 在手機尺寸（390×844）的 Chromium 裡打開頁面，用假資料操作每個功能，並檢查沒有頁面錯誤。
 
 ```sh
-npm install playwright   # 第一次需要
+npm install                      # 第一次需要
 npx playwright install chromium
-node tests/run.js        # 全部跑一遍
-node tests/run.js daily  # 只跑 tests/daily.test.js
+npm test                         # 全部跑一遍
+node tests/run.js daily          # 只跑 tests/daily.test.js
 ```
+
+每次 push 到 GitHub 時，`.github/workflows/test.yml` 也會自動跑一遍。
 
 截圖會存到 `tests/out/`（不會進版本控制）。
 
@@ -107,6 +112,11 @@ node tests/run.js daily  # 只跑 tests/daily.test.js
 ## 更新紀錄
 
 **2026-12-25**
+- 修正：手動輸入餐點後按「加入這一餐」沒有反應。
+- iPhone 點輸入框不再自動放大畫面；狀態訊息可以被螢幕閱讀器念出來；最小字級改為 12px。
+- 帳號裡超過 400 天的紀錄也會完整備份。
+- 字型改用手機內建字型優先，載入更快；經期計算加上快取。
+- 平板和電腦上，「過往記錄」和「週報」改成兩欄。
 - 新增「生理性別」：經期功能只給選女性的使用者，男性完全不顯示；舊紀錄裡有經期的自動視為女性。
 - ☰ 選單的「AI 建議」「過往記錄」「週報」收進可以展開的「回顧與建議」；「運動計畫」「目標與設定」收進「計畫與設定」。
 - 程式拆成 `css/` 和 `js/` 幾個檔案，網址和用法不變；測試放進 `tests/`。

@@ -1,0 +1,11 @@
+{
+  "name": "health-journal",
+  "private": true,
+  "description": "健康日誌：用手機記錄睡眠、飲食、喝水和身體狀況的網頁日誌",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
