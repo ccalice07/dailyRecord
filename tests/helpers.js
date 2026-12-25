@@ -13,6 +13,6 @@ exports.page = () => {
 // menuGo(p, page): with the ☰ menu open, tap a menu item, expanding 回顧與建議 first if the item is inside it.
 exports.menuGo = async (p, pg) => {
   const sel = '#menu [data-go="' + pg + '"]';
-  if (!(await p.isVisible(sel)) && await p.isVisible('#mg-toggle')) await p.click('#mg-toggle');
+  if (!(await p.isVisible(sel))) { const head = p.locator('#menu .mgroup:has([data-go="' + pg + '"]) .mg-head'); if (await head.count()) await head.click(); }
   await p.click(sel);
 };
