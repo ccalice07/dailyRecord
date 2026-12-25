@@ -566,7 +566,6 @@ header { position: sticky; }
       </div>
       <div class="chart" id="chart"></div>
     </section>
-    <div class="daylist" id="daylist"></div>
   </main>
 
   <main id="view-ai" hidden>
@@ -1356,41 +1355,6 @@ header { position: sticky; }
     $("chart").innerHTML = ""; $("chart").appendChild(svg);
     renderWeight(); renderCycle(); paintCycleLine(); renderPlan(); renderReport();
 
-    const list = $("daylist"); list.innerHTML = "";
-    const keys = [...days.keys()].sort().reverse().slice(0, 60);
-    if (!keys.length) {
-      const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
-      p.textContent = "還沒有任何紀錄。到「記錄」頁填好今天的睡眠、飲食和身體狀況，按下儲存，這裡就會出現每天的摘要。";
-      list.appendChild(p); return;
-    }
-    keys.forEach((k) => {
-      const r = days.get(k), d = parse(k);
-      const b = document.createElement("button"); b.type = "button"; b.className = "day";
-      const top = document.createElement("div"); top.className = "top";
-      const l = document.createElement("span"); l.textContent = (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + WEEK[d.getDay()];
-      const rr = document.createElement("span"); rr.className = "fieldlabel"; rr.textContent = "編輯 ›";
-      top.append(l, rr);
-      const pills = document.createElement("div"); pills.className = "pills";
-      const add = (cls, t) => { const s = document.createElement("span"); s.className = "pill " + cls; s.textContent = t; pills.appendChild(s); };
-      const m = sleepMin(r.sleep);
-      if (m != null) add("s", "睡 " + (m / 60).toFixed(1) + " 小時");
-      if (r.sleep && r.sleep.nap) add("s", "小睡 " + r.sleep.nap + " 分");
-      if (r.sleep && r.sleep.quality) add("s", "品質 " + QUAL[r.sleep.quality - 1]);
-      if (r.meals && r.meals.length) add("m", r.meals.length + " 餐");
-      const nt = sumNut(r.meals); if (nt) add("m", "約 " + Math.round(nt.kcal) + " 大卡");
-      if (r.water) add("m", "水 " + r.water + " 杯");
-      if (r.health && r.health.mood) add("h", "心情 " + MOOD[r.health.mood - 1]);
-      if (r.health && r.health.energy) add("h", "精神 " + ENERGY[r.health.energy - 1]);
-      if (r.health && r.health.weight) add("h", r.health.weight + " kg");
-      if (r.health && r.health.workout && r.health.workout !== "rest") add("h", WORKOUTS[r.health.workout] ? WORKOUTS[r.health.workout].name : "運動");
-      if (r.health && r.health.exercise) add("h", "運動 " + r.health.exercise + " 分");
-      (r.health && r.health.symptoms || []).forEach((s) => add("h", s));
-      b.append(top, pills);
-      const foods = (r.meals || []).map((x) => x.food).join("、");
-      if (foods) { const n = document.createElement("div"); n.className = "note"; n.textContent = "吃了：" + foods; b.appendChild(n); }
-      b.addEventListener("click", () => { tab("day"); goto(k); window.scrollTo(0, 0); });
-      list.appendChild(b);
-    });
   }
 
   // ---------- menstrual cycle ----------
@@ -1472,7 +1436,7 @@ header { position: sticky; }
       $("cy-day").textContent = "—"; $("cy-phase").textContent = "週期第幾天";
       $("cy-next").textContent = "—"; $("cy-avg").textContent = "—";
       const p = document.createElement("p"); p.className = "empty";
-      p.textContent = "在「記錄」頁的經期卡片選出血量（少量以上），這裡會顯示你目前在週期的哪個階段，以及適合這個階段的飲食、睡眠和運動建議。";
+      p.textContent = "在「身體狀況」頁的經期卡片選出血量（少量以上），這裡會顯示你目前在週期的哪個階段，以及適合這個階段的飲食、睡眠和運動建議。";
       body.appendChild(p); return;
     }
     $("cy-day").textContent = ci.day; $("cy-phase").textContent = "週期第幾天 · " + ci.phase;
@@ -1514,7 +1478,7 @@ header { position: sticky; }
       const x = document.createElement("button"); x.type = "button"; x.textContent = "刪除";
       x.addEventListener("click", async () => {
         if (!x.classList.contains("confirm")) { x.classList.add("confirm"); x.textContent = "確定刪除？"; return; }
-        if (dirty) { ppMsg("記錄頁有未儲存的變更，請先儲存"); return; }
+        if (dirty) { ppMsg("有未儲存的每日紀錄，請先儲存"); return; }
         x.disabled = true;
         try {
           let d = s, n = 0;
@@ -1535,7 +1499,7 @@ header { position: sticky; }
     if (!s) { ppMsg("請先選開始日期"); return; }
     if (s > today) { ppMsg("開始日期不能是未來的日子"); return; }
     if (!(n >= 1 && n <= 10)) { ppMsg("持續天數請填 1 到 10 天"); return; }
-    if (dirty) { ppMsg("記錄頁有未儲存的變更，請先儲存"); return; }
+    if (dirty) { ppMsg("有未儲存的每日紀錄，請先儲存"); return; }
     const btn = $("pp-add"); btn.disabled = true;
     try {
       let count = 0;
@@ -2086,7 +2050,7 @@ header { position: sticky; }
     const today = ymd(new Date()), start = shift(today, -29);
     const pts = ws.filter((x) => x.d >= start);
     const box = $("wt-chart"); box.innerHTML = "";
-    if (!pts.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "在「記錄」頁的身體狀況填上體重，這裡會畫出最近 30 天的變化。"; box.appendChild(p); return; }
+    if (!pts.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "在「身體狀況」頁填上體重，這裡會畫出最近 30 天的變化。"; box.appendChild(p); return; }
     const vals = pts.map((p) => p.w).concat(profile.goal ? [profile.goal] : []);
     let lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1);
     const W = 340, H = 170, L = 34, R = 8, T = 10, B = 24;
