@@ -42,7 +42,10 @@ const { check } = require('./helpers');
     await p.evaluate(() => { location.hash = '#water'; }); await p.waitForTimeout(400); console.log('#water -> page:', await p.evaluate(() => document.getElementById('view-day').dataset.show), '| water:', await p.textContent('#h-water'));
     await p.evaluate(() => { location.hash = '#report'; }); await p.waitForTimeout(400); console.log('#report hist visible:', await p.isVisible('#view-hist'), '| datebar hidden:', await p.isHidden('#datebar'));
     check(await p.isVisible('#view-hist') && await p.isHidden('#datebar'), '#report opens 週報');
-    await p.click('#menubtn'); await p.click('#menu [data-go="body"]'); await p.reload(); await p.waitForTimeout(500); console.log('restore page:', await p.evaluate(() => document.getElementById('view-day').dataset.show));
+    await p.click('#menubtn'); await p.click('#menu [data-go="body"]');
+    check(await p.evaluate(() => document.activeElement.id) === 'apptitle', 'focus moves to the page heading');
+    check(await p.title() === '身體狀況・健康日誌', 'document title names the page');
+    await p.reload(); await p.waitForTimeout(500); console.log('restore page:', await p.evaluate(() => document.getElementById('view-day').dataset.show));
     console.log('scrollWidth:', await p.evaluate(() => document.documentElement.scrollWidth));
     check((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'no sideways scrolling');
   }

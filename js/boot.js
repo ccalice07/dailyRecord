@@ -12,7 +12,30 @@ function useLocal(reason) {
 }
 readHash();
 
+// 示範模式 (#demo, #demo-m for the male version): an in-memory collection filled with demo data
+// (js/lib/demo.js). Everything works, nothing is saved, and the real account is never opened.
+const DEMO = isDemo(location.hash), DEMO_FEMALE = location.hash !== "#demo-m";
+if (DEMO) {
+  document.documentElement.classList.add("demo"); $("demobar").hidden = false;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* hash stays */ }
+}
+$("demo-exit").addEventListener("click", () => { location.hash = ""; location.reload(); });
+$("demo-go").addEventListener("click", () => { location.hash = "demo"; location.reload(); });
+
 (async () => {
+  if (DEMO) {
+    const female = DEMO_FEMALE;
+    let smp = null; try { smp = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { reportError("demoSample", e); }
+    sample = smp; if (!dirty) paintMeals(); initPhoto();
+    mode = "db"; col = memoryCollection({ ...demoDays(ymd(new Date()), female), ...demoMeta(female) });
+    $("status").textContent = "示範模式：資料不會儲存";
+    col.orderBy("date", "desc").limit(DAY_LIMIT).onSnapshot((snap) => {
+      applySnapshot(days, snap.docs.filter((d) => d.id[0] !== "_").map((d) => [d.id, d.data()]));
+      if (!dirty && !saving) loadDraft(); else paintSave();
+      renderHistory(); markReady();
+    });
+    return;
+  }
   if (!window.claude || !window.claude.use) { useLocal("只存在本機"); return; }
   const [db, user, smp] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
   sample = smp; if (!dirty) paintMeals(); initPhoto();

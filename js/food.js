@@ -44,7 +44,7 @@ function renderFavMeals() {
     b.addEventListener("click", () => {
       if (favEditing) return;
       const meal = { type: guessMeal(), time: nowHM(), food: e.food, feel: "" };
-      if (e.nut) meal.nut = { ...e.nut };
+      const ref = knownNut(e.food); if (ref) meal.nut = ref; else if (e.nut) meal.nut = { ...e.nut };
       (draft.meals || (draft.meals = [])).push(meal);
       markDirty(); paintMeals();
       if (!meal.nut) estimate(meal);
@@ -68,7 +68,21 @@ function renderFavMeals() {
     box.appendChild(r);
   }
 }
-// Inline editor for one meal: changing what was eaten re-runs the nutrition estimate.
+// Manually corrected nutrition is kept per food in profile.nutRef and reused for that food from then on,
+// instead of asking Claude again (AI estimates for the same meal can differ from day to day).
+const NUTREF_MAX = 300;
+const nutRef = () => profile && profile.nutRef && typeof profile.nutRef === "object" ? profile.nutRef : {};
+const knownNut = (food) => { const r = nutRef()[food]; return r ? { ...r } : null; };
+async function saveNutRef(food, nut) {
+  const ref = { ...nutRef() }; delete ref[food]; ref[food] = nut;
+  const keys = Object.keys(ref); keys.slice(0, Math.max(0, keys.length - NUTREF_MAX)).forEach((k) => delete ref[k]);
+  profile = { ...profile, nutRef: ref };
+  try { await setMeta("profile", profile); } catch (e) { reportError("saveNutRef", e, "營養修正沒存成參考值，下次還會重新估算"); }
+}
+// Fills meal.nut from a manual reference if there is one; otherwise asks Claude.
+function fillNut(meal) { const k = knownNut(meal.food); if (k) { meal.nut = k; return true; } estimate(meal); return false; }
+// Inline editor for one meal: changing what was eaten re-runs the nutrition estimate;
+// changing the numbers stores them as a manual value (locked: no AI estimate replaces it).
 let editingMeal = null;
 function mealEditor(m) {
   const f = document.createElement("div"); f.className = "mealedit";
@@ -82,6 +96,13 @@ function mealEditor(m) {
   const fd = document.createElement("input"); fd.type = "text"; fd.maxLength = 300; fd.value = m.food; fl.appendChild(fd);
   const el = document.createElement("label"); el.className = "f"; el.textContent = "吃完感覺";
   const fe = document.createElement("input"); fe.type = "text"; fe.maxLength = 100; fe.value = m.feel || ""; el.appendChild(fe);
+  const nl = document.createElement("div"); nl.className = "row4";
+  const NUT_IN = [["kcal", "大卡"], ["protein", "蛋白質 g"], ["carbs", "碳水 g"], ["fat", "脂肪 g"]].map(([k, t]) => {
+    const l = document.createElement("label"); l.className = "f"; l.textContent = t;
+    const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.max = "5000"; i.inputMode = "numeric"; i.value = m.nut && m.nut[k] != null ? m.nut[k] : ""; i.dataset.k = k;
+    l.appendChild(i); nl.appendChild(l); return i;
+  });
+  const nutStr = () => NUT_IN.map((i) => i.value).join(","), nutBefore = nutStr();
   const pl = document.createElement("label"); pl.className = "f check";
   const pc = document.createElement("input"); pc.type = "checkbox"; pc.checked = favPins().some((x) => x.food === m.food); pl.append(pc, document.createTextNode("釘選到「常吃的」"));
   const acts = document.createElement("div"); acts.className = "acts";
@@ -90,16 +111,20 @@ function mealEditor(m) {
   acts.append(ok, no);
   ok.addEventListener("click", () => {
     const food = fd.value.trim(); if (!food) { fd.focus(); return; }
-    const changed = food !== m.food;
+    const changed = food !== m.food, nutEdited = nutStr() !== nutBefore && NUT_IN.some((i) => i.value !== "");
     m.type = ty.value; m.time = tm.value || ""; m.food = food; m.feel = fe.value.trim();
-    if (changed) { delete m.nut; delete m._err; }
+    if (nutEdited) {
+      const n = { ...(m.nut || {}) }; NUT_IN.forEach((i) => { n[i.dataset.k] = toNum(i.value); });
+      delete n.basis; n.manual = true; m.nut = n; delete m._err; saveNutRef(food, n);
+    } else if (changed) { delete m.nut; delete m._err; }
     editingMeal = null; markDirty(); paintMeals();
-    if (changed) estimate(m);
+    if (changed && !nutEdited && fillNut(m)) paintMeals();
     const was = favPins().some((x) => x.food === food);
     if (pc.checked && !was) pinFav(food, m.nut); else if (!pc.checked && was) saveFavPrefs(favPins().filter((x) => x.food !== food), favHides());
   });
   no.addEventListener("click", () => { editingMeal = null; paintMeals(); });
-  f.append(row, fl, el, pl, acts);
+  const nh = document.createElement("div"); nh.className = "fieldlabel"; nh.textContent = "營養（改了數字就會鎖定，之後同樣的餐點都用這組數字）";
+  f.append(row, fl, el, nh, nl, pl, acts);
   return f;
 }
 function paintMeals() {
@@ -117,7 +142,8 @@ function paintMeals() {
       const s = document.createElement("span"); s.className = "nut num";
       s.textContent = "約 " + m.nut.kcal + " 大卡 · 蛋白質 " + m.nut.protein + "g · 碳水 " + m.nut.carbs + "g · 脂肪 " + m.nut.fat + "g";
       what.appendChild(s);
-      if (m.nut.basis) { const b = document.createElement("small"); b.textContent = "估算依據：" + m.nut.basis; what.appendChild(b); }
+      if (m.nut.manual) { const b = document.createElement("small"); b.textContent = "🔒 手動修正的數值"; what.appendChild(b); }
+      else if (m.nut.basis) { const b = document.createElement("small"); b.textContent = "估算依據：" + m.nut.basis; what.appendChild(b); }
     } else if (m._busy) {
       const s = document.createElement("span"); s.className = "nut wait"; s.textContent = "Claude 正在估算營養…"; what.appendChild(s);
     } else if (sample) {
@@ -169,11 +195,12 @@ async function estimate(m) {
   m._busy = true; delete m._err; paintMeals();
   try {
     const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food }], { modelTier: "quick" });
+    if (m.nut && m.nut.manual) { delete m._busy; return; } // corrected by hand while Claude was working
     m.nut = { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) };
     delete m._busy;
     // the form may have reloaded from the store meanwhile: find the same meal again
     const target = draft.meals.includes(m) ? m : draft.meals.find((q) => !q.nut && q.food === m.food && q.type === m.type && q.time === m.time);
-    if (target) { target.nut = m.nut; delete target._busy; markDirty(); paintMeals(); saveDraft(); }
+    if (target && !(target.nut && target.nut.manual)) { target.nut = m.nut; delete target._busy; markDirty(); paintMeals(); saveDraft(); }
   } catch (e) {
     delete m._busy;
     if (e && e.code === "not_granted") { sample = null; m._err = null; $("savemsg").textContent = "未允許 Claude 估算營養，可以手動記錄"; }
@@ -191,8 +218,7 @@ $("m-add").addEventListener("click", () => {
   const meal = { type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() };
   (draft.meals || (draft.meals = [])).push(meal);
   $("m-food").value = ""; $("m-feel").value = "";
-  markDirty(); paintMeals();
-  estimate(meal);
+  fillNut(meal); markDirty(); paintMeals();
 });
 
 // ---------- photo estimate ----------
