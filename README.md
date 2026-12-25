@@ -88,6 +88,7 @@ flowchart LR
 | `js/ai.js` | 醫師摘要、備份、AI 建議、設定頁 |
 | `js/boot.js` | 啟動：選擇存在帳號、這支手機或示範模式 |
 | `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面） |
+| `manifest.webmanifest`、`sw.js`、`icons/` | PWA：加到主畫面的名稱和圖示、離線快取（只在 GitHub Pages 這類獨立網址生效） |
 | `GUIDE.html` | 使用說明 |
 | `PRIVACY.md` | 隱私權政策 |
 | `docs/screenshots/` | README 的截圖（示範資料） |
@@ -100,6 +101,8 @@ flowchart LR
 
 - **單元測試**（`tests/unit/`，`node:test`）：測 `js/lib/` 的純函式，包括邊界值，例如跨午夜、週期 21／45 天、`3x10`、`4kg×12`，不到 1 秒跑完。
 - **端到端測試**（`tests/*.test.js`，[Playwright](https://playwright.dev/)）：在手機尺寸（390×844）的 Chromium 裡打開頁面，用假資料操作每個功能，並檢查沒有頁面錯誤。每個測試最多跑 150 秒。
+  - `android.test.js`：模擬 Pixel 7（觸控），檢查標準模式和手機寬度、沒有橫向捲動、每個按鈕都沒被固定列擋住、點擊有反應、剪貼簿被拒時的備用方案、LINE 內建瀏覽器提示、程式載入失敗時的提示。
+  - `pwa.test.js`：manifest 和圖示、service worker 有快取每個檔案、斷網後還能打開。
 
 ```sh
 npm install                      # 第一次需要
@@ -125,6 +128,13 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 | 需要登入 | 需要登入 claude.ai | 不需要 |
 
 兩邊的資料**不會互通**。
+
+### 加到主畫面（PWA，只限 GitHub Pages 網址）
+
+- **Android Chrome**：打開網址 → 右上角「⋮」→「加到主畫面」或「安裝應用程式」。之後像 App 一樣全螢幕開啟，沒有網路也能打開和記錄。
+- **iPhone Safari**：分享按鈕 →「加入主畫面」。
+- claude.ai 的版本不能安裝成 PWA（claude.ai 不允許 service worker），但一樣可以用瀏覽器的「加到主畫面」做捷徑。
+- 改了任何檔案要部署時，把 `sw.js` 裡的 `VERSION` 加一，使用者下次打開就會換成新版。
 
 ## 網址捷徑（可以搭配 iPhone「捷徑」自動化）
 
@@ -156,6 +166,15 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-25（Android 相容性＋PWA）**
+- `index.html` 補上 doctype、`<head>` 和 viewport：原本在 GitHub Pages 上，Android 會用 980px 桌面寬度和相容模式排版，這是版面跑掉的主因。
+- `:has()` 改成由程式加 class，`color-mix()` 前面加一般顏色，舊版 Android 瀏覽器也正常。
+- 日期、時間、下拉選單在 Android 和 iPhone 上高度和外觀一致；數字字型不再讓中文變寬。
+- 程式載入失敗（太舊的瀏覽器、檔案被擋）時，畫面會說明要改用什麼瀏覽器，不再是按了沒反應。
+- 從 LINE、Facebook、Instagram、微信打開時，提示改用 Chrome 或 Safari 開啟。
+- 拍照估算先用 `createImageBitmap` 縮圖，部分 Android 手機的大照片不會再失敗。
+- 新增 PWA（manifest、圖示、service worker）和 Android、PWA 測試。
 
 **2026-12-25（第二輪檢視的 20 項）**
 - 兩台裝置同時編輯同一天會合併，不再後寫的蓋掉先寫的。

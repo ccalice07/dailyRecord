@@ -230,10 +230,13 @@ const PHOTO_PROMPT = "這張照片是使用者的一餐。你是台灣的營養�
 async function shrink(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image(); img.src = url; await img.decode();
-    const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    // createImageBitmap first: on some Android phones Image.decode() fails on large camera photos.
+    let img = null, w = 0, h = 0;
+    if (typeof createImageBitmap === "function") { try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); w = img.width; h = img.height; } catch (e) { img = null; } }
+    if (!img) { img = new Image(); img.src = url; await img.decode(); w = img.naturalWidth; h = img.naturalHeight; }
+    const scale = Math.min(1, 1280 / Math.max(w, h));
     const c = document.createElement("canvas");
-    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.85));
   } finally { URL.revokeObjectURL(url); }
