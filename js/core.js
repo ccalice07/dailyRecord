@@ -27,6 +27,8 @@ const DAY_LIMIT = 400; // days kept in the live view (boot.js); backup reads pas
 const days = new Map();
 let cur = ymd(new Date());
 let draft = blank(), dirty = false, saving = false;
+// draftBase: the saved record the current draft started from; doSave merges against it (merge3 in js/lib/merge.js).
+let draftBase = null;
 
 // ---------- local fallback ----------
 const LKEY = "dailyRecord.days";

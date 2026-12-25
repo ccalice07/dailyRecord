@@ -381,3 +381,11 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   .report-card > .rp-table { grid-column: 1; grid-row: 4 / span 3; }
   .report-card > #rp-ai, .report-card > #rp-btn, .report-card > #rp-msg { grid-column: 2; }
 }
+.undo { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.undo[hidden] { display: none; }
+#undo-msg { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#undo-btn { flex: none; min-height: 40px; padding: 6px 14px; }
+.privacy-text p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+.btn.danger { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
+#wipe-confirm { display: grid; gap: 8px; margin-top: 10px; }
+#wipe-confirm[hidden] { display: none; }

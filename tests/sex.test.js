@@ -14,7 +14,7 @@ const { page, menuGo } = require('./helpers');
       if (seed && !localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('dailyRecord.days', JSON.stringify(seed)); }
     }, seed);
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
-    await p.route('**/*', (r) => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
     await p.goto(PAGE); await p.waitForTimeout(600);
     return { ctx, p };
   };

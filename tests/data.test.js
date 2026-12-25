@@ -18,7 +18,7 @@ const { check } = require('./helpers');
     localStorage.setItem('dailyRecord.days', JSON.stringify(o));
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(800);
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {

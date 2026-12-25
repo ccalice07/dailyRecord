@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.route('**/*', (r) => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
     const check = (ok, what) => { if (!ok) { console.log('FAIL ' + what); process.exitCode = 1; } else console.log('ok ' + what); };
     await p.goto(PAGE); await p.waitForTimeout(600);
     await p.click('#menubtn');

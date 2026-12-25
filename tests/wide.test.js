@@ -14,7 +14,7 @@ const { page, check, menuGo } = require('./helpers');
       localStorage.setItem('dailyRecord.days', JSON.stringify(o));
     });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.route('**/*', (r) => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
     await p.goto(PAGE); await p.waitForTimeout(600);
     const box = (s) => p.locator(s).first().boundingBox();
     await p.click('#menubtn'); await menuGo(p, 'past'); await p.click('[data-past="sleep"]'); await p.waitForTimeout(200);

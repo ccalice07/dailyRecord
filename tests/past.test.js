@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
         '2026-12-20': { date: '2026-12-20', meals: [{ type: '晚餐', food: '火鍋' }], water: 5, health: { symptoms: [] } } })); }
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(600);
   await p.click('#menubtn'); await require('./helpers').menuGo(p, 'past'); await p.waitForTimeout(200);
   const dump = async () => p.evaluate(() => [...document.querySelectorAll('#pastlist .day')].map(d => d.innerText.replace(/\n/g, ' | ')));

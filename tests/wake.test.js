@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
       window.Date = FD;
     });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-    await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
     await p.goto(PAGE); await p.waitForTimeout(500); await p.evaluate(() => localStorage.setItem('dailyRecord.page','sleep')); await p.reload(); await p.waitForTimeout(500);
     return p;
   };
