@@ -119,13 +119,13 @@ function paintHome() {
     $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
     $("h-body-sub").textContent = bits.length ? bits.join("・") : (h.mood ? "" : "還沒有記錄，點這裡填寫");
     paintTodo();
-    const cy = $("h-cycle"), ci = profile.cycleOff ? null : cycleInfo(cur);
+    const cy = $("h-cycle"), ci = cycleOn() ? cycleInfo(cur) : null;
     cy.hidden = !ci; cy.classList.toggle("rose", !!ci && ci.phase === "延遲");
     if (ci) cy.textContent = ci.phase === "延遲" ? "⚠️ 經期比預計晚 " + (-ci.untilNext) + " 天・點這裡看可能原因" : "經期：週期第 " + ci.day + " 天・" + ci.phase;
     const pg = proteinGoal(), prot = nut ? Math.round(nut.protein) : 0;
     $("h-prot-wrap").hidden = !pg; $("h-prot").hidden = !pg;
     if (pg) { $("h-prot-bar").style.width = Math.min(100, Math.round(prot / pg * 100)) + "%"; $("h-prot").textContent = "蛋白質 " + prot + "／" + pg + " g" + (prot >= pg ? " ✓" : ""); }
-    $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || "心情、體重、運動、經期";
+    $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || (cycleOn() ? "心情、體重、運動、經期" : "心情、體重、運動");
   } catch (e) {}
 }
 function paintTotop() { $("totop").hidden = Object.values(VIEWS).every((id) => $(id).hidden) || window.scrollY < 400; }
@@ -204,7 +204,7 @@ function renderProgress() {
 function renderPattern() {
   const box = $("cy-pattern"); if (!box) return;
   box.innerHTML = ""; box.hidden = true;
-  if (profile.cycleOff) return;
+  if (!cycleOn()) return;
   const from = shift(ymd(new Date()), -240), agg = {};
   [...days.keys()].filter((k) => k >= from).sort().forEach((k) => {
     const r = days.get(k), h = r.health || {};

@@ -20,7 +20,7 @@
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
       <div class="mgroup" id="mg-review">
-        <button type="button" class="mg-head" id="mg-toggle" aria-expanded="false" aria-controls="mg-items"><i class="md past"></i><span><b>回顧與建議</b><small>AI 建議・過往記錄・週報</small></span><i class="chev" aria-hidden="true"></i></button>
+        <button type="button" class="mg-head" id="mg-toggle" aria-expanded="false" aria-controls="mg-items"><i class="md past"></i><span><b>回顧與建議</b><small>AI 建議・過往記錄・週報</small></span><i class="mg-chev" aria-hidden="true"></i></button>
         <div class="mg-items" id="mg-items" hidden>
           <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
           <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
@@ -28,7 +28,7 @@
         </div>
       </div>
       <div class="mgroup" id="mg-setup">
-        <button type="button" class="mg-head" id="mg-plan-toggle" aria-expanded="false" aria-controls="mg-plan-items"><i class="md plan"></i><span><b>計畫與設定</b><small>運動計畫・目標與設定</small></span><i class="chev" aria-hidden="true"></i></button>
+        <button type="button" class="mg-head" id="mg-plan-toggle" aria-expanded="false" aria-controls="mg-plan-items"><i class="md plan"></i><span><b>計畫與設定</b><small>運動計畫・目標與設定</small></span><i class="mg-chev" aria-hidden="true"></i></button>
         <div class="mg-items" id="mg-plan-items" hidden>
           <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
           <button type="button" data-go="set"><i class="md set"></i><span><b>目標與設定</b><small>睡眠、喝水、蛋白質目標・資料備份</small></span></button>
@@ -58,6 +58,11 @@
       <span id="water-nudge-t"></span>
       <button class="btn" id="water-nudge-b" type="button">喝了一杯</button>
     </div>
+    <section class="card sexask" id="sex-ask" data-page="home" hidden>
+      <h2>為了給你合適的建議，請選擇生理性別</h2>
+      <div class="sexbtns"><button type="button" class="btn" data-sex="f">女性</button><button type="button" class="btn" data-sex="m">男性</button></div>
+      <p class="fieldlabel">只用來決定要不要顯示經期追蹤，之後可以在「計畫與設定 → 目標與設定」更改。</p>
+    </section>
     <div class="todo" id="todo" data-page="home">
       <p class="streak" id="streak" hidden></p>
       <div class="todo-row"><span class="fieldlabel" id="todo-label">還沒記：</span><div class="chips" id="todo-chips"></div></div>
@@ -236,7 +241,7 @@
   <main id="view-ai" hidden>
     <section class="card advice-card">
       <h2><span class="dot" style="background:var(--body)"></span>AI 健康建議</h2>
-      <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重和經期，分成睡眠、飲食、身體狀況三部分給你建議。</p>
+      <p class="empty" id="adv-empty">按一下，Claude 會看你最近 7 天的睡眠、飲食、喝水、運動、心情、體重<span class="cy-only">和經期</span>，分成睡眠、飲食、身體狀況三部分給你建議。</p>
       <div class="advice" id="advice" hidden></div>
       <button class="btn primary" id="adv-btn" type="button">✨ 一鍵產生 AI 建議</button>
       <p class="fieldlabel" id="adv-msg" hidden></p>
@@ -246,6 +251,7 @@
   <main id="view-set" hidden>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--body)"></span>我的目標</h2>
+      <div class="sexrow" role="group" aria-label="生理性別"><span class="fieldlabel">生理性別</span><div class="themeseg"><button type="button" data-sex="f" aria-pressed="false">女性</button><button type="button" data-sex="m" aria-pressed="false">男性</button></div></div>
       <p class="empty">設定後，首頁會顯示達成進度，週報和 AI 建議也會依你的目標來看。</p>
       <div class="row">
         <label class="f">睡眠目標（小時）<input type="number" id="pf-sleep" min="5" max="10" step="0.5" inputmode="decimal" placeholder="7"></label>
@@ -257,14 +263,14 @@
       </div>
       <div class="row">
         <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
-        <label class="f check"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
+        <label class="f check" id="pf-cycle-wrap"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
       </div>
       <button class="btn primary" id="pf-save" type="button">儲存目標</button>
       <p class="fieldlabel" id="pf-msg" hidden></p>
     </section>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--rose)"></span>給醫師看的摘要</h2>
-      <p class="empty">把最近 3 個月的經期、體重、睡眠、心情和症狀整理成一段文字。看婦產科或家醫科時，可以直接給醫生看。</p>
+      <p class="empty">把最近 3 個月的<span class="cy-only">經期、</span>體重、睡眠、心情和症狀整理成一段文字。看<span class="cy-only">婦產科或</span>家醫科時，可以直接給醫生看。</p>
       <button class="btn primary" id="dr-copy" type="button">🩺 產生並複製健康摘要</button>
       <p class="fieldlabel" id="dr-msg" hidden></p>
       <textarea id="dr-out" readonly hidden aria-label="健康摘要"></textarea>
@@ -306,7 +312,7 @@
       <p class="fieldlabel" id="wk-inbody"></p>
       <div class="wk-adv-box">
         <h3 class="subhead">運動與健康建議</h3>
-        <p class="empty" id="wk-adv-empty">Claude 會看你今天的睡眠、精神、經期，以及最近 4 週的訓練紀錄（動作、重量、次數），告訴你今天怎麼練、哪裡進步了、下次怎麼加量。</p>
+        <p class="empty" id="wk-adv-empty">Claude 會看你今天的睡眠、精神<span class="cy-only">、經期</span>，以及最近 4 週的訓練紀錄（動作、重量、次數），告訴你今天怎麼練、哪裡進步了、下次怎麼加量。</p>
         <div class="advice" id="wk-adv" hidden></div>
         <button class="btn primary" id="wk-adv-btn" type="button">產生今天的運動建議</button>
         <p class="fieldlabel" id="wk-adv-msg" hidden></p>
