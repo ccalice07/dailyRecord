@@ -2,7 +2,6 @@
 // Loaded by index.html as a classic script; all files share one global scope.
 // ---------- menstrual cycle ----------
 const FLOW = ["無", "點狀", "少量", "中量", "大量"], PAIN = ["無", "輕微", "中等", "嚴重"];
-const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const md = (s) => Number(s.slice(5, 7)) + "/" + Number(s.slice(8));
 function periodChips(el, labels, key) {
   labels.forEach((t, i) => {
@@ -21,33 +20,16 @@ function paintPeriod() {
     [...$(id).children].forEach((b, i) => b.setAttribute("aria-pressed", draft.period && draft.period[key] === i ? "true" : "false")));
   paintCycleLine();
 }
-// A period start is a day with flow >= 少量 and no such day in the previous 10 days.
-// Period starts and lengths don't depend on the asOf date, so they are worked out once per change in period days.
-// The cache key lists every period day with its flow; it changes whenever any period entry does.
+// Period starts and lengths (findPeriods in js/lib/cycle.js) don't depend on the asOf date, so they are
+// worked out once per change in period days. The cache key lists every period day with its flow.
 let periodCache = { sig: null, starts: [], lens: [] };
 function periodStarts() {
-  let sig = ""; const ks = [];
-  for (const [k, r] of days) { const f = r.period && r.period.flow; if (f >= 1) { sig += k + f; ks.push(k); } }
+  let sig = "";
+  for (const [k, r] of days) { const f = r.period && r.period.flow; if (f >= 1) sig += k + f; }
   if (sig === periodCache.sig) return periodCache;
-  const heavy = ks.filter((k) => days.get(k).period.flow >= 2).sort(), set = new Set(heavy);
-  const starts = heavy.filter((k) => { for (let i = 1; i <= 10; i++) if (set.has(shift(k, -i))) return false; return true; });
-  const lens = starts.map((s) => { let n = 0, d = s; while (((days.get(d) || {}).period || {}).flow >= 1 && n < 15) { n++; d = shift(d, 1); } return n; });
-  return (periodCache = { sig, starts, lens });
+  return (periodCache = { sig, ...findPeriods(days) });
 }
-function cycleInfo(asOf) {
-  const all = periodStarts(); let n = 0; while (n < all.starts.length && all.starts[n] <= asOf) n++;
-  if (!n) return null;
-  const starts = all.starts.slice(0, n), lens = all.lens.slice(0, n);
-  const gaps = []; for (let i = 1; i < starts.length; i++) { const g = diffDays(starts[i - 1], starts[i]); if (g >= 21 && g <= 45) gaps.push(g); }
-  const roundMean = (a) => Math.round(mean(a));
-  const rg = gaps.slice(-6), rl = lens.slice(-6).filter((n) => n >= 2 && n <= 10);
-  const cycleLen = rg.length ? roundMean(rg) : 28, periodLen = rl.length ? roundMean(rl) : 5;
-  const last = starts[starts.length - 1], day = diffDays(last, asOf) + 1, ovu = cycleLen - 14;
-  const bleeding = ((days.get(asOf) || {}).period || {}).flow >= 2;
-  const phase = day <= periodLen || bleeding ? "月經期" : day < ovu - 1 ? "濾泡期" : day <= ovu + 1 ? "排卵期" : day <= cycleLen ? "黃體期" : "延遲";
-  const next = shift(last, cycleLen);
-  return { starts, lens, gaps: rg, cycleLen, periodLen, day, phase, next, untilNext: diffDays(asOf, next), measured: rg.length > 0 };
-}
+function cycleInfo(asOf) { return cycleAt(periodStarts(), asOf, ((days.get(asOf) || {}).period || {}).flow >= 2); }
 function cycleText(ci) {
   if (!ci) return "記錄「少量」以上的出血量後，會自動計算週期並預測下次來潮。";
   let s = "週期第 " + ci.day + " 天 · " + ci.phase;

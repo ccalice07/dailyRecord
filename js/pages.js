@@ -3,13 +3,13 @@
 // ---------- appearance: 自動 follows the phone/claude.ai setting; 淺色/深色 override it ----------
 const root = document.documentElement;
 let themePref = "auto", hostTheme = root.getAttribute("data-theme"), ourTheme;
-try { themePref = localStorage.getItem("dailyRecord.theme") || "auto"; } catch (e) {}
+try { themePref = localStorage.getItem("dailyRecord.theme") || "auto"; } catch (e) { reportError("readTheme", e); }
 function applyTheme() {
   const want = themePref === "auto" ? hostTheme : themePref;
   ourTheme = want || null;
   if (want) root.setAttribute("data-theme", want); else root.removeAttribute("data-theme");
   document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === themePref)));
-  try { renderHistory(); } catch (e) {}
+  try { renderHistory(); } catch (e) { reportError("themeRender", e); }
 }
 // The viewer may set data-theme itself: remember its choice for 自動, and keep ours when overridden.
 new MutationObserver(() => {
@@ -20,7 +20,7 @@ new MutationObserver(() => {
 }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
   themePref = b.dataset.themeSet;
-  try { localStorage.setItem("dailyRecord.theme", themePref); } catch (e) {}
+  try { localStorage.setItem("dailyRecord.theme", themePref); } catch (e) { reportError("saveTheme", e); }
   applyTheme();
 }));
 
@@ -43,7 +43,7 @@ function show(p, keepScroll) {
   closeMenu();
   if (!keepScroll) window.scrollTo(0, 0);
   paintTotop();
-  try { localStorage.setItem("dailyRecord.page", p); } catch (e) {}
+  try { localStorage.setItem("dailyRecord.page", p); } catch (e) { reportError("savePage", e); }
 }
 function tab(which) { show(which === "hist" ? "hist" : (which === "day" ? "home" : which)); }
 // Expandable groups in the ☰ menu (回顧與建議, 計畫與設定). A group opens by itself when it holds the current page.
@@ -128,16 +128,16 @@ function paintHome() {
     $("h-prot-wrap").hidden = !pg; $("h-prot").hidden = !pg;
     if (pg) { $("h-prot-bar").style.width = Math.min(100, Math.round(prot / pg * 100)) + "%"; $("h-prot").textContent = "蛋白質 " + prot + "／" + pg + " g" + (prot >= pg ? " ✓" : ""); }
     $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || (cycleOn() ? "心情、體重、運動、經期" : "心情、體重、運動");
-  } catch (e) {}
+  } catch (e) { reportError("paintHome", e); }
 }
 function paintTotop() { $("totop").hidden = Object.values(VIEWS).every((id) => $(id).hidden) || window.scrollY < 400; }
 
 // ---------- 過往記錄: one category at a time ----------
 let pastCat = "sleep", pastN = 30;
-try { pastCat = localStorage.getItem("dailyRecord.pastCat") || "sleep"; } catch (e) {}
+try { pastCat = localStorage.getItem("dailyRecord.pastCat") || "sleep"; } catch (e) { reportError("readPastCat", e); }
 document.querySelectorAll("[data-past]").forEach((b) => b.addEventListener("click", () => {
   pastCat = b.dataset.past; pastN = 30;
-  try { localStorage.setItem("dailyRecord.pastCat", pastCat); } catch (e) {}
+  try { localStorage.setItem("dailyRecord.pastCat", pastCat); } catch (e) { reportError("savePastCat", e); }
   renderPast();
 }));
 $("past-more").addEventListener("click", () => { pastN += 30; renderPast(); });
@@ -149,7 +149,7 @@ function pastHas(r, cat) {
 }
 // Mood vs sleep / exercise / water over the last 60 days; a pair is shown when both sides have 3+ days.
 function moodLinks() {
-  const from = shift(ymd(new Date()), -60), recs = [...days.keys()].filter((k) => k >= from).map((k) => days.get(k)).filter((r) => (r.health || {}).mood);
+  const from = shift(ymd(new Date()), -60), recs = days.range(from).map((k) => days.get(k)).filter((r) => (r.health || {}).mood);
   const out = [], g = sleepGoal() * 60;
   const pair = (label, yesName, noName, test) => {
     const y = recs.filter((r) => test(r) === true).map((r) => r.health.mood), n = recs.filter((r) => test(r) === false).map((r) => r.health.mood);
@@ -163,19 +163,11 @@ function moodLinks() {
   if (!out.length) out.push("記錄心情滿幾天後（睡滿和沒睡滿、有運動和沒運動各 3 天以上），這裡會比較心情和睡眠、運動、喝水的關係。");
   return out;
 }
-// 動作進步: parse "4kg×12" / "3x10 8kg" / "12下" into weight (kg) and reps per exercise.
-function parseSet(v) {
-  const t = String(v || "").replace(/，/g, ",").toLowerCase();
-  const kg = t.match(/(\d+(?:\.\d+)?)\s*(?:kg|公斤)/);
-  let reps = null; const m = t.match(/[x×*]\s*(\d+)/g);
-  if (m) reps = Math.max(...m.map((x) => Number(x.replace(/[^\d]/g, ""))));
-  else { const r = t.match(/(\d+)\s*(?:下|次|reps?)/); if (r) reps = Number(r[1]); }
-  return kg || reps ? { kg: kg ? Number(kg[1]) : null, reps } : null;
-}
+// parseSet comes from js/lib/stats.js.
 function renderProgress() {
   const box = $("prog"); if (!box) return; box.innerHTML = "";
   const by = new Map();
-  [...days.keys()].sort().forEach((k) => {
+  days.sortedKeys().forEach((k) => {
     const h = days.get(k).health || {};
     const add = (name, v) => { const p = parseSet(v); if (!name || !p) return; (by.get(name) || by.set(name, []).get(name)).push({ d: k, ...p, raw: String(v) }); };
     Object.entries(h.sets || {}).forEach(([n, v]) => add(n, v));
@@ -207,7 +199,7 @@ function renderPattern() {
   box.innerHTML = ""; box.hidden = true;
   if (!cycleOn()) return;
   const from = shift(ymd(new Date()), -240), agg = {};
-  [...days.keys()].filter((k) => k >= from).sort().forEach((k) => {
+  days.range(from).forEach((k) => {
     const r = days.get(k), h = r.health || {};
     if (!h.mood && !h.energy && !(h.symptoms || []).length) return;
     const ci = cycleInfo(k); if (!ci || ci.phase === "延遲") return;
@@ -234,7 +226,7 @@ function renderPast() {
   if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
   document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
   document.querySelectorAll(".past-extra").forEach((x) => { x.hidden = x.dataset.cat !== pastCat; });
-  const all = [...days.keys()].sort().reverse().filter((k) => pastHas(days.get(k), pastCat));
+  const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat));
   const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
   const stat = (v, label) => '<div class="stat"><span class="num">' + v + '</span><span>' + label + '</span></div>';
   let st = "";

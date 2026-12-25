@@ -88,7 +88,7 @@ async function doSave() {
       days.delete(date); if (mode !== "db") saveLocal();
       if (date === cur && ver === editVer) { dirty = false; $("del").hidden = true; }
       saveFailed = false; paintSave(); renderHistory(); return true;
-    } catch (e) { saveFailed = true; paintSave(); autoTimer = setTimeout(() => saveDraft(), 5000); return false; }
+    } catch (e) { reportError("deleteEmptyDay", e); saveFailed = true; paintSave(); autoTimer = setTimeout(() => saveDraft(), 5000); return false; }
   }
   const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
   body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
@@ -102,7 +102,7 @@ async function doSave() {
     if (mode === "db") {
       // Another device may have saved this day since we started editing: merge instead of overwriting.
       const base = date === cur ? draftBase : null;
-      let remote = null; try { const s = await col.doc(date).get(); remote = s.exists ? s.data() : null; } catch (e) { remote = days.get(date) || null; }
+      let remote = null; try { const s = await col.doc(date).get(); remote = s.exists ? s.data() : null; } catch (e) { reportError("readBeforeMerge", e); remote = days.get(date) || null; }
       if (remote && (!base || remote.updatedAt !== base.updatedAt)) {
         const { date: _d, updatedAt: _u, ...rest } = merge3(base || {}, body, remote);
         Object.assign(body, rest); for (const k of Object.keys(body)) if (!(k in rest) && k !== "date" && k !== "updatedAt") delete body[k];
@@ -121,6 +121,7 @@ async function doSave() {
     if (merged && date === cur && !dirty) $("savemsg").textContent = "已和其他裝置的變更合併並儲存 ✓";
     return true;
   } catch (e) {
+    reportError("saveDay", e);
     saving = false; saveFailed = true; paintSave();
     if (e && e.code === "quota_exceeded") $("savemsg").textContent = "儲存空間已滿，請刪除一些舊紀錄";
     else { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (dirty) saveDraft(); }, 5000); }
@@ -139,7 +140,7 @@ const LAST_KEY = "dailyRecord.lastStamp";
 async function readState() {
   if (mode === "db") { const s = await col.doc("_state").get(); const d = s.exists ? s.data() : {}; return { open: d.sleepStart || null, last: d.last || null }; }
   let open = null, last = null;
-  try { open = localStorage.getItem(OPEN_KEY); last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) {}
+  try { open = localStorage.getItem(OPEN_KEY); last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { reportError("readSleepState", e); }
   return { open, last };
 }
 async function getOpen() { return (await readState()).open; }
@@ -149,7 +150,7 @@ async function setOpen(v, last) {
   else try {
     v ? localStorage.setItem(OPEN_KEY, v) : localStorage.removeItem(OPEN_KEY);
     if (last) localStorage.setItem(LAST_KEY, JSON.stringify(last));
-  } catch (e) {}
+  } catch (e) { reportError("saveSleepState", e, "睡眠計時沒存起來，這支手機的儲存空間可能滿了"); }
   paintOpen(v); if (last) paintLast(last);
 }
 async function noteLast(open, last) { try { await setOpen(open, last); } catch (e) { paintLast(last); } }
@@ -314,7 +315,7 @@ $("stamp-wake").addEventListener("click", () => stamp("wake"));
 function readHash() {
   const h = location.hash;
   if (!["#sleep", "#wake", "#water", "#report"].includes(h)) return;
-  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* sandboxed frame may refuse; the hash just stays */ }
   if (h === "#report") { tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
   show(h === "#water" ? "home" : "sleep");
   if (h === "#water") drinkOne(); else stamp(h === "#sleep" ? "bed" : "wake");

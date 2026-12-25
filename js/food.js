@@ -10,7 +10,7 @@ async function saveFavPrefs(pin, hide) {
   profile = { ...profile, favPin: pin.slice(0, 12), favHide: hide.slice(0, 50) };
   if (!profile.favPin.length) delete profile.favPin;
   if (!profile.favHide.length) delete profile.favHide;
-  try { await setMeta("profile", profile); } catch (e) {}
+  try { await setMeta("profile", profile); } catch (e) { reportError("saveFavs", e, "常吃設定沒存起來，請再試一次"); }
   renderFavMeals();
 }
 function pinFav(food, nut) {
@@ -21,7 +21,7 @@ function pinFav(food, nut) {
 $("fav-edit").addEventListener("click", () => { favEditing = !favEditing; renderFavMeals(); });
 function renderFavMeals() {
   const from = shift(ymd(new Date()), -60), map = new Map();
-  [...days.keys()].filter((k) => k >= from && k !== cur).sort().forEach((k) => {
+  days.range(from).filter((k) => k !== cur).forEach((k) => {
     (days.get(k).meals || []).forEach((m) => {
       const f = String(m.food || "").trim(); if (!f) return;
       const e = map.get(f) || { food: f, n: 0, last: "", nut: null };
@@ -249,19 +249,14 @@ async function initPhoto() {
   try {
     const lim = await sample.limits();
     if (lim && lim.images) { $("photobox").hidden = false; $("ib-photo-l").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
-  } catch (e) {}
+  } catch (e) { reportError("sampleLimits", e); }
 }
 
 // ---------- water ----------
 const waterGoal = () => (profile && profile.waterGoal) || 8;
 const sleepGoal = () => (profile && profile.sleepGoal) || 7;
 const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-// 睡眠負債: Σ(goal − slept) over the 7 nights ending on `end` that have a recorded sleep.
-function sleepDebt(end) {
-  let net = 0, n = 0;
-  for (let i = 0; i < 7; i++) { const r = days.get(shift(end, -i)); const m = r ? sleepMin(r.sleep) : null; if (m == null) continue; n++; net += sleepGoal() * 60 - m; }
-  return n ? { min: net, nights: n } : null;
-}
+function sleepDebt(end) { return sleepDebtOf(days, end, sleepGoal() * 60); } // js/lib/stats.js
 const proteinGoal = () => (profile && profile.proteinGoal) || null;
 const nowHM = () => { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); };
 function paintWater() {

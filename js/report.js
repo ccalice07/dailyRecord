@@ -100,7 +100,7 @@ $("rp-btn").addEventListener("click", async () => {
     const weeks = { ...reports.weeks, [wk]: entry };
     const keep = Object.keys(weeks).sort().slice(-26); // keep about half a year of summaries
     reports = { weeks: Object.fromEntries(keep.map((k) => [k, weeks[k]])) };
-    try { await setMeta("reports", reports); } catch (e) {}
+    try { await setMeta("reports", reports); } catch (e) { reportError("saveReport", e, "週報已產生，但沒存起來"); }
     renderReport();
   } catch (e) {
     const c = e && e.code;
