@@ -94,7 +94,7 @@ $("rp-btn").addEventListener("click", async () => {
   const data = { week: wk + " ~ " + shift(wk, 6), water_goal: waterGoal(), this_week: round(weekStats(wk)), last_week: round(weekStats(shift(wk, -7))), days: weekSummary(shift(wk, 6)) };
   rpBusy = true; $("rp-btn").disabled = true; msg.textContent = "Claude 正在寫這週的總評…";
   try {
-    const r = await sample.json(RP_PROMPT + JSON.stringify(data), { cache: false });
+    const r = await sample.json(RP_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false });
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 4).map((t) => String(t).slice(0, 220));
     const entry = { summary: String(r.summary || "").slice(0, 400), highlights: clean(r.highlights), focus: clean(r.focus), createdAt: new Date().toISOString() };
     const weeks = { ...reports.weeks, [wk]: entry };

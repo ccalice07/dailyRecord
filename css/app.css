@@ -14,7 +14,8 @@
   --rose: #b04a6a;       /* cycle */
   --rose-soft: #f6e3ea;
   --danger: #b3363a;
-  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  /* System fonts only (no web font request): iPhone/Mac PingFang, Android Noto Sans CJK, Windows JhengHei. */
+  --font-body: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -399,3 +400,11 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .democard p { margin: 0 0 10px; }
 .mealedit .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mealedit .row4 .f { font-size: 12px; }
+.linkask { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 30; max-width: 520px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.linkask[hidden] { display: none; }
+.linkask p { margin: 0 0 10px; }
+.linkask div { display: flex; gap: 8px; }
+#lk-urls { font-size: 13px; min-height: 96px; }
+.alerts { border-left: 4px solid var(--rose); }
+.alerts p { margin: 0; font-size: 14px; }
+.alerts p + p { margin-top: 8px; }

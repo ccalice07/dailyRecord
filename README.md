@@ -8,6 +8,12 @@
 
 這是一個用手機記錄睡眠、飲食和身體狀況的網頁日誌，不需要安裝或建置，直接打開 `index.html` 就能用。
 
+想先看看？打開網址後在結尾加上 **`#demo`**，會載入 60 天的示範資料（只在記憶體裡，不會儲存）。
+
+| 首頁 | 飲食 | 身體狀況 | 過往記錄 |
+|---|---|---|---|
+| ![首頁](docs/screenshots/home.png) | ![飲食](docs/screenshots/food.png) | ![身體狀況](docs/screenshots/body.png) | ![過往記錄](docs/screenshots/past.png) |
+
 ## 功能
 
 - **睡眠**
@@ -37,6 +43,33 @@
 - **心情小記與關聯**：心情低落時可以寫一句發生什麼事；過往記錄會比較睡滿／沒睡滿、有沒有運動、喝水達不達標時的平均心情。
 - **給醫師看的摘要**：在「目標與設定」一鍵整理最近 3 個月的經期日期、週期長度、體重變化、睡眠和常見症狀，複製後可以直接給醫生看。
 - **AI 建議**：在 ☰ 選單點「回顧與建議 → AI 建議」，Claude 會根據最近 7 天的紀錄，分成睡眠、飲食、身體狀況給建議。
+- **多裝置同時編輯**：兩支手機改同一天時會逐欄合併，不會互相覆蓋。
+- **刪除可以復原**：刪掉餐點、小睡或動作後 6 秒內可以按「復原」。
+- **手動修正營養**：在餐點的 ✏️ 裡改數字後會鎖定，之後同樣的餐點直接沿用。
+- **Apple 健康匯入**：在睡眠頁貼上，或用捷徑傳 `#hk=` 連結，只補還沒記的睡眠。
+- **異常提醒**：體重 7 天內變化超過 2%，或連續 3 晚睡不到 5 小時，首頁會提醒。
+- **英文介面**：☰ 選單 → 語言。紀錄本身不會被翻譯。
+- **隱私與資料**：隱私權政策（另見 [`PRIVACY.md`](PRIVACY.md)）、刪除全部資料、捷徑安全碼、錯誤紀錄。
+
+## 架構
+
+```mermaid
+flowchart LR
+  UI["畫面（index.html + js/*.js）"] -->|輸入| D["draft（這一天的草稿）"]
+  D -->|自動儲存 doSave| M{"另一台裝置<br>改過嗎？"}
+  M -->|是：merge3 三方合併| W
+  M -->|否| W["寫入"]
+  W -->|登入 Claude| DB[("帳號資料庫<br>data/users/&lt;id&gt;/日期")]
+  W -->|分享連結 / 未登入| LS[("localStorage<br>每天一個 key")]
+  DB -->|onSnapshot 增量更新| DAYS["days（DayMap：排序快取）"]
+  LS --> DAYS
+  DAYS -->|重畫| UI
+  UI -->|估算營養、建議、週報| AI["Claude（window.claude sample）"]
+```
+
+- **`js/lib/`** 是純邏輯層（ES modules，不碰 DOM 和儲存），在 Node 裡也能跑單元測試：合併、驗證、日期、經期、統計、同步、資料版本、健康匯入、示範資料、翻譯。
+- **`js/*.js`** 是介面層（一般 script，共用全域狀態），呼叫 `js/lib/` 的函式。
+- 資料格式有版本號（`_schema`），升級時依 `js/lib/migrate.js` 的 migration 依序執行。
 
 ## 檔案結構
 
@@ -53,20 +86,26 @@
 | `js/health.js` | InBody、體重、目標設定表單 |
 | `js/report.js` | 每週健康報告 |
 | `js/ai.js` | 醫師摘要、備份、AI 建議、設定頁 |
-| `js/boot.js` | 啟動：選擇存在帳號或這支手機 |
+| `js/boot.js` | 啟動：選擇存在帳號、這支手機或示範模式 |
+| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面） |
 | `GUIDE.html` | 使用說明 |
-| `tests/` | 自動測試 |
+| `PRIVACY.md` | 隱私權政策 |
+| `docs/screenshots/` | README 的截圖（示範資料） |
+| `tests/*.test.js` | 端到端測試（Playwright） |
+| `tests/unit/*.test.mjs` | 單元測試（`node:test`） |
 
-JS 檔都是一般的 `<script>`，共用同一個全域範圍，**要照 `index.html` 裡的順序載入**。
+`js/lib/index.js` 是 ES module，先執行；其餘 JS 檔是 `defer` 的一般 script，共用同一個全域範圍，**要照 `index.html` 裡的順序載入**。因為用了 module，本機開發要用 HTTP 伺服器開（例如 `npx serve .`），直接用 `file://` 打開不會動。
 
 ## 測試
 
-測試用 [Playwright](https://playwright.dev/) 在手機尺寸（390×844）的 Chromium 裡打開頁面，用假資料操作每個功能，並檢查沒有頁面錯誤。
+- **單元測試**（`tests/unit/`，`node:test`）：測 `js/lib/` 的純函式，包括邊界值，例如跨午夜、週期 21／45 天、`3x10`、`4kg×12`，不到 1 秒跑完。
+- **端到端測試**（`tests/*.test.js`，[Playwright](https://playwright.dev/)）：在手機尺寸（390×844）的 Chromium 裡打開頁面，用假資料操作每個功能，並檢查沒有頁面錯誤。每個測試最多跑 150 秒。
 
 ```sh
 npm install                      # 第一次需要
 npx playwright install chromium
-npm test                         # 全部跑一遍
+npm test                         # 單元測試 + 端到端測試
+npm run test:unit                # 只跑單元測試
 node tests/run.js daily          # 只跑 tests/daily.test.js
 ```
 
@@ -95,6 +134,10 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 | `#wake` | 結束這段睡眠，自動判斷是主要睡眠還是小睡 |
 | `#water` | 今天的喝水記錄加一杯 |
 | `#report` | 直接打開每週健康報告 |
+| `#hk=<資料>` | 匯入健康 App 的睡眠（每行「開始,結束」，要先 URL 編碼） |
+| `#demo` | 示範模式（`#demo-m` 是男性版本） |
+
+在「目標與設定 → 隱私與資料 → 捷徑安全碼」產生安全碼後，網址要改成 `#sleep-安全碼`、`#hk-安全碼=…`；沒帶安全碼的連結會先問要不要記錄。同一個動作 15 秒內只會執行一次。
 
 例如：`https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ#water`
 
@@ -110,6 +153,17 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-25（第二輪檢視的 20 項）**
+- 兩台裝置同時編輯同一天會合併，不再後寫的蓋掉先寫的。
+- 還原備份會檢查每個欄位的型別和大小，格式不對的天數會列出來並略過。
+- 刪除餐點、小睡、動作可以復原；新增「刪除全部資料」和隱私權政策。
+- 錯誤統一回報：影響資料的錯誤會跳提示，全部記在「錯誤紀錄」。
+- 純邏輯搬到 `js/lib/` 並加單元測試；同步改成增量更新；日期排序加快取。
+- 資料格式加版本號和 migration；換頁時焦點移到標題。
+- 新功能：Apple 健康睡眠匯入、示範模式、手動修正營養、異常提醒、英文介面、捷徑安全碼。
+- 本機儲存改成每天一個 key；移除 Google Fonts，頁面不再連外部資源。
+- 加上 MIT 授權、截圖和架構圖。
 
 **2026-12-25**
 - 修正：手動輸入餐點後按「加入這一餐」沒有反應。

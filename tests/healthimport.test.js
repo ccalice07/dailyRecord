@@ -19,7 +19,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.click('#hk-go'); await p.waitForTimeout(300);
   const msg = await p.textContent('#hk-msg');
   check(msg.includes('已匯入 1 晚睡眠、1 段小睡'), 'import message: ' + msg);
-  const d = JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')));
+  const d = JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))));
   check(d['2026-12-23'].sleep.bed === '00:30', 'manual sleep not overwritten');
   check(d['2026-12-24'].sleep.bed === '23:40' && d['2026-12-24'].sleep.wake === '07:30' && d['2026-12-24'].sleep.nap === 45, 'new night and nap imported');
   // same data again: nothing new
@@ -27,7 +27,7 @@ const { page, check, menuGo, local } = require('./helpers');
   check((await p.textContent('#hk-msg')).includes('已經記過'), 'second import adds nothing');
   // via a Shortcut link
   await p.goto(PAGE + '#hk=' + encodeURIComponent('2026-12-24 23:10,2026-12-25 06:50,REM')); await p.waitForTimeout(600);
-  const d2 = JSON.parse(await p.evaluate(() => localStorage.getItem('dailyRecord.days')));
+  const d2 = JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))));
   check(d2['2026-12-25'] && d2['2026-12-25'].sleep.bed === '23:10', '#hk= link imports');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
 })();

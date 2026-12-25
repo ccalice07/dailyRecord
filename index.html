@@ -1,8 +1,6 @@
 <title>健康日誌</title>
 <meta name="claude:search" content="A personal daily journal for sleep, meals, water, mood, workouts and cycle tracking. A home screen lists what is still unlogged today and a logging streak; a menu opens separate pages, past records with trends such as sleep debt and exercise progress, weekly reports, AI advice and a copyable summary to show a doctor. Clean cards in light or dark mode, like a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/app.css">
 
 <div class="wrap">
@@ -42,6 +40,13 @@
           <button type="button" data-theme-set="dark">🌙 深色</button>
         </div>
       </div>
+      <div class="themerow" role="group" aria-label="語言">
+        <span>語言</span>
+        <div class="themeseg">
+          <button type="button" data-lang-set="zh" translate="no">繁體中文</button>
+          <button type="button" data-lang-set="en" translate="no">English</button>
+        </div>
+      </div>
     </nav>
     <div class="datebar" id="datebar">
       <button id="prev" aria-label="前一天">‹</button>
@@ -52,6 +57,7 @@
   </header>
 
   <p class="demobar" id="demobar" hidden>👀 示範模式：這些是假資料，可以隨意操作，不會儲存。<button class="btn" id="demo-exit" type="button">離開示範</button></p>
+  <div class="linkask" id="linkask" role="alertdialog" aria-labelledby="linkask-what" hidden><p id="linkask-what"></p><div><button class="btn primary" id="linkask-yes" type="button">記錄</button><button class="btn" id="linkask-no" type="button">不要</button></div></div>
   <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
 
   <main id="view-day" data-show="home">
@@ -68,6 +74,7 @@
       <p>第一次來？先用示範資料看看 60 天的紀錄會變成什麼樣子。</p>
       <button class="btn" id="demo-go" type="button">👀 看示範</button>
     </section>
+    <section class="card alerts" id="alerts" data-page="home" role="status" hidden></section>
     <div class="todo" id="todo" data-page="home">
       <p class="streak" id="streak" hidden></p>
       <div class="todo-row"><span class="fieldlabel" id="todo-label">還沒記：</span><div class="chips" id="todo-chips"></div></div>
@@ -326,6 +333,16 @@
         <button class="btn danger" id="wipe-go" type="button" disabled>永久刪除</button>
       </div>
       <p class="fieldlabel" id="wipe-msg" role="status" hidden></p>
+      <details class="more" id="linkkey">
+        <summary><span>捷徑安全碼</span><small>只讓你自己的捷徑能記錄</small></summary>
+        <div class="more-in">
+          <p class="fieldlabel" id="lk-state">還沒設定。打開帶 #sleep、#wake、#water 的連結就會直接記錄，別人傳給你的連結也一樣。</p>
+          <button class="btn" id="lk-make" type="button">產生安全碼</button>
+          <button class="btn" id="lk-off" type="button" hidden>取消安全碼</button>
+          <textarea id="lk-urls" readonly hidden aria-label="帶安全碼的捷徑網址"></textarea>
+          <p class="fieldlabel">設定後，把捷徑裡的網址換成上面這些。沒有帶安全碼的連結會先問你要不要記錄。</p>
+        </div>
+      </details>
       <details class="more" id="errlog">
         <summary><span>錯誤紀錄</span><small>出問題時，複製給開發者看</small></summary>
         <div class="more-in"><textarea id="errlog-out" readonly aria-label="錯誤紀錄"></textarea><button class="btn" id="errlog-clear" type="button">清除紀錄</button></div>

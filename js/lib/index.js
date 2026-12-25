@@ -11,5 +11,6 @@ import * as daymap from "./daymap.js";
 import * as migrate from "./migrate.js";
 import * as healthimport from "./healthimport.js";
 import * as demo from "./demo.js";
+import * as i18n from "./i18n.js";
 
-Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo, i18n);

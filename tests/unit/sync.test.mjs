@@ -29,3 +29,11 @@ test("DayMap keeps keys sorted and ranges with binary search", () => {
   m.clear(); assert.deepEqual(m.sortedKeys(), []);
   assert.equal(lowerBound(["a", "c"], "b"), 1);
 });
+
+test("DayMap remembers touched keys for saving", () => {
+  const m = new DayMap(); m.takeTouched();
+  m.set("a", 1); m.set("b", 2); m.delete("a");
+  assert.deepEqual([...m.takeTouched()].sort(), ["a", "b"]);
+  assert.equal(m.takeTouched().size, 0);
+  m.clear(); assert.deepEqual([...m.takeTouched()], ["b"]);
+});

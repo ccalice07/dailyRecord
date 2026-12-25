@@ -165,7 +165,7 @@ $("adv-btn").addEventListener("click", async () => {
     recent_cycle_lengths: ci.gaps, recent_period_starts: ci.starts.slice(-6), estimated: !ci.measured } : undefined;
   try {
     const ib = ibSorted().slice(-2);
-    const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }), { cache: false });
+    const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }) + aiLangNote(uiLang), { cache: false });
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
     const next = { summary: String(r.summary || "").slice(0, 300), sleep: clean(r.sleep), food: clean(r.food), body: clean(r.body), tips: clean(r.tips),
       see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
@@ -207,3 +207,25 @@ $("errlog").addEventListener("toggle", () => {
   $("errlog-out").value = a.length ? a.map((x) => x.at.slice(0, 16).replace("T", " ") + "  " + x.where + "：" + x.error).join("\n") : "目前沒有錯誤";
 });
 $("errlog-clear").addEventListener("click", () => { try { localStorage.removeItem(ERR_KEY); } catch (e) { reportError("clearErrors", e); } $("errlog-out").value = "目前沒有錯誤"; });
+
+// ---------- 捷徑安全碼 (checked by runLinkAction in day.js) ----------
+const APP_URL = "https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ";
+function paintLinkKey() {
+  const k = profile && profile.linkKey;
+  $("lk-make").textContent = k ? "換一組安全碼" : "產生安全碼"; $("lk-off").hidden = !k; $("lk-urls").hidden = !k;
+  $("lk-state").textContent = k ? "已設定。只有帶安全碼的連結會直接記錄：" : "還沒設定。打開帶 #sleep、#wake、#water 的連結就會直接記錄，別人傳給你的連結也一樣。";
+  if (k) $("lk-urls").value = ["sleep", "wake", "water"].map((a) => APP_URL + "#" + a + "-" + k).join("\n") + "\n" + APP_URL + "#hk-" + k + "=（健康 App 的資料）";
+}
+$("linkkey").addEventListener("toggle", paintLinkKey);
+$("lk-make").addEventListener("click", async () => {
+  const a = new Uint8Array(6); crypto.getRandomValues(a);
+  const key = [...a].map((x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
+  const next = { ...profile, linkKey: key };
+  try { await setMeta("profile", next); profile = next; } catch (e) { reportError("linkKey", e, "安全碼沒存起來，請再試一次"); }
+  paintLinkKey();
+});
+$("lk-off").addEventListener("click", async () => {
+  const next = { ...profile }; delete next.linkKey;
+  try { await setMeta("profile", next); profile = next; } catch (e) { reportError("linkKey", e, "沒有取消成功，請再試一次"); }
+  paintLinkKey();
+});

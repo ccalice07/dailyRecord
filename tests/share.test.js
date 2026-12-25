@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
     await p.goto(PAGE + '#water'); await p.waitForTimeout(800);
-    const ls = await p.evaluate(() => localStorage.getItem('dailyRecord.days'));
+    const ls = await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))]))));
     console.log('can=' + can, '| status:', await p.textContent('#status'), '| note visible:', await p.isVisible('#localnote'), '| water:', await p.textContent('#water'), '| local saved:', !!ls && ls.includes('"water":1'), '| db writes:', await p.evaluate(() => window.__dbw || 0), '| errs:', errs);
     if (can === false) console.log('note:', await p.textContent('#localnote'));
     await ctx.close();

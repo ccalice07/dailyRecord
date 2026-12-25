@@ -17,3 +17,20 @@ export function sleepDebtOf(days, end, goalMin) {
   for (let i = 0; i < 7; i++) { const r = days.get(shift(end, -i)); const m = r ? sleepMin(r.sleep) : null; if (m == null) continue; n++; net += goalMin - m; }
   return n ? { min: net, nights: n } : null;
 }
+
+// 異常提醒 on the home page, for the 7 days ending on `today`:
+// - weight: newest vs the oldest weigh-in in that window differs by more than 2% (at least 2 weigh-ins, 2+ days apart);
+// - sleep: the last 3 recorded nights in a row (today, yesterday, the day before) were each under 5 h.
+// Returns [{ kind, text }]. The thresholds are general guidance, not a diagnosis.
+export function anomalies(days, today) {
+  const out = [];
+  const ks = []; for (let i = 6; i >= 0; i--) ks.push(shift(today, -i));
+  const w = ks.map((k) => [k, ((days.get(k) || {}).health || {}).weight]).filter(([, v]) => typeof v === "number" && v > 0);
+  if (w.length >= 2 && w[0][0] !== w[w.length - 1][0] && ks.indexOf(w[w.length - 1][0]) - ks.indexOf(w[0][0]) >= 2) {
+    const a = w[0][1], b = w[w.length - 1][1], pct = (b - a) / a * 100;
+    if (Math.abs(pct) > 2) out.push({ kind: "weight", text: "體重 " + (ks.indexOf(w[w.length - 1][0]) - ks.indexOf(w[0][0])) + " 天內" + (pct > 0 ? "增加" : "減少") + " " + Math.abs(b - a).toFixed(1) + " kg（" + Math.abs(pct).toFixed(1) + "%），比一般波動大，留意飲食、水分和身體狀況" });
+  }
+  const last3 = [0, 1, 2].map((i) => { const r = days.get(shift(today, -i)); return r ? sleepMin(r.sleep) : null; });
+  if (last3.every((m) => m != null && m < 300)) out.push({ kind: "sleep", text: "連續 3 晚睡不到 5 小時（" + last3.slice().reverse().map((m) => (m / 60).toFixed(1)).join("、") + " 小時），今晚試著早點休息" });
+  return out;
+}
