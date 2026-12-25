@@ -308,6 +308,11 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .day .lines { display: grid; gap: 3px; font-size: 13px; }
 .day .lines div { overflow-wrap: anywhere; }
 .day .lines .k { color: var(--muted); }
+.waterbox { padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.favs { display: grid; gap: 6px; }
+.favchips button { display: grid; text-align: left; gap: 0; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: var(--meal-soft); color: var(--ink); border: 1px solid transparent; font: inherit; cursor: pointer; max-width: 100%; }
+.favchips button b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.favchips button small { font-size: 11px; color: var(--meal); }
 .note-local { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 @media (prefers-reduced-motion: no-preference) { .btn, .scale button, .chips button { transition: background .15s, color .15s; } }
 </style>
@@ -401,9 +406,19 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 
     <section class="card food" data-page="food">
       <h2><span class="dot"></span>飲食</h2>
+      <div class="waterbox"><div class="fieldlabel">今天喝水（每杯約 250 ml）</div>
+        <div class="stepper"><button id="w-minus" aria-label="少一杯">−</button><span class="num" id="water">0</span><span class="fieldlabel" id="waterml">杯</span><button id="w-plus" aria-label="多一杯">+</button></div>
+        <div class="wbar" aria-hidden="true"><i id="wbar"></i></div>
+        <p class="wmeta" id="wmeta"></p>
+      </div>
       <div class="meals" id="meals"></div>
       <div class="nuttotal" id="nuttotal" hidden></div>
       <div class="addmeal">
+        <div class="favs" id="favs" hidden>
+          <div class="fieldlabel">常吃的（點一下就加入）</div>
+          <div class="chips favchips" id="favchips"></div>
+          <p class="fieldlabel" id="favmsg" hidden></p>
+        </div>
         <div class="photo" id="photobox" hidden>
           <label class="btn photo-btn" for="m-photo">📷 拍照估算<small>拍下這餐，Claude 判斷食物、份量和營養</small></label>
           <input type="file" id="m-photo" accept="image/*" hidden>
@@ -416,11 +431,6 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300"></label>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
         <button class="btn meal-add" id="m-add">加入這一餐</button>
-      </div>
-      <div><div class="fieldlabel">今天喝水（每杯約 250 ml）</div>
-        <div class="stepper"><button id="w-minus" aria-label="少一杯">−</button><span class="num" id="water">0</span><span class="fieldlabel" id="waterml">杯</span><button id="w-plus" aria-label="多一杯">+</button></div>
-        <div class="wbar" aria-hidden="true"><i id="wbar"></i></div>
-        <p class="wmeta" id="wmeta"></p>
       </div>
     </section>
 
@@ -710,7 +720,38 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   }
 
   // ---------- meals ----------
+  // 常吃的: meals eaten 2+ times in the last 60 days (other days), most frequent first.
+  function renderFavMeals() {
+    const from = shift(ymd(new Date()), -60), map = new Map();
+    [...days.keys()].filter((k) => k >= from && k !== cur).sort().forEach((k) => {
+      (days.get(k).meals || []).forEach((m) => {
+        const f = String(m.food || "").trim(); if (!f) return;
+        const e = map.get(f) || { food: f, n: 0, last: "", nut: null };
+        e.n++; e.last = k; if (m.nut) e.nut = m.nut;
+        map.set(f, e);
+      });
+    });
+    const favs = [...map.values()].filter((e) => e.n >= 2).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6);
+    const box = $("favchips"); box.innerHTML = "";
+    $("favs").hidden = !favs.length;
+    favs.forEach((e) => {
+      const b = document.createElement("button"); b.type = "button"; b.title = e.food;
+      const t = document.createElement("b"); t.textContent = e.food; b.appendChild(t);
+      const sm = document.createElement("small"); sm.textContent = (e.nut && e.nut.kcal ? "約 " + e.nut.kcal + " 大卡・" : "") + "吃過 " + e.n + " 次"; b.appendChild(sm);
+      b.addEventListener("click", () => {
+        const meal = { type: guessMeal(), time: nowHM(), food: e.food, feel: "" };
+        if (e.nut) meal.nut = { ...e.nut };
+        (draft.meals || (draft.meals = [])).push(meal);
+        markDirty(); paintMeals();
+        if (!meal.nut) estimate(meal);
+        const msg = $("favmsg"); msg.hidden = false; msg.textContent = "已加入：" + meal.type + " " + e.food + (meal.nut ? "（沿用上次的營養估算）" : "");
+        clearTimeout(renderFavMeals.t); renderFavMeals.t = setTimeout(() => { msg.hidden = true; }, 4000);
+      });
+      box.appendChild(b);
+    });
+  }
   function paintMeals() {
+    renderFavMeals();
     const box = $("meals"); box.innerHTML = "";
     const list = (draft.meals || []).slice().sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     if (!list.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "還沒有記錄任何一餐，在下面加入。"; box.appendChild(p); return; }
