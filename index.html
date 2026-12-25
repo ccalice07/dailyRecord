@@ -1,5 +1,5 @@
 <title>健康日誌</title>
-<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. A past-records page lists history separately for sleep, food and body. One tap on AI advice asks Claude for sleep, food and body suggestions from the last week. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
+<meta name="claude:search" content="A personal daily journal for sleep, meals, water and how your body feels. A home screen shows today's summary tiles, and a menu opens separate pages for sleep timing and naps, meal and water logging with nutrition estimates, and mood, weight, workouts and cycle tracking. A past-records page lists history separately for sleep, food and body. Personal goals for sleep, water and protein, copy-and-restore backup, bedtime regularity and short mood notes. One tap on AI advice asks Claude for sleep, food and body suggestions from the last week. Includes a review page with weekly reports and trends. Similar to a health diary or habit tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -275,6 +275,13 @@ header { position: sticky; }
 #view-day:not([data-show="food"]) > [data-page="food"],
 #view-day:not([data-show="body"]) > [data-page="body"],
 #view-day[data-show="home"] > [data-page="day"] { display: none !important; }
+.md.set { background: transparent; border: 3px solid var(--muted); }
+.set-card textarea { min-height: 110px; font-size: 13px; }
+#view-set .set-card + .set-card { margin-top: 14px; }
+#view-set .set-card:first-child { margin-top: 14px; }
+.past-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.cheer { margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: var(--rose-soft); font-size: 14px; line-height: 1.6; }
+.t-sub.rose { color: var(--rose); font-weight: 500; }
 .md.plan { background: var(--body); border-radius: 3px; }
 .daydel { margin-top: 18px; display: grid; justify-items: center; }
 .ghostdel { background: transparent; }
@@ -309,6 +316,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .seg button.m[aria-selected="true"] { background: var(--meal); color: var(--bg); }
 .seg button.h[aria-selected="true"] { background: var(--body); color: var(--bg); }
 .past-stats { margin-top: 12px; }
+.past-stats .past-note { grid-column: 1 / -1; }
 .past-more { width: 100%; margin-top: 10px; }
 .day .lines { display: grid; gap: 3px; font-size: 13px; }
 .day .lines div { overflow-wrap: anywhere; }
@@ -340,6 +348,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
       <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
       <button type="button" data-go="hist"><i class="md r"></i><span><b>週報</b><small>每週健康報告，和上週比較</small></span></button>
+      <button type="button" data-go="set"><i class="md set"></i><span><b>目標與設定</b><small>睡眠、喝水、蛋白質目標・資料備份</small></span></button>
       <div class="themerow" role="group" aria-label="外觀">
         <span>外觀</span>
         <div class="themeseg">
@@ -377,6 +386,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         <span class="t-sub" id="h-food-sub">還沒有記錄</span>
         <span class="t-bar" aria-hidden="true"><i id="h-water-bar"></i></span>
         <span class="t-sub" id="h-water"></span>
+        <span class="t-bar" id="h-prot-wrap" aria-hidden="true" hidden><i id="h-prot-bar"></i></span>
+        <span class="t-sub" id="h-prot" hidden></span>
       </button>
       <button type="button" class="tile h" data-go="body">
         <span class="t-head"><i class="md h"></i>身體狀況<span class="chev" aria-hidden="true">›</span></span>
@@ -450,6 +461,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     <section class="card health" data-page="body">
       <h2><span class="dot"></span>身體狀況</h2>
       <div><div class="fieldlabel">心情</div><div class="scale" id="mood"></div></div>
+      <label class="f" id="moodnote-wrap" hidden>心情小記<textarea id="moodnote" maxlength="300" placeholder="今天發生什麼事？寫一句就好，也可以不寫"></textarea></label>
+      <div class="cheer" id="cheer" hidden>最近幾天心情比較低落，辛苦了。可以找信任的人聊聊，或出門走走、曬曬太陽。如果低落持續兩週以上，或有傷害自己的念頭，請撥 <b>1925 安心專線</b>（24 小時、免費）或尋求專業協助。</div>
       <div><div class="fieldlabel">精神 / 體力</div><div class="scale" id="energy"></div></div>
       <div class="row">
         <label class="f">體重（kg）<input type="number" id="weight" step="0.1" min="20" max="300" inputmode="decimal"><small id="lastweight"></small></label>
@@ -539,6 +552,43 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     </section>
   </main>
 
+  <main id="view-set" hidden>
+    <section class="card set-card">
+      <h2><span class="dot" style="background:var(--body)"></span>我的目標</h2>
+      <p class="empty">設定後，首頁會顯示達成進度，週報和 AI 建議也會依你的目標來看。</p>
+      <div class="row">
+        <label class="f">睡眠目標（小時）<input type="number" id="pf-sleep" min="5" max="10" step="0.5" inputmode="decimal" placeholder="7"></label>
+        <label class="f">每日喝水（杯）<input type="number" id="pf-water" min="4" max="20" step="1" inputmode="numeric" placeholder="8"></label>
+      </div>
+      <div class="row">
+        <label class="f">每日蛋白質（g）<input type="number" id="pf-protein" min="20" max="200" step="1" inputmode="numeric"><small id="pf-protein-hint"></small></label>
+        <label class="f">目標體重（kg）<input type="number" id="pf-goal" min="20" max="300" step="0.1" inputmode="decimal"></label>
+      </div>
+      <div class="row">
+        <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
+        <label class="f check"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
+      </div>
+      <button class="btn primary" id="pf-save" type="button">儲存目標</button>
+      <p class="fieldlabel" id="pf-msg" hidden></p>
+    </section>
+    <section class="card set-card">
+      <h2><span class="dot" style="background:var(--night)"></span>資料備份</h2>
+      <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。換帳號或資料出問題時，再貼回來還原。</p>
+      <button class="btn primary" id="bk-copy" type="button">📋 複製全部紀錄</button>
+      <p class="fieldlabel" id="bk-msg" hidden></p>
+      <textarea id="bk-out" readonly hidden aria-label="備份內容"></textarea>
+      <details class="more" id="bk-restore">
+        <summary><span>從備份還原</span><small>貼上之前複製的內容</small></summary>
+        <div class="more-in">
+          <textarea id="bk-in" placeholder="把備份內容貼在這裡" aria-label="貼上備份"></textarea>
+          <button class="btn" id="bk-go" type="button">從備份還原</button>
+          <p class="fieldlabel" id="bk-in-msg" hidden></p>
+          <p class="fieldlabel">只會補上沒有的日子，或用比較新的備份更新，不會刪掉現有的紀錄。</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
   <main id="view-plan" hidden>
     <section class="card plan-card">
       <h2><span class="dot"></span>運動計畫</h2>
@@ -590,14 +640,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <div class="stats">
         <div class="stat"><span class="num" id="wt-goal">—</span><span>離目標還差</span></div>
         <div class="stat"><span class="num" id="wt-bmi">—</span><span id="wt-bmi-l">BMI</span></div>
-        <div class="stat"><button class="btn" id="wt-set" type="button">設定目標</button></div>
-      </div>
-      <div class="row" id="wt-form" hidden>
-        <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
-        <label class="f">目標體重（kg）<input type="number" id="pf-goal" min="20" max="300" step="0.1" inputmode="decimal"></label>
-        <label class="f">每日喝水目標（杯）<input type="number" id="pf-water" min="4" max="20" step="1" inputmode="numeric" placeholder="8"></label>
-        <label class="f check"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
-        <button class="btn primary" id="pf-save" type="button">儲存設定</button>
+        <div class="stat"><button class="btn" id="wt-set" type="button" data-go="set">設定目標</button></div>
       </div>
       <div class="chart" id="wt-chart"></div>
     </section>
@@ -687,7 +730,15 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     el._get = get;
   }
   function paintScale(el) { const v = el._get(); [...el.children].forEach((b, i) => b.setAttribute("aria-pressed", v === i + 1 ? "true" : "false")); }
-  function paintScales() { ["sleepq", "mood", "energy"].forEach((id) => paintScale($(id))); paintSymptoms(); }
+  function paintScales() { ["sleepq", "mood", "energy"].forEach((id) => paintScale($(id))); paintSymptoms(); paintMoodNote(); }
+  // 心情小記 appears on low days (or once written); 3 low days in a row show a gentle support note.
+  function paintMoodNote() {
+    const h = draft.health || {};
+    $("moodnote-wrap").hidden = !((h.mood && h.mood <= 2) || h.moodNote);
+    const recent = [...days.keys()].filter((k) => k < cur && (days.get(k).health || {}).mood).sort().slice(-2).map((k) => days.get(k).health.mood);
+    const seq = h.mood ? [...recent, h.mood] : [];
+    $("cheer").hidden = !(seq.length >= 3 && seq.every((v) => v <= 2));
+  }
 
   scale($("sleepq"), QUAL, () => draft.sleep.quality ?? null, (v) => draft.sleep.quality = v);
   scale($("mood"), MOOD, () => draft.health.mood ?? null, (v) => draft.health.mood = v);
@@ -713,7 +764,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   // ---------- text/number fields ----------
   const FIELDS = [
     ["bed", "sleep", "bed"], ["wake", "sleep", "wake"], ["wakeups", "sleep", "wakeups", true], ["nap", "sleep", "nap", true], ["sleepnote", "sleep", "note"],
-    ["weight", "health", "weight", true], ["exercise", "health", "exercise", true], ["healthnote", "health", "note"],
+    ["weight", "health", "weight", true], ["exercise", "health", "exercise", true], ["healthnote", "health", "note"], ["moodnote", "health", "moodNote"],
   ];
   FIELDS.forEach(([id, grp, key, isNum]) => {
     $(id).addEventListener("input", () => {
@@ -910,6 +961,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 
   // ---------- water ----------
   const waterGoal = () => (profile && profile.waterGoal) || 8;
+  const sleepGoal = () => (profile && profile.sleepGoal) || 7;
+  const proteinGoal = () => (profile && profile.proteinGoal) || null;
   const nowHM = () => { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); };
   function paintWater() {
     const w = draft.water || 0, goal = waterGoal();
@@ -1289,8 +1342,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   }));
 
   // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報" };
-  const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan" };
+  const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報", set: "目標與設定" };
+  const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan", set: "view-set" };
   let page = "home";
   function show(p, keepScroll) {
     if (!(p in PAGES)) p = "home";
@@ -1301,6 +1354,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
     if (hist || p === "plan") renderHistory();
     if (past) renderPast();
+    if (p === "set") paintSettings();
     closeMenu();
     if (!keepScroll) window.scrollTo(0, 0);
     paintTotop();
@@ -1322,7 +1376,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   function paintHome() {
     try {
       const s = draft.sleep || {}, m = sleepMin(s), naps = s.nap || 0;
-      $("h-sleep-big").textContent = m != null ? (m / 60).toFixed(1) + " 小時" : "—";
+      const sg = sleepGoal();
+      $("h-sleep-big").textContent = m != null ? (m / 60).toFixed(1) + "／" + sg + " 小時" + (m >= sg * 60 ? " ✓" : "") : "—";
       $("h-sleep-sub").textContent = m != null ? s.bed + " → " + s.wake + (naps ? " · 小睡 " + naps + " 分" : "") : (naps ? "小睡 " + naps + " 分" : "還沒有記錄，點這裡填寫");
       const st = $("h-sleep-state");
       st.hidden = !openStart; if (openStart) st.textContent = "🌙 計時中，從 " + hhmm(new Date(openStart)) + " 開始";
@@ -1343,8 +1398,12 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       if ((h.symptoms || []).length) bits.push(h.symptoms.join("、"));
       $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
       $("h-body-sub").textContent = bits.length ? bits.join("・") : (h.mood ? "" : "還沒有記錄，點這裡填寫");
-      const cy = $("h-cycle"), ci = profile.cycle === false ? null : cycleInfo(cur);
-      cy.hidden = !ci; if (ci) cy.textContent = "經期：週期第 " + ci.day + " 天・" + ci.phase;
+      const cy = $("h-cycle"), ci = profile.cycleOff ? null : cycleInfo(cur);
+      cy.hidden = !ci; cy.classList.toggle("rose", !!ci && ci.phase === "延遲");
+      if (ci) cy.textContent = ci.phase === "延遲" ? "⚠️ 經期比預計晚 " + (-ci.untilNext) + " 天・點這裡看可能原因" : "經期：週期第 " + ci.day + " 天・" + ci.phase;
+      const pg = proteinGoal(), prot = nut ? Math.round(nut.protein) : 0;
+      $("h-prot-wrap").hidden = !pg; $("h-prot").hidden = !pg;
+      if (pg) { $("h-prot-bar").style.width = Math.min(100, Math.round(prot / pg * 100)) + "%"; $("h-prot").textContent = "蛋白質 " + prot + "／" + pg + " g" + (prot >= pg ? " ✓" : ""); }
       $("m-body").textContent = [h.mood ? "心情" + MOOD[h.mood - 1] : "", h.weight ? h.weight + " kg" : ""].filter(Boolean).join("・") || "心情、體重、運動、經期";
     } catch (e) {}
   }
@@ -1376,7 +1435,12 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     let st = "";
     if (pastCat === "sleep") {
       const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null), qs = recent.map((r) => (r.sleep || {}).quality).filter(Boolean);
-      st = stat(ms.length ? (pastAvg(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(qs.length ? pastAvg(qs).toFixed(1) : "—", "平均品質（/5）") + stat(all.length, "有記錄的天數");
+      // bedtimes before 18:00 count as after midnight (01:00 → 25:00) so averaging works across midnight
+      const beds = recent.map((r) => (r.sleep || {}).bed).filter((b) => /^\d{2}:\d{2}$/.test(b || "")).map((b) => { const [h, mi] = b.split(":").map(Number); return (h < 18 ? h + 24 : h) * 60 + mi; });
+      const mean = beds.length ? pastAvg(beds) : null, sd = beds.length >= 3 ? Math.sqrt(pastAvg(beds.map((x) => (x - mean) ** 2))) : null;
+      const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
+      st = stat(ms.length ? (pastAvg(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(mean != null ? fmt(mean) : "—", "平均上床時間") + stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）");
+      if (sd != null) st += '<p class="past-note">' + (sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。") + "</p>";
     } else if (pastCat === "food") {
       const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
       st = stat(ks.length ? Math.round(pastAvg(ks)) : "—", "近 30 天平均熱量（大卡）") + stat(ws.length ? pastAvg(ws).toFixed(1) : "—", "平均喝水（杯）") + stat(all.length, "有記錄的天數");
@@ -1428,6 +1492,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         const wk = h.workout && h.workout !== "rest" ? (WORKOUTS[h.workout] ? WORKOUTS[h.workout].name : "運動") : "";
         if (wk || h.exercise) line("運動", [wk, h.exercise ? h.exercise + " 分鐘" : ""].filter(Boolean).join("・"));
         if (h.sets && Object.keys(h.sets).length) line("訓練", Object.entries(h.sets).map(([n, v]) => n + " " + v).join("、"));
+        if (h.moodNote) line("心情小記", h.moodNote);
         if ((h.symptoms || []).length) line("症狀", h.symptoms.join("、"));
         if (pd.flow || pd.pain) line("經期", [pd.flow ? "出血 " + FLOW[pd.flow] : "", pd.pain ? "經痛 " + PAIN[pd.pain] : ""].filter(Boolean).join("・"));
         if (h.note) line("備註", h.note);
@@ -2033,7 +2098,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     return {
       logged: recs.length,
       sleepH: sl.length ? avgOf(sl) / 60 : null, sleepQ: avgOf(q), nap: recs.reduce((a, r) => a + ((r.sleep || {}).nap || 0), 0) || null,
-      sleep7: sl.length ? sl.filter((m) => m >= 420).length : null,
+      sleep7: sl.length ? sl.filter((m) => m >= sleepGoal() * 60).length : null,
       kcal: nuts.length ? avgOf(nuts.map((n) => n.kcal)) : null, protein: nuts.length ? avgOf(nuts.map((n) => n.protein)) : null,
       water: wat.length ? avgOf(wat) : null, waterMet: wat.length ? wat.filter((v) => v >= goal).length : null,
       strength: recs.filter((r) => ["A", "B"].includes((r.health || {}).workout)).length,
@@ -2046,7 +2111,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   }
   // [group, label, key, decimals, unit, better: 1 higher / -1 lower / 0 neutral]
   const RP_ROWS = [
-    ["睡眠", "平均睡眠", "sleepH", 1, " 小時", 1], ["睡眠", "睡滿 7 小時", "sleep7", 0, " 晚", 1], ["睡眠", "平均品質", "sleepQ", 1, "／5", 1], ["睡眠", "小睡合計", "nap", 0, " 分", 0],
+    ["睡眠", "平均睡眠", "sleepH", 1, " 小時", 1], ["睡眠", "睡眠達標", "sleep7", 0, " 晚", 1], ["睡眠", "平均品質", "sleepQ", 1, "／5", 1], ["睡眠", "小睡合計", "nap", 0, " 分", 0],
     ["飲食", "平均熱量", "kcal", 0, " 大卡", 0], ["飲食", "平均蛋白質", "protein", 0, " g", 1], ["飲食", "平均喝水", "water", 1, " 杯", 1], ["飲食", "喝水達標", "waterMet", 0, " 天", 1],
     ["運動", "肌力訓練", "strength", 0, " 次", 1], ["運動", "運動總時間", "exMin", 0, " 分", 1],
     ["身心", "平均心情", "mood", 1, "／5", 1], ["身心", "平均精神", "energy", 1, "／5", 1], ["身心", "最常見症狀", "topSym", -1, "", 0],
@@ -2172,8 +2237,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       $("wt-bmi").textContent = bmi.toFixed(1);
       $("wt-bmi-l").textContent = "BMI · " + (bmi < 18.5 ? "過輕" : bmi < 24 ? "正常範圍" : bmi < 27 ? "過重" : "肥胖");
     } else { $("wt-bmi").textContent = "—"; $("wt-bmi-l").textContent = "BMI（設定身高後顯示）"; }
-    $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
-    $("pf-water").value = profile.waterGoal || "";
+    paintSettings();
 
     // 30-day line chart
     const today = ymd(new Date()), start = shift(today, -29);
@@ -2205,14 +2269,58 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     const p = weights().filter((x) => x.d < cur).pop();
     $("lastweight").textContent = p ? "上次：" + p.w.toFixed(1) + " kg（" + p.d.slice(5).replace("-", "/") + "）" : "";
   }
-  $("wt-set").addEventListener("click", () => { $("wt-form").hidden = !$("wt-form").hidden; });
+  function paintSettings() {
+    $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
+    $("pf-water").value = profile.waterGoal || ""; $("pf-sleep").value = profile.sleepGoal || ""; $("pf-protein").value = profile.proteinGoal || "";
+    const w = weights().pop();
+    $("pf-protein-hint").textContent = w ? "建議約 " + Math.round(w.w * 1.2) + " g（體重 × 1.2）" : "建議約 體重 × 1.2 g";
+  }
   $("pf-save").addEventListener("click", async () => {
-    const h = Number($("pf-height").value), g = Number($("pf-goal").value);
-    const next = {}; if (h >= 100 && h <= 250) next.height = h; if (g >= 20 && g <= 300) next.goal = g;
-    if (!$("pf-cycle").checked) next.cycleOff = true;
-    const wg = Math.round(Number($("pf-water").value)); if (wg >= 4 && wg <= 20) next.waterGoal = wg;
-    try { await setMeta("profile", next); profile = next; $("wt-form").hidden = true; renderWeight(); renderCycle(); paintWater(); renderReport(); }
-    catch (e) { $("pf-save").textContent = "儲存失敗，再試一次"; }
+    const next = { ...profile };
+    [["height", "pf-height", 100, 250, false], ["goal", "pf-goal", 20, 300, false], ["waterGoal", "pf-water", 4, 20, true],
+     ["sleepGoal", "pf-sleep", 5, 10, false], ["proteinGoal", "pf-protein", 20, 200, true]].forEach(([key, id, lo, hi, whole]) => {
+      const raw = $(id).value.trim();
+      if (raw === "") { delete next[key]; return; }
+      const v = whole ? Math.round(Number(raw)) : Number(raw);
+      if (v >= lo && v <= hi) next[key] = v;
+    });
+    if ($("pf-cycle").checked) delete next.cycleOff; else next.cycleOff = true;
+    const msg = $("pf-msg"); msg.hidden = false;
+    try { await setMeta("profile", next); profile = next; msg.textContent = "已儲存目標 ✓"; renderWeight(); renderCycle(); paintWater(); renderReport(); paintHome(); paintSettings(); }
+    catch (e) { msg.textContent = "儲存失敗，請再試一次"; }
+  });
+
+  // ---------- backup / restore (copy as JSON text; restore merges, never deletes) ----------
+  $("bk-copy").addEventListener("click", async () => {
+    const all = {}; [...days.keys()].sort().forEach((k) => { all[k] = days.get(k); });
+    const text = JSON.stringify({ app: "health-journal", v: 1, exportedAt: new Date().toISOString(), days: all, profile, inbody });
+    const n = Object.keys(all).length, msg = $("bk-msg"), out = $("bk-out"); msg.hidden = false;
+    try { await navigator.clipboard.writeText(text); out.hidden = true; msg.textContent = "已複製 " + n + " 天的紀錄，可以貼到「備忘錄」保存"; }
+    catch (e) { out.hidden = false; out.value = text; out.focus(); out.select(); msg.textContent = "沒辦法直接複製，請長按下面的文字全選後複製（共 " + n + " 天）"; }
+  });
+  $("bk-go").addEventListener("click", async () => {
+    const btn = $("bk-go"), msg = $("bk-in-msg"); msg.hidden = false;
+    let data; try { data = JSON.parse($("bk-in").value.trim()); } catch (e) { data = null; }
+    if (!data || data.app !== "health-journal" || !data.days || typeof data.days !== "object") { msg.textContent = "這不是健康日誌的備份內容，請重新貼上"; btn.textContent = "從備份還原"; delete btn.dataset.armed; return; }
+    const keys = Object.keys(data.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && data.days[k] && typeof data.days[k] === "object");
+    if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = "確定還原 " + keys.length + " 天？"; return; }
+    delete btn.dataset.armed; btn.disabled = true; msg.textContent = "還原中…";
+    if (dirty) await flushSave();
+    let added = 0, skipped = 0;
+    try {
+      for (const k of keys) {
+        const rec = { ...data.days[k], date: k }, have = days.get(k);
+        if (have && String(have.updatedAt || "") >= String(rec.updatedAt || "")) { skipped++; continue; }
+        if (mode === "db") await col.doc(k).set(rec);
+        days.set(k, rec); added++;
+      }
+      if (mode !== "db") saveLocal();
+      if (data.profile && typeof data.profile === "object" && !Object.keys(profile).length) { profile = { ...data.profile }; await setMeta("profile", profile); }
+      if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)); await setMeta("inbody", { entries: inbody }); }
+      msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "");
+      $("bk-in").value = ""; loadDraft(); renderHistory(); renderInbody(); paintSettings();
+    } catch (e) { msg.textContent = "還原到一半失敗（已還原 " + added + " 天），請檢查網路後再試一次"; }
+    finally { btn.disabled = false; btn.textContent = "從備份還原"; }
   });
 
   // ---------- health advice ----------
@@ -2220,7 +2328,9 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     "請用繁體中文、親切直接的語氣，根據實際數字給建議：引用具體數字，建議要具體可執行（例如「晚餐後散步 20 分鐘」而不是「多運動」）。" +
     "如果有 inbody（身體組成）資料，請依骨骼肌、體脂肪、內臟脂肪的數值和變化，給蛋白質攝取與肌力訓練等具體建議。" +
     "如果有 cycle（月經週期）資料，請依目前的週期階段和荷爾蒙變化（月經期、濾泡期、排卵期、黃體期）調整飲食、睡眠和運動建議，並說明原因；若 recent_cycle_lengths 彼此相差超過 7 天，或常短於 21 天、長於 35 天，請溫和提醒可能的原因（壓力、睡眠、體重變化）並建議諮詢婦產科。" +
-    "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考。不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
+    "睡眠以成人 7–9 小時為參考，喝水以每天約 8 杯為參考；profile 裡有使用者自訂的 sleep_goal_h、water_goal_cups、protein_goal_g 時以目標為準，並說明達成幾天。" +
+    "若有 bed_time，看上床時間是否規律（每天相差超過 1 小時就提醒固定作息）。若有 mood_note，溫和地把心情和睡眠、經期、運動的關聯點出來，不要說教。" +
+    "不要做醫療診斷；若有持續或令人擔心的症狀，在 see_doctor 說明建議就醫的原因，否則 see_doctor 給空字串。" +
     "請分成睡眠、飲食（含喝水）、身體狀況（心情、精神、體重、運動、症狀、經期）三部分，每部分先說做得好的，再說要調整的；某部分完全沒紀錄就提醒記錄的好處。" +
     "只回 JSON，不要其他文字，格式：{\"summary\":\"兩句話總結這週\",\"sleep\":[\"睡眠建議，2-3 點\"],\"food\":[\"飲食與喝水建議，2-3 點\"],\"body\":[\"身體狀況與運動建議，2-3 點\"],\"tips\":[\"今天就能做的 3 件事\"],\"see_doctor\":\"\"}\n\n紀錄：";
   function weekSummary(endDay) {
@@ -2230,7 +2340,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       const s = r.sleep || {}, h = r.health || {}, m = sleepMin(s), n = sumNut(r.meals);
       out.push({
         date: d,
-        sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, nap_min: s.nap || undefined,
+        sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, bed_time: s.bed || undefined, wake_time: s.wake || undefined, nap_min: s.nap || undefined,
         sleep_quality_1to5: s.quality, night_wakeups: s.wakeups,
         meals: (r.meals || []).map((x) => x.type + "：" + x.food + (x.feel ? "（" + x.feel + "）" : "")),
         kcal: n ? Math.round(n.kcal) : undefined, protein_g: n ? Math.round(n.protein) : undefined,
@@ -2240,7 +2350,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         workout_extra: (h.extra || []).filter((e) => e && e.name).length ? h.extra.filter((e) => e && e.name).map((e) => e.name + (e.detail ? " " + e.detail : "")) : undefined,
         period_flow: r.period && r.period.flow > 0 ? FLOW[r.period.flow] : undefined,
         period_pain: r.period && r.period.pain > 0 ? PAIN[r.period.pain] : undefined,
-        weight_kg: h.weight, symptoms: (h.symptoms || []).length ? h.symptoms : undefined, note: [s.note, h.note].filter(Boolean).join("；") || undefined,
+        weight_kg: h.weight, mood_note: h.moodNote || undefined, symptoms: (h.symptoms || []).length ? h.symptoms : undefined, note: [s.note, h.note].filter(Boolean).join("；") || undefined,
       });
     }
     return out;
@@ -2277,7 +2387,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     const week = weekSummary();
     if (!week.length) { msg.textContent = "最近 7 天還沒有紀錄，先記錄幾天再來產生建議"; return; }
     advBusy = true; $("adv-btn").disabled = true; msg.textContent = "Claude 正在看你這週的紀錄…";
-    const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal() };
+    const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal(), sleep_goal_h: sleepGoal(), protein_goal_g: proteinGoal() || undefined };
     const ci = profile.cycleOff ? null : cycleInfo(ymd(new Date()));
     const cycle = ci ? { cycle_day: ci.day, phase: ci.phase, next_period: ci.next, avg_cycle_days: ci.cycleLen, avg_period_days: ci.periodLen,
       recent_cycle_lengths: ci.gaps, recent_period_starts: ci.starts.slice(-6), estimated: !ci.measured } : undefined;
