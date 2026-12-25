@@ -11,6 +11,19 @@ function useLocal(reason) {
   $("status").textContent = reason; loadDraft(); renderHistory(); markReady();
 }
 readHash();
+// In-app browsers (LINE, Facebook, Instagram, WeChat…) often block the claude.ai sign-in, photo picking and
+// copying, which looks like buttons doing nothing. Say so once per session, with how to open a real browser.
+{
+  const ua = navigator.userAgent, app = / Line\//i.test(ua) ? "LINE" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /Instagram/.test(ua) ? "Instagram" : /MicroMessenger/i.test(ua) ? "微信" : "";
+  let seen = false; try { seen = !!sessionStorage.getItem("dailyRecord.inappSeen"); } catch (e) { /* storage blocked */ }
+  if (app && !seen) {
+    $("inapp-text").textContent = "你正在 " + app + " 裡打開，登入、拍照和複製可能沒反應。請點右上角「⋯」選「用瀏覽器開啟」（Android 選 Chrome）。";
+    $("inapp").hidden = false;
+  }
+  $("inapp-x").addEventListener("click", () => { $("inapp").hidden = true; try { sessionStorage.setItem("dailyRecord.inappSeen", "1"); } catch (e) { /* storage blocked */ } });
+}
+// Every script ran: the startup guard in index.html stops waiting. (Data may still be loading.)
+window.__appReady = true;
 
 // 示範模式 (#demo, #demo-m for the male version): an in-memory collection filled with demo data
 // (js/lib/demo.js). Everything works, nothing is saved, and the real account is never opened.
