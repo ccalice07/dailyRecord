@@ -44,7 +44,18 @@ function show(p, keepScroll) {
   try { localStorage.setItem("dailyRecord.page", p); } catch (e) {}
 }
 function tab(which) { show(which === "hist" ? "hist" : (which === "day" ? "home" : which)); }
-function openMenu() { paintHome(); $("menu").hidden = false; $("menubtn").setAttribute("aria-expanded", "true"); }
+// 回顧與建議 group in the ☰ menu: AI 建議, 過往記錄, 週報. Opens by itself when one of them is the current page.
+const REVIEW = ["ai", "past", "hist"];
+function setReviewOpen(open) {
+  $("mg-items").hidden = !open; $("mg-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+}
+$("mg-toggle").addEventListener("click", () => setReviewOpen($("mg-items").hidden));
+function openMenu() {
+  paintHome();
+  const inGroup = REVIEW.includes(page);
+  setReviewOpen(inGroup); $("mg-toggle").classList.toggle("has-current", inGroup);
+  $("menu").hidden = false; $("menubtn").setAttribute("aria-expanded", "true");
+}
 function closeMenu() { $("menu").hidden = true; $("menubtn").setAttribute("aria-expanded", "false"); }
 $("menubtn").addEventListener("click", (e) => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); });
 document.addEventListener("click", (e) => {

@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
   console.log('host sets dark while light chosen:', await bg());
   await p.click('#menubtn'); await p.click('[data-theme-set="auto"]'); console.log('back to auto (host dark):', await bg());
   await p.evaluate(() => document.documentElement.removeAttribute('data-theme')); await p.waitForTimeout(50);
-  await p.click('[data-theme-set="dark"]'); await p.click('#menu [data-go="past"]'); await p.waitForTimeout(200);
+  await p.click('[data-theme-set="dark"]'); await require('./helpers').menuGo(p, 'past'); await p.waitForTimeout(200);
   console.log('dark chosen, chart stroke uses dark line:', await p.evaluate(() => document.querySelector('#chart svg line')?.getAttribute('stroke')));
   console.log('errs', errs); await b.close();
 })();
