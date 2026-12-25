@@ -1,6 +1,6 @@
-# 每日身體日誌
+# 健康日誌
 
-👉 **[打開每日身體日誌](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ)**
+👉 **[打開健康日誌](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ)**
 
 📖 **[使用說明（含 iPhone 捷徑設定）](https://claude.ai/artifact/Qw5sMXGVy7RNNQZ6QxbCYG)**，原始檔是 [`GUIDE.html`](GUIDE.html)。
 
