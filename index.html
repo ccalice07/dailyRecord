@@ -277,6 +277,7 @@ header { position: sticky; }
 #view-day[data-show="home"] > [data-page="day"] { display: none !important; }
 .md.set { background: transparent; border: 3px solid var(--muted); }
 .set-card textarea { min-height: 110px; font-size: 13px; }
+#dr-out { min-height: 320px; line-height: 1.6; }
 #view-set .set-card + .set-card { margin-top: 14px; }
 #view-set .set-card:first-child { margin-top: 14px; }
 .past-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
@@ -326,6 +327,29 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .favchips button { display: grid; text-align: left; gap: 0; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: var(--meal-soft); color: var(--ink); border: 1px solid transparent; font: inherit; cursor: pointer; max-width: 100%; }
 .favchips button b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
 .favchips button small { font-size: 11px; color: var(--meal); }
+.todo { display: grid; gap: 8px; margin-top: 14px; }
+.streak { margin: 0; font-size: 14px; font-weight: 500; }
+.todo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.todo-row .chips button { min-height: 36px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.todo-row.done .fieldlabel { color: var(--body); font-weight: 500; }
+.favhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.linkbtn { border: 0; background: transparent; color: var(--meal); font: inherit; font-size: 13px; cursor: pointer; padding: 6px 2px; min-height: 32px; text-decoration: underline; }
+.favchips .fav { position: relative; display: inline-grid; }
+.favchips .fav.pinned > button:first-child { border-color: var(--meal); }
+.favtools { display: flex; gap: 4px; margin-top: 2px; }
+.favtools button { min-height: 32px !important; padding: 2px 8px !important; font-size: 12px; background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 8px !important; }
+.mealedit { grid-column: 1 / -1; display: grid; gap: 8px; }
+.mealedit .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.meal .acts2 { display: grid; gap: 2px; justify-items: center; }
+.prog { display: grid; gap: 10px; }
+.prog-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.prog-row b { font-weight: 500; overflow-wrap: anywhere; }
+.prog-row small { grid-column: 1; font-size: 12px; color: var(--muted); }
+.prog-row svg { grid-row: 1 / span 2; grid-column: 2; width: 110px; height: 40px; }
+.prog-row .up { color: var(--body); font-weight: 500; }
+.pattern { display: grid; gap: 6px; margin-top: 8px; }
+.pattern p { margin: 0; font-size: 13px; }
+.pattern .now { padding: 8px 10px; border-radius: 10px; background: var(--rose-soft); }
 .note-local { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 @media (prefers-reduced-motion: no-preference) { .btn, .scale button, .chips button { transition: background .15s, color .15s; } }
 </style>
@@ -373,11 +397,16 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <span id="water-nudge-t"></span>
       <button class="btn" id="water-nudge-b" type="button">喝了一杯</button>
     </div>
+    <div class="todo" id="todo" data-page="home">
+      <p class="streak" id="streak" hidden></p>
+      <div class="todo-row"><span class="fieldlabel" id="todo-label">還沒記：</span><div class="chips" id="todo-chips"></div></div>
+    </div>
     <div class="tiles" data-page="home">
       <button type="button" class="tile s" data-go="sleep">
         <span class="t-head"><i class="md s"></i>睡眠<span class="chev" aria-hidden="true">›</span></span>
         <span class="t-big num" id="h-sleep-big">—</span>
         <span class="t-sub" id="h-sleep-sub">還沒有記錄</span>
+        <span class="t-sub" id="h-sleep-debt" hidden></span>
         <span class="t-sub" id="h-sleep-state" hidden></span>
       </button>
       <button type="button" class="tile m" data-go="food">
@@ -439,7 +468,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <div class="nuttotal" id="nuttotal" hidden></div>
       <div class="addmeal">
         <div class="favs" id="favs" hidden>
-          <div class="fieldlabel">常吃的（點一下就加入）</div>
+          <div class="favhead"><span class="fieldlabel">常吃的（點一下就加入）</span><button type="button" class="linkbtn" id="fav-edit">編輯</button></div>
           <div class="chips favchips" id="favchips"></div>
           <p class="fieldlabel" id="favmsg" hidden></p>
         </div>
@@ -499,6 +528,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
       </div>
       <div class="cycle-body" id="cy-body"></div>
+      <div class="pattern" id="cy-pattern" hidden></div>
       <div class="past">
         <button class="btn" id="pp-toggle" type="button">＋ 補登過往經期</button>
         <div class="past-form" id="pp-form" hidden>
@@ -572,6 +602,13 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       <p class="fieldlabel" id="pf-msg" hidden></p>
     </section>
     <section class="card set-card">
+      <h2><span class="dot" style="background:var(--rose)"></span>給醫師看的摘要</h2>
+      <p class="empty">把最近 3 個月的經期、體重、睡眠、心情和症狀整理成一段文字。看婦產科或家醫科時，可以直接給醫生看。</p>
+      <button class="btn primary" id="dr-copy" type="button">🩺 產生並複製健康摘要</button>
+      <p class="fieldlabel" id="dr-msg" hidden></p>
+      <textarea id="dr-out" readonly hidden aria-label="健康摘要"></textarea>
+    </section>
+    <section class="card set-card">
       <h2><span class="dot" style="background:var(--night)"></span>資料備份</h2>
       <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。換帳號或資料出問題時，再貼回來還原。</p>
       <button class="btn primary" id="bk-copy" type="button">📋 複製全部紀錄</button>
@@ -613,6 +650,11 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         <button class="btn primary" id="wk-adv-btn" type="button">產生今天的運動建議</button>
         <p class="fieldlabel" id="wk-adv-msg" hidden></p>
       </div>
+    </section>
+    <section class="card prog-card">
+      <h2><span class="dot" style="background:var(--body)"></span>動作進步</h2>
+      <p class="fieldlabel">依你在肌力 A／B 和自訂動作填的重量、次數畫出變化（例如「4kg×12」），記錄 2 次以上的動作才會出現。</p>
+      <div class="prog" id="prog"></div>
     </section>
   </main>
 
@@ -785,6 +827,23 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 
   // ---------- meals ----------
   // 常吃的: meals eaten 2+ times in the last 60 days (other days), most frequent first.
+  // 常吃的: pinned meals first, then meals eaten 2+ times in the last 60 days (other days). Hidden ones are skipped.
+  let favEditing = false;
+  const favPins = () => Array.isArray(profile.favPin) ? profile.favPin.filter((x) => x && x.food) : [];
+  const favHides = () => Array.isArray(profile.favHide) ? profile.favHide : [];
+  async function saveFavPrefs(pin, hide) {
+    profile = { ...profile, favPin: pin.slice(0, 12), favHide: hide.slice(0, 50) };
+    if (!profile.favPin.length) delete profile.favPin;
+    if (!profile.favHide.length) delete profile.favHide;
+    try { await setMeta("profile", profile); } catch (e) {}
+    renderFavMeals();
+  }
+  function pinFav(food, nut) {
+    const pin = favPins().filter((x) => x.food !== food);
+    pin.push({ food, nut: nut || undefined });
+    saveFavPrefs(pin, favHides().filter((f) => f !== food));
+  }
+  $("fav-edit").addEventListener("click", () => { favEditing = !favEditing; renderFavMeals(); });
   function renderFavMeals() {
     const from = shift(ymd(new Date()), -60), map = new Map();
     [...days.keys()].filter((k) => k >= from && k !== cur).sort().forEach((k) => {
@@ -795,14 +854,20 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         map.set(f, e);
       });
     });
-    const favs = [...map.values()].filter((e) => e.n >= 2).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6);
+    const pins = favPins(), hide = new Set(favHides()), pinned = new Set(pins.map((x) => x.food));
+    const auto = [...map.values()].filter((e) => e.n >= 2 && !pinned.has(e.food) && !hide.has(e.food)).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+    const todayNut = (f) => ((draft.meals || []).find((m) => m.food === f && m.nut) || {}).nut;
+    const list = [...pins.map((x) => ({ food: x.food, nut: (map.get(x.food) || {}).nut || x.nut || todayNut(x.food) || null, n: (map.get(x.food) || {}).n || 0, pin: true })), ...auto].slice(0, Math.max(6, pins.length));
     const box = $("favchips"); box.innerHTML = "";
-    $("favs").hidden = !favs.length;
-    favs.forEach((e) => {
+    $("favs").hidden = !list.length && !hide.size;
+    $("fav-edit").textContent = favEditing ? "完成" : "編輯";
+    list.forEach((e) => {
+      const wrap = document.createElement("div"); wrap.className = "fav" + (e.pin ? " pinned" : "");
       const b = document.createElement("button"); b.type = "button"; b.title = e.food;
-      const t = document.createElement("b"); t.textContent = e.food; b.appendChild(t);
-      const sm = document.createElement("small"); sm.textContent = (e.nut && e.nut.kcal ? "約 " + e.nut.kcal + " 大卡・" : "") + "吃過 " + e.n + " 次"; b.appendChild(sm);
+      const t = document.createElement("b"); t.textContent = (e.pin ? "📌 " : "") + e.food; b.appendChild(t);
+      const sm = document.createElement("small"); sm.textContent = (e.nut && e.nut.kcal ? "約 " + e.nut.kcal + " 大卡" : "") + (e.nut && e.nut.kcal && e.n ? "・" : "") + (e.n ? "吃過 " + e.n + " 次" : (e.nut && e.nut.kcal ? "" : "釘選")); b.appendChild(sm);
       b.addEventListener("click", () => {
+        if (favEditing) return;
         const meal = { type: guessMeal(), time: nowHM(), food: e.food, feel: "" };
         if (e.nut) meal.nut = { ...e.nut };
         (draft.meals || (draft.meals = [])).push(meal);
@@ -811,8 +876,56 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
         const msg = $("favmsg"); msg.hidden = false; msg.textContent = "已加入：" + meal.type + " " + e.food + (meal.nut ? "（沿用上次的營養估算）" : "");
         clearTimeout(renderFavMeals.t); renderFavMeals.t = setTimeout(() => { msg.hidden = true; }, 4000);
       });
-      box.appendChild(b);
+      wrap.appendChild(b);
+      if (favEditing) {
+        const tools = document.createElement("div"); tools.className = "favtools";
+        const pb = document.createElement("button"); pb.type = "button"; pb.textContent = e.pin ? "取消釘選" : "📌 釘選";
+        pb.addEventListener("click", () => e.pin ? saveFavPrefs(favPins().filter((x) => x.food !== e.food), favHides()) : pinFav(e.food, e.nut));
+        const hb = document.createElement("button"); hb.type = "button"; hb.textContent = "隱藏";
+        hb.addEventListener("click", () => saveFavPrefs(favPins().filter((x) => x.food !== e.food), [...favHides().filter((f) => f !== e.food), e.food]));
+        tools.append(pb, hb); wrap.appendChild(tools);
+      }
+      box.appendChild(wrap);
     });
+    if (favEditing && hide.size) {
+      const r = document.createElement("button"); r.type = "button"; r.className = "linkbtn"; r.textContent = "已隱藏 " + hide.size + " 個・全部顯示";
+      r.addEventListener("click", () => saveFavPrefs(favPins(), []));
+      box.appendChild(r);
+    }
+  }
+  // Inline editor for one meal: changing what was eaten re-runs the nutrition estimate.
+  let editingMeal = null;
+  function mealEditor(m) {
+    const f = document.createElement("div"); f.className = "mealedit";
+    const row = document.createElement("div"); row.className = "row3";
+    const tl = document.createElement("label"); tl.className = "f"; tl.textContent = "餐別";
+    const ty = document.createElement("select"); ["早餐", "午餐", "晚餐", "點心", "飲料", "宵夜"].forEach((o) => { const op = document.createElement("option"); op.textContent = o; ty.appendChild(op); }); ty.value = m.type; tl.appendChild(ty);
+    const hl = document.createElement("label"); hl.className = "f"; hl.textContent = "時間";
+    const tm = document.createElement("input"); tm.type = "time"; tm.value = m.time || ""; hl.appendChild(tm);
+    row.append(tl, hl);
+    const fl = document.createElement("label"); fl.className = "f"; fl.textContent = "吃了什麼";
+    const fd = document.createElement("input"); fd.type = "text"; fd.maxLength = 300; fd.value = m.food; fl.appendChild(fd);
+    const el = document.createElement("label"); el.className = "f"; el.textContent = "吃完感覺";
+    const fe = document.createElement("input"); fe.type = "text"; fe.maxLength = 100; fe.value = m.feel || ""; el.appendChild(fe);
+    const pl = document.createElement("label"); pl.className = "f check";
+    const pc = document.createElement("input"); pc.type = "checkbox"; pc.checked = favPins().some((x) => x.food === m.food); pl.append(pc, document.createTextNode("釘選到「常吃的」"));
+    const acts = document.createElement("div"); acts.className = "acts";
+    const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn primary"; ok.textContent = "儲存修改";
+    const no = document.createElement("button"); no.type = "button"; no.className = "btn"; no.textContent = "取消";
+    acts.append(ok, no);
+    ok.addEventListener("click", () => {
+      const food = fd.value.trim(); if (!food) { fd.focus(); return; }
+      const changed = food !== m.food;
+      m.type = ty.value; m.time = tm.value || ""; m.food = food; m.feel = fe.value.trim();
+      if (changed) { delete m.nut; delete m._err; }
+      editingMeal = null; markDirty(); paintMeals();
+      if (changed) estimate(m);
+      const was = favPins().some((x) => x.food === food);
+      if (pc.checked && !was) pinFav(food, m.nut); else if (!pc.checked && was) saveFavPrefs(favPins().filter((x) => x.food !== food), favHides());
+    });
+    no.addEventListener("click", () => { editingMeal = null; paintMeals(); });
+    f.append(row, fl, el, pl, acts);
+    return f;
   }
   function paintMeals() {
     renderFavMeals();
@@ -840,7 +953,12 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       }
       const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這一餐");
       x.addEventListener("click", () => { draft.meals = draft.meals.filter((q) => q !== m); markDirty(); paintMeals(); });
-      row.append(tag, what, x); box.appendChild(row);
+      const ed = document.createElement("button"); ed.type = "button"; ed.textContent = "✏️"; ed.setAttribute("aria-label", "修改這一餐"); ed.style.fontSize = "15px";
+      ed.addEventListener("click", () => { editingMeal = m; paintMeals(); });
+      const acts = document.createElement("div"); acts.className = "acts2"; acts.append(ed, x);
+      row.append(tag, what, acts);
+      if (editingMeal === m) row.replaceChildren(mealEditor(m));
+      box.appendChild(row);
     });
     paintNutTotal();
   }
@@ -962,6 +1080,13 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   // ---------- water ----------
   const waterGoal = () => (profile && profile.waterGoal) || 8;
   const sleepGoal = () => (profile && profile.sleepGoal) || 7;
+  const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // 睡眠負債: Σ(goal − slept) over the 7 nights ending on `end` that have a recorded sleep.
+  function sleepDebt(end) {
+    let net = 0, n = 0;
+    for (let i = 0; i < 7; i++) { const r = days.get(shift(end, -i)); const m = r ? sleepMin(r.sleep) : null; if (m == null) continue; n++; net += sleepGoal() * 60 - m; }
+    return n ? { min: net, nights: n } : null;
+  }
   const proteinGoal = () => (profile && profile.proteinGoal) || null;
   const nowHM = () => { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); };
   function paintWater() {
@@ -1017,7 +1142,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   function loadDraft() {
     draft = clone(days.get(cur));
     draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
-    dirty = false; clearTimeout(autoTimer); saveFailed = false;
+    dirty = false; clearTimeout(autoTimer); saveFailed = false; editingMeal = null;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
     $("h-more").open = paintMoreSum();
     resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
@@ -1371,6 +1496,28 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { closeMenu(); $("menubtn").focus(); } });
 
+  // 還沒記 chips + 連續記錄 streak on the home page.
+  function paintTodo() {
+    const today = ymd(new Date()), isToday = cur === today, miss = [];
+    const s = draft.sleep || {}, meals = draft.meals || [], h = draft.health || {};
+    if (sleepMin(s) == null && !s.nap) miss.push(["睡眠", "sleep"]);
+    if (isToday) {
+      const hr = new Date().getHours(), has = (t) => meals.some((m) => m.type === t);
+      if (hr >= 10 && !has("早餐")) miss.push(["早餐", "food"]);
+      if (hr >= 14 && !has("午餐")) miss.push(["午餐", "food"]);
+      if (hr >= 20 && !has("晚餐")) miss.push(["晚餐", "food"]);
+    } else if (!meals.length) miss.push(["飲食", "food"]);
+    if (!(draft.water > 0)) miss.push(["喝水", "food"]);
+    if (!h.mood) miss.push(["心情", "body"]);
+    const box = $("todo-chips"); box.innerHTML = "";
+    miss.forEach(([t, pg]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.go = pg; b.textContent = t; box.appendChild(b); });
+    $("todo-label").textContent = miss.length ? (isToday ? "今天還沒記：" : "這天還沒記：") : (isToday ? "今天的都記好了 ✓" : "這天的都記好了 ✓");
+    $("todo-label").parentElement.classList.toggle("done", !miss.length);
+    let n = 0, d = days.has(today) ? today : shift(today, -1);
+    while (days.has(d) && n < 3650) { n++; d = shift(d, -1); }
+    const st = $("streak"); st.hidden = !isToday || n < 2;
+    if (!st.hidden) st.textContent = "🔥 已連續記錄 " + n + " 天" + (days.has(today) ? "" : "，今天記一下就能延續");
+  }
   // Home tiles and menu hints, refreshed whenever the day changes (called from paintSave).
   let openStart = null;
   function paintHome() {
@@ -1379,6 +1526,9 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       const sg = sleepGoal();
       $("h-sleep-big").textContent = m != null ? (m / 60).toFixed(1) + "／" + sg + " 小時" + (m >= sg * 60 ? " ✓" : "") : "—";
       $("h-sleep-sub").textContent = m != null ? s.bed + " → " + s.wake + (naps ? " · 小睡 " + naps + " 分" : "") : (naps ? "小睡 " + naps + " 分" : "還沒有記錄，點這裡填寫");
+      const dbt = sleepDebt(cur), dEl = $("h-sleep-debt");
+      dEl.hidden = !dbt || dbt.nights < 2;
+      if (dbt) { dEl.classList.toggle("rose", dbt.min >= 180); dEl.textContent = dbt.min > 30 ? "近 7 晚睡眠負債：少睡 " + (dbt.min / 60).toFixed(1) + " 小時" : "近 7 晚睡眠充足 👍"; }
       const st = $("h-sleep-state");
       st.hidden = !openStart; if (openStart) st.textContent = "🌙 計時中，從 " + hhmm(new Date(openStart)) + " 開始";
       $("m-sleep").textContent = m != null ? (m / 60).toFixed(1) + " 小時" + (naps ? "・小睡 " + naps + " 分" : "") : (openStart ? "計時中" : "還沒有記錄");
@@ -1398,6 +1548,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       if ((h.symptoms || []).length) bits.push(h.symptoms.join("、"));
       $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
       $("h-body-sub").textContent = bits.length ? bits.join("・") : (h.mood ? "" : "還沒有記錄，點這裡填寫");
+      paintTodo();
       const cy = $("h-cycle"), ci = profile.cycleOff ? null : cycleInfo(cur);
       cy.hidden = !ci; cy.classList.toggle("rose", !!ci && ci.phase === "延遲");
       if (ci) cy.textContent = ci.phase === "延遲" ? "⚠️ 經期比預計晚 " + (-ci.untilNext) + " 天・點這裡看可能原因" : "經期：週期第 " + ci.day + " 天・" + ci.phase;
@@ -1425,6 +1576,89 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     const h = r.health || {}, pd = r.period || {};
     return !!(h.mood || h.energy || h.weight || h.exercise || h.note || (h.workout && h.workout !== "") || (h.symptoms || []).length || pd.flow || pd.pain);
   }
+  // Mood vs sleep / exercise / water over the last 60 days; a pair is shown when both sides have 3+ days.
+  function moodLinks() {
+    const from = shift(ymd(new Date()), -60), recs = [...days.keys()].filter((k) => k >= from).map((k) => days.get(k)).filter((r) => (r.health || {}).mood);
+    const out = [], g = sleepGoal() * 60;
+    const pair = (label, yesName, noName, test) => {
+      const y = recs.filter((r) => test(r) === true).map((r) => r.health.mood), n = recs.filter((r) => test(r) === false).map((r) => r.health.mood);
+      if (y.length < 3 || n.length < 3) return;
+      const a = pastAvg(y), b = pastAvg(n), diff = a - b;
+      out.push(label + "：" + yesName + "的日子心情平均 <b>" + a.toFixed(1) + "</b>（" + y.length + " 天），" + noName + " <b>" + b.toFixed(1) + "</b>（" + n.length + " 天）" + (Math.abs(diff) >= 0.5 ? (diff > 0 ? "，差得蠻多的 👀" : "") : "，差不多"));
+    };
+    pair("😴 睡眠", "睡滿 " + sleepGoal() + " 小時", "沒睡滿", (r) => { const m = sleepMin(r.sleep); return m == null ? null : m >= g; });
+    pair("💪 運動", "有運動", "沒運動", (r) => { const h = r.health || {}; return !!(h.exercise || (h.workout && h.workout !== "rest")); });
+    pair("💧 喝水", "喝水達標", "沒達標", (r) => (r.water || 0) >= waterGoal());
+    if (!out.length) out.push("記錄心情滿幾天後（睡滿和沒睡滿、有運動和沒運動各 3 天以上），這裡會比較心情和睡眠、運動、喝水的關係。");
+    return out;
+  }
+  // 動作進步: parse "4kg×12" / "3x10 8kg" / "12下" into weight (kg) and reps per exercise.
+  function parseSet(v) {
+    const t = String(v || "").replace(/，/g, ",").toLowerCase();
+    const kg = t.match(/(\d+(?:\.\d+)?)\s*(?:kg|公斤)/);
+    let reps = null; const m = t.match(/[x×*]\s*(\d+)/g);
+    if (m) reps = Math.max(...m.map((x) => Number(x.replace(/[^\d]/g, ""))));
+    else { const r = t.match(/(\d+)\s*(?:下|次|reps?)/); if (r) reps = Number(r[1]); }
+    return kg || reps ? { kg: kg ? Number(kg[1]) : null, reps } : null;
+  }
+  function renderProgress() {
+    const box = $("prog"); if (!box) return; box.innerHTML = "";
+    const by = new Map();
+    [...days.keys()].sort().forEach((k) => {
+      const h = days.get(k).health || {};
+      const add = (name, v) => { const p = parseSet(v); if (!name || !p) return; (by.get(name) || by.set(name, []).get(name)).push({ d: k, ...p, raw: String(v) }); };
+      Object.entries(h.sets || {}).forEach(([n, v]) => add(n, v));
+      (h.extra || []).forEach((e) => e && add(e.name, e.detail));
+    });
+    const rows = [...by.entries()].filter(([, a]) => a.length >= 2).sort((a, b) => b[1][b[1].length - 1].d.localeCompare(a[1][a[1].length - 1].d));
+    if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "還沒有足夠的紀錄。在「身體狀況」頁選肌力 A／B，填上每個動作的重量和次數，練 2 次以後這裡就會畫出變化。"; box.appendChild(p); return; }
+    const cs = getComputedStyle(document.documentElement), col = cs.getPropertyValue("--body").trim(), mut = cs.getPropertyValue("--line").trim();
+    rows.forEach(([name, a]) => {
+      const useKg = a.filter((x) => x.kg != null).length >= 2, pts = a.filter((x) => (useKg ? x.kg : x.reps) != null).slice(-12);
+      const val = (x) => useKg ? x.kg : x.reps, vs = pts.map(val), lo = Math.min(...vs), hi = Math.max(...vs);
+      const row = document.createElement("div"); row.className = "prog-row";
+      const b = document.createElement("b"); b.textContent = name;
+      const first = pts[0], last = pts[pts.length - 1], up = val(last) - val(first);
+      const sm = document.createElement("small");
+      sm.textContent = md(first.d) + " " + first.raw + " → " + md(last.d) + " " + last.raw;
+      if (up > 0) { const u = document.createElement("span"); u.className = "up"; u.textContent = "  ↑ " + (useKg ? "+" + +up.toFixed(1) + " kg" : "+" + up + " 下"); sm.appendChild(u); }
+      const svg = svgEl("svg", { viewBox: "0 0 110 40", role: "img", "aria-label": name + (useKg ? " 重量" : " 次數") + "變化" });
+      svg.appendChild(svgEl("line", { x1: 0, x2: 110, y1: 36, y2: 36, stroke: mut, "stroke-width": 1 }));
+      const X = (i) => pts.length === 1 ? 55 : 4 + i * 102 / (pts.length - 1), Y = (v) => hi === lo ? 20 : 34 - (v - lo) / (hi - lo) * 28;
+      svg.appendChild(svgEl("polyline", { points: pts.map((x, i) => X(i) + "," + Y(val(x))).join(" "), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round" }));
+      pts.forEach((x, i) => svg.appendChild(svgEl("circle", { cx: X(i), cy: Y(val(x)), r: i === pts.length - 1 ? 3 : 2, fill: col })));
+      row.append(b, svg, sm); box.appendChild(row);
+    });
+  }
+  // 經期階段模式: per phase, average mood/energy and most common symptoms from your own records.
+  function renderPattern() {
+    const box = $("cy-pattern"); if (!box) return;
+    box.innerHTML = ""; box.hidden = true;
+    if (profile.cycleOff) return;
+    const from = shift(ymd(new Date()), -240), agg = {};
+    [...days.keys()].filter((k) => k >= from).sort().forEach((k) => {
+      const r = days.get(k), h = r.health || {};
+      if (!h.mood && !h.energy && !(h.symptoms || []).length) return;
+      const ci = cycleInfo(k); if (!ci || ci.phase === "延遲") return;
+      const a = agg[ci.phase] || (agg[ci.phase] = { n: 0, mood: [], energy: [], sym: {} });
+      a.n++; if (h.mood) a.mood.push(h.mood); if (h.energy) a.energy.push(h.energy);
+      (h.symptoms || []).forEach((x) => { a.sym[x] = (a.sym[x] || 0) + 1; });
+    });
+    const order = ["月經期", "濾泡期", "排卵期", "黃體期"].filter((ph) => agg[ph] && agg[ph].n >= 3);
+    if (!order.length) return;
+    const line = (ph) => {
+      const a = agg[ph], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).slice(0, 2).filter(([, c]) => c >= 2).map(([x]) => x);
+      return "<b>" + ph + "</b>（" + a.n + " 天）：" + [a.mood.length ? "心情 " + pastAvg(a.mood).toFixed(1) : "", a.energy.length ? "精神 " + pastAvg(a.energy).toFixed(1) : "", top.length ? "常見 " + top.map(escH).join("、") : ""].filter(Boolean).join("・");
+    };
+    let html = '<h3 class="subhead">你的週期模式</h3>' + order.map((ph) => "<p>" + line(ph) + "</p>").join("");
+    const now = cycleInfo(ymd(new Date()));
+    if (now && agg[now.phase] && agg[now.phase].n >= 3) {
+      const a = agg[now.phase], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).filter(([, c]) => c >= 2).map(([x]) => x)[0];
+      const low = a.mood.length && pastAvg(a.mood) < 3;
+      html += '<p class="now">現在是' + now.phase + "。" + (top ? "你這個階段常出現「" + escH(top) + "」，" : "") + (low ? "心情也比較容易低落，對自己溫柔一點、早點休息。" : "照平常的節奏就好。") + "</p>";
+    }
+    box.innerHTML = html; box.hidden = false;
+  }
   function renderPast() {
     if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
     document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
@@ -1440,6 +1674,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       const mean = beds.length ? pastAvg(beds) : null, sd = beds.length >= 3 ? Math.sqrt(pastAvg(beds.map((x) => (x - mean) ** 2))) : null;
       const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
       st = stat(ms.length ? (pastAvg(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(mean != null ? fmt(mean) : "—", "平均上床時間") + stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）");
+      const dbt = sleepDebt(ymd(new Date()));
+      if (dbt && dbt.nights >= 2) st += '<p class="past-note">' + (dbt.min > 30 ? "😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 <b>" + (dbt.min / 60).toFixed(1) + " 小時</b>。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。" : "😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍") + "</p>";
       if (sd != null) st += '<p class="past-note">' + (sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。") + "</p>";
     } else if (pastCat === "food") {
       const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
@@ -1448,6 +1684,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
       const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
       const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
       st = stat(ws.length ? ws[0] : "—", "最近體重（kg）") + stat(mo.length ? pastAvg(mo).toFixed(1) : "—", "近 30 天平均心情（/5）") + stat(ex, "近 30 天運動天數");
+      st += moodLinks().map((t) => '<p class="past-note">' + t + "</p>").join("");
     }
     $("past-stats").innerHTML = st;
     const list = $("pastlist"); list.innerHTML = "";
@@ -1516,6 +1753,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
   const svgEl = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
   function renderHistory() {
     if (page === "past") renderPast();
+    renderProgress(); renderPattern();
     const today = ymd(new Date());
     const nights = []; for (let i = 13; i >= 0; i--) { const d = shift(today, -i); const r = days.get(d); nights.push({ d, m: r ? sleepMin(r.sleep) : null, q: r && r.sleep ? r.sleep.quality : null }); }
     const withM = nights.filter((n) => n.m != null), withQ = nights.filter((n) => n.q);
@@ -2288,6 +2526,55 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
     const msg = $("pf-msg"); msg.hidden = false;
     try { await setMeta("profile", next); profile = next; msg.textContent = "已儲存目標 ✓"; renderWeight(); renderCycle(); paintWater(); renderReport(); paintHome(); paintSettings(); }
     catch (e) { msg.textContent = "儲存失敗，請再試一次"; }
+  });
+
+  // ---------- 給醫師看的摘要: plain-text summary of the last 90 days ----------
+  function doctorSummary() {
+    const today = ymd(new Date()), from = shift(today, -89);
+    const keys = [...days.keys()].filter((k) => k >= from && k <= today).sort(), recs = keys.map((k) => days.get(k));
+    const L = [], avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, f1 = (v) => v == null ? "—" : v.toFixed(1);
+    L.push("【健康摘要】" + from.replace(/-/g, "/") + " – " + today.replace(/-/g, "/") + "（共記錄 " + keys.length + " 天）");
+    if (profile.height) L.push("身高 " + profile.height + " cm");
+    if (!profile.cycleOff) {
+      const ci = cycleInfo(today);
+      L.push("", "■ 月經");
+      if (!ci) L.push("沒有足夠的經期紀錄。");
+      else {
+        const starts = ci.starts.slice(-6);
+        L.push("最近幾次開始日：" + starts.map((d, i) => d.replace(/-/g, "/") + (ci.lens[ci.lens.length - starts.length + i] ? "（" + ci.lens[ci.lens.length - starts.length + i] + " 天）" : "")).join("、"));
+        if (ci.gaps.length) L.push("週期長度：" + ci.gaps.join("、") + " 天（平均 " + ci.cycleLen + " 天）");
+        L.push("上次月經第一天：" + ci.starts[ci.starts.length - 1].replace(/-/g, "/") + "，到今天第 " + ci.day + " 天" + (ci.phase === "延遲" ? "，比預計晚 " + (-ci.untilNext) + " 天" : ""));
+        const pain = recs.filter((r) => (r.period || {}).pain >= 2).length; if (pain) L.push("中等以上經痛：" + pain + " 天");
+      }
+    }
+    const ws = keys.map((k) => ({ d: k, w: (days.get(k).health || {}).weight })).filter((x) => x.w);
+    L.push("", "■ 體重");
+    L.push(ws.length ? (ws.length >= 2 ? ws[0].d.slice(5).replace("-", "/") + " " + ws[0].w + " kg → " + ws[ws.length - 1].d.slice(5).replace("-", "/") + " " + ws[ws.length - 1].w + " kg（" + ((ws[ws.length - 1].w - ws[0].w) >= 0 ? "+" : "") + (ws[ws.length - 1].w - ws[0].w).toFixed(1) + " kg）" : ws[0].w + " kg") : "沒有紀錄");
+    const ib = ibSorted().filter((e) => e.date >= from).pop();
+    if (ib) L.push("InBody " + ib.date.replace(/-/g, "/") + "：" + [ib.weight ? "體重 " + ib.weight + " kg" : "", ib.smm ? "骨骼肌 " + ib.smm + " kg" : "", ib.pbf ? "體脂率 " + ib.pbf + "%" : ""].filter(Boolean).join("、"));
+    const sl = recs.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
+    L.push("", "■ 睡眠");
+    L.push(sl.length ? "平均 " + f1(avg(sl) / 60) + " 小時（" + sl.length + " 晚有紀錄）；少於 6 小時 " + sl.filter((m) => m < 360).length + " 晚" : "沒有紀錄");
+    const mo = recs.map((r) => (r.health || {}).mood).filter(Boolean), en = recs.map((r) => (r.health || {}).energy).filter(Boolean);
+    L.push("", "■ 心情與精神（1 很差 – 5 很好）");
+    L.push(mo.length ? "心情平均 " + f1(avg(mo)) + "，低落以下 " + mo.filter((v) => v <= 2).length + " 天；精神平均 " + f1(avg(en)) : "沒有紀錄");
+    const sym = {}; recs.forEach((r) => ((r.health || {}).symptoms || []).forEach((x) => { sym[x] = (sym[x] || 0) + 1; }));
+    const top = Object.entries(sym).sort((a, b) => b[1] - a[1]);
+    L.push("", "■ 症狀");
+    L.push(top.length ? top.map(([x, c]) => x + " " + c + " 天").join("、") : "沒有記錄症狀");
+    const ex = recs.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
+    L.push("", "■ 運動");
+    L.push("有運動 " + ex + " 天（約每週 " + f1(ex / 90 * 7) + " 天）");
+    const notes = keys.map((k) => { const h = days.get(k).health || {}; return h.note ? k.slice(5).replace("-", "/") + " " + h.note : ""; }).filter(Boolean).slice(-8);
+    if (notes.length) L.push("", "■ 備註", ...notes);
+    L.push("", "（由健康日誌依自行記錄整理，僅供就診參考）");
+    return L.join("\n");
+  }
+  $("dr-copy").addEventListener("click", async () => {
+    const text = doctorSummary(), msg = $("dr-msg"), out = $("dr-out");
+    out.hidden = false; out.value = text; msg.hidden = false;
+    try { await navigator.clipboard.writeText(text); msg.textContent = "已複製，可以貼到訊息或備忘錄，下面是內容預覽"; }
+    catch (e) { out.focus(); out.select(); msg.textContent = "沒辦法直接複製，請長按下面的文字全選後複製"; }
   });
 
   // ---------- backup / restore (copy as JSON text; restore merges, never deletes) ----------
