@@ -22,7 +22,7 @@ const { page, check, menuGo } = require('./helpers');
   check((await p.inputValue('#m-food')) === '', 'input cleared after adding');
   check(!(await p.textContent('#m-food-hint')).includes('雞腿') && (await p.textContent('#m-food-hint')).includes('1 餐'), 'menu hint counts the meal');
   await p.waitForTimeout(1300);
-  const saved = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('dailyRecord.days') || '{}'))[0]);
+  const saved = await p.evaluate(() => Object.values(JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))]))) || '{}'))[0]);
   check(saved && saved.meals && saved.meals[0].food === '雞腿便當（飯半碗）', 'meal auto-saved');
     // delete the meal, then undo
   const before = await p.locator('#meals .meal').count();

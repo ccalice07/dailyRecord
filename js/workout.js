@@ -187,7 +187,7 @@ $("wk-adv-btn").addEventListener("click", async () => {
   wkAdvBusy = true; $("wk-adv-btn").disabled = true;
   msg.textContent = data.workouts.length ? "Claude 正在看你最近 " + data.workouts.length + " 筆運動紀錄…" : "還沒有運動紀錄，Claude 會依今天的狀態給你開始的建議…";
   try {
-    const r = await sample.json(WK_ADV_PROMPT + JSON.stringify(data), { cache: false });
+    const r = await sample.json(WK_ADV_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false });
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 4).map((t) => String(t).slice(0, 220));
     const next = { summary: String(r.summary || "").slice(0, 300), today: String(r.today || "").slice(0, 400), progress: clean(r.progress),
       adjust: clean(r.adjust), recovery: clean(r.recovery), caution: String(r.caution || "").slice(0, 300),

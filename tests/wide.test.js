@@ -7,7 +7,7 @@ const { page, check, menuGo } = require('./helpers');
   for (const [w, h] of [[1280, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.addInitScript(() => {
-      if (localStorage.getItem('dailyRecord.days')) return;
+      if (Object.keys(localStorage).some((k) => k.startsWith('dailyRecord.day.'))) return;
       const t = new Date(), k = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       const o = {}; for (let i = 0; i < 20; i++) { const d = new Date(t); d.setDate(d.getDate() - i);
         o[k(d)] = { date: k(d), sleep: { bed: '00:30', wake: i % 2 ? '07:00' : '08:30' }, water: 5, meals: [{ type: '午餐', food: '便當', nut: { kcal: 650, protein: 25, carbs: 80, fat: 20, fiber: 4, sodium: 1200 } }], health: { mood: 3 + (i % 2), weight: 43 + i / 20, symptoms: [] } }; }

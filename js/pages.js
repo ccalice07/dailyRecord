@@ -24,6 +24,51 @@ document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener(
   applyTheme();
 }));
 
+// ---------- language: 繁體中文 (the source text) or English (js/lib/i18n.js) ----------
+// English replaces the page's text and its placeholder / aria-label / title attributes, and a MutationObserver
+// does the same for text the scripts add later. Anything inside translate="no" (or typed into a field) is left
+// alone. <option> values are pinned to the Chinese text first, so saved records never change language.
+// Switching back to Chinese reloads the page (the originals are not kept).
+let uiLang = "zh";
+try { uiLang = localStorage.getItem("dailyRecord.lang") === "en" ? "en" : "zh"; } catch (e) { reportError("readLang", e); }
+const I18N_ATTRS = ["placeholder", "aria-label", "title"];
+const skipI18n = (el) => !el || el.closest("[translate='no'], script, style, textarea");
+function i18nText(n) {
+  if (skipI18n(n.parentElement)) return;
+  if (n.parentElement.tagName === "OPTION" && !n.parentElement.hasAttribute("value")) n.parentElement.value = n.parentElement.textContent;
+  const t = translateText(n.nodeValue, uiLang); if (t != null && t !== n.nodeValue) n.nodeValue = t;
+}
+function i18nAttrs(el) {
+  if (!el || el.closest("[translate='no']")) return; // a textarea's placeholder is UI text, its value isn't touched
+  for (const a of I18N_ATTRS) { const v = el.getAttribute(a); const t = v && translateText(v, uiLang); if (t != null && t !== v) el.setAttribute(a, t); }
+}
+function i18nTree(node) {
+  if (node.nodeType === 3) { i18nText(node); return; }
+  if (node.nodeType !== 1) return;
+  i18nAttrs(node);
+  node.querySelectorAll("[placeholder], [aria-label], [title]").forEach(i18nAttrs);
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) i18nText(n);
+}
+function startI18n() {
+  document.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.langSet === uiLang)));
+  if (uiLang !== "en") return;
+  root.lang = "en";
+  i18nTree(document.body); document.title = translateText(document.title, "en") || document.title;
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === "childList") m.addedNodes.forEach(i18nTree);
+      else if (m.type === "characterData") i18nText(m.target);
+      else i18nAttrs(m.target);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+}
+document.querySelectorAll("[data-lang-set]").forEach((b) => b.addEventListener("click", async () => {
+  if (b.dataset.langSet === uiLang) return;
+  try { localStorage.setItem("dailyRecord.lang", b.dataset.langSet); } catch (e) { reportError("saveLang", e, "語言設定沒存起來"); return; }
+  if (dirty) await flushSave();
+  location.reload();
+}));
+
 // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
 const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報", set: "目標與設定" };
 const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan", set: "view-set" };
@@ -38,7 +83,7 @@ function show(p, keepScroll) {
   document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
   $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off; $("savebar").hidden = off;
   $("pagename").textContent = PAGES[p];
-  document.title = (PAGES[p] ? PAGES[p] + "・" : "") + "健康日誌";
+  document.title = (PAGES[p] ? (translateText(PAGES[p], uiLang) || PAGES[p]) + (uiLang === "en" ? " · " : "・") : "") + (uiLang === "en" ? "Health Journal" : "健康日誌");
   document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
   if (hist || p === "plan") renderHistory();
   if (past) renderPast();
@@ -97,8 +142,15 @@ function paintTodo() {
 }
 // Home tiles and menu hints, refreshed whenever the day changes (called from paintSave).
 let openStart = null;
+// 異常提醒 (anomalies in js/lib/stats.js): unusual weight change or 3 short nights in a row, for today.
+function paintAlerts() {
+  const box = $("alerts"), a = ready ? anomalies(days, ymd(new Date())) : [];
+  box.hidden = !a.length; box.replaceChildren();
+  a.forEach((x) => { const p = document.createElement("p"); p.textContent = (x.kind === "weight" ? "⚖️ " : "😴 ") + x.text; box.appendChild(p); });
+}
 function paintHome() {
   $("demo-card").hidden = !(ready && metaLoaded && !days.size && !document.documentElement.classList.contains("demo"));
+  paintAlerts();
   try {
     const s = draft.sleep || {}, m = sleepMin(s), naps = s.nap || 0;
     const sg = sleepGoal();

@@ -1,6 +1,7 @@
 {
   "name": "health-journal",
   "private": true,
+  "license": "MIT",
   "description": "健康日誌：用手機記錄睡眠、飲食、喝水和身體狀況的網頁日誌",
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",

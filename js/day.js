@@ -339,32 +339,50 @@ $("hk-go").addEventListener("click", async () => {
   catch (e) { reportError("healthImport", e); msg.textContent = "匯入失敗，請檢查網路後再試一次"; }
   finally { btn.disabled = false; }
 });
+// Links that write data (#sleep, #wake, #water, #hk=…) are meant for the user's own Shortcuts.
+// With a 捷徑安全碼 set (profile.linkKey), only links that carry it (#sleep-<key>, #hk-<key>=…) run by
+// themselves; any other such link asks first, so a link someone else sends can't add records.
+// Without a key, links run as before. The same action twice within 15 s runs once.
+const LINK_NAMES = { sleep: "我要睡了", wake: "我起床了", water: "喝一杯水", hk: "匯入健康 App 的睡眠" };
+let linkAction = null;
 function readHash() {
   const h = location.hash;
-  if (h.startsWith("#hk=")) {
-    let text = ""; try { text = decodeURIComponent(h.slice(4)); } catch (e) { reportError("hkHash", e); }
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* hash stays */ }
-    show("sleep");
-    const go = async () => { try { const m = await importHealthSleep(text); $("savemsg").textContent = m; toast(m); } catch (e) { reportError("healthImport", e, "匯入睡眠失敗，請再試一次"); } };
-    if (ready) go(); else pendingImport = go;
-    return;
-  }
-  if (!["#sleep", "#wake", "#water", "#report"].includes(h)) return;
-  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* sandboxed frame may refuse; the hash just stays */ }
-  if (h === "#report") { tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
-  show(h === "#water" ? "home" : "sleep");
-  if (h === "#water") drinkOne(); else stamp(h === "#sleep" ? "bed" : "wake");
+  if (h === "#report") { clearHash(); tab("hist"); setTimeout(() => $("report-card").scrollIntoView({ block: "start" }), 50); return; }
+  const m = h.match(/^#(sleep|wake|water)(?:-([A-Za-z0-9]+))?$/) || h.match(/^#(hk)(?:-([A-Za-z0-9]+))?=(.*)$/s);
+  if (!m) return;
+  clearHash();
+  let text = "";
+  if (m[1] === "hk") { try { text = decodeURIComponent(m[3]); } catch (e) { reportError("hkHash", e); } }
+  show(m[1] === "water" ? "home" : "sleep");
+  linkAction = { kind: m[1], key: m[2] || "", text };
+  if (ready && metaLoaded) runLinkAction();
+}
+function clearHash() { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* sandboxed frame may refuse; the hash just stays */ } }
+function runLinkAction() {
+  const a = linkAction; linkAction = null; if (!a) return;
+  const go = async () => {
+    try { localStorage.setItem("dailyRecord.lastLink", JSON.stringify({ kind: a.kind, at: Date.now() })); } catch (e) { reportError("lastLink", e); }
+    if (a.kind === "water") drinkOne();
+    else if (a.kind === "hk") { try { const msg = await importHealthSleep(a.text); $("savemsg").textContent = msg; toast(msg); } catch (e) { reportError("healthImport", e, "匯入睡眠失敗，請再試一次"); } }
+    else stamp(a.kind === "sleep" ? "bed" : "wake");
+  };
+  let last = null; try { last = JSON.parse(localStorage.getItem("dailyRecord.lastLink") || "null"); } catch (e) { reportError("lastLink", e); }
+  if (last && last.kind === a.kind && Date.now() - last.at < 15000) { toast("剛剛已經記過「" + LINK_NAMES[a.kind] + "」了"); return; }
+  const key = profile && profile.linkKey;
+  if (!key || a.key === key) { go(); return; }
+  $("linkask-what").textContent = "這個連結要幫你記錄「" + LINK_NAMES[a.kind] + "」，但沒有帶你的捷徑安全碼。要記錄嗎？";
+  $("linkask").hidden = false;
+  $("linkask-yes").onclick = () => { $("linkask").hidden = true; go(); };
+  $("linkask-no").onclick = () => { $("linkask").hidden = true; };
 }
 window.addEventListener("hashchange", readHash);
-let pendingImport = null;
 function markReady() {
   if (ready) return; ready = true;
   readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
-  loadMeta();
+  loadMeta().then(runLinkAction); // the link key lives in the profile
   paintNudge();
   if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   if (pendingWater) { pendingWater = false; drinkOne(); }
-  if (pendingImport) { const f = pendingImport; pendingImport = null; f(); }
 }
 $("del").addEventListener("click", () => { $("del").hidden = true; $("delconfirm").hidden = false; });
 $("del-no").addEventListener("click", () => { $("del").hidden = false; $("delconfirm").hidden = true; });

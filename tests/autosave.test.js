@@ -8,7 +8,7 @@ const { check } = require('./helpers');
   let p = await ctx.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await p.waitForTimeout(500);
-  const ls = () => p.evaluate(() => JSON.parse(localStorage.getItem('dailyRecord.days') || '{}'));
+  const ls = () => p.evaluate(() => JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))]))) || '{}'));
   const today = await p.inputValue('#date');
   console.log('start msg:', await p.textContent('#savemsg'), '| retry hidden:', await p.isHidden('#save'));
   await p.click('#menubtn'); await p.click('#menu [data-go="body"]');

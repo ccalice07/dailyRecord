@@ -26,7 +26,7 @@ const { page, check, menuGo, local } = require('./helpers');
   const stored = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.') && !['dailyRecord.page', 'dailyRecord.theme', 'dailyRecord.errors'].includes(k)), keysBefore).then((a) => a.filter((k) => !keysBefore.includes(k)));
   check(stored.length === 0, 'nothing written to storage: ' + stored.join(','));
   check(!dbUsed, 'real account never opened');
-  check(await p.evaluate(() => localStorage.getItem('dailyRecord._schema')) === JSON.stringify({ v: 1 }) && await p.evaluate(() => !localStorage.getItem('dailyRecord.days')), 'stored data unchanged');
+  check(await p.evaluate(() => localStorage.getItem('dailyRecord._schema')) === JSON.stringify({ v: 1 }) && await p.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('dailyRecord.day.'))), 'stored data unchanged');
   await p.click('#demo-exit'); await p.waitForTimeout(600);
   check(!(await p.isVisible('#demobar')) && await p.evaluate(() => days.size) === 0, 'leaving demo returns to the empty journal');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();

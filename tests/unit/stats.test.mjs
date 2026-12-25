@@ -23,3 +23,25 @@ test("sleepDebtOf counts only recorded nights", () => {
   assert.deepEqual(sleepDebtOf(d, "2026-01-07", 420), { min: 60 - 60, nights: 2 });
   assert.equal(sleepDebtOf(new Map(), "2026-01-07", 420), null);
 });
+
+import { anomalies } from "../../js/lib/stats.js";
+test("anomalies: weight over 2% in 7 days, 3 short nights", () => {
+  const d = new Map([
+    ["2026-01-01", { health: { weight: 60 } }],
+    ["2026-01-05", { health: { weight: 61.5 } }, ],
+    ["2026-01-05", { health: { weight: 61.5 }, sleep: { bed: "02:00", wake: "06:30" } }],
+    ["2026-01-06", { sleep: { bed: "01:00", wake: "05:30" } }],
+    ["2026-01-07", { sleep: { bed: "03:00", wake: "07:00" } }],
+  ]);
+  const a = anomalies(d, "2026-01-07");
+  assert.deepEqual(a.map((x) => x.kind), ["weight", "sleep"]);
+  assert.match(a[0].text, /4 天內增加 1\.5 kg（2\.5%）/);
+  assert.match(a[1].text, /4\.5、4\.5、4\.0/);
+});
+test("anomalies: normal changes and a missing night say nothing", () => {
+  const d = new Map([
+    ["2026-01-01", { health: { weight: 60 } }], ["2026-01-07", { health: { weight: 60.9 } }],
+    ["2026-01-06", { sleep: { bed: "01:00", wake: "05:30" } }], ["2026-01-07", { health: { weight: 60.9 }, sleep: { bed: "01:00", wake: "05:00" } }],
+  ]);
+  assert.deepEqual(anomalies(d, "2026-01-07"), []);
+});

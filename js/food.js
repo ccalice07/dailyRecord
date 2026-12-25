@@ -194,7 +194,7 @@ async function estimate(m) {
   if (!sample || m._busy) return;
   m._busy = true; delete m._err; paintMeals();
   try {
-    const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food }], { modelTier: "quick" });
+    const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food + aiLangNote(uiLang) }], { modelTier: "quick" });
     if (m.nut && m.nut.manual) { delete m._busy; return; } // corrected by hand while Claude was working
     m.nut = { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) };
     delete m._busy;
@@ -252,7 +252,7 @@ $("m-photo").addEventListener("change", async () => {
   const hint = $("m-food").value.trim();
   try {
     let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
-    const r = await sample.json(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : ""), { images: [blob] });
+    const r = await sample.json(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : "") + aiLangNote(uiLang), { images: [blob] });
     if (!r || r.is_food === false || !r.food) { msg.textContent = "照片裡好像沒有食物，換一張再試，或直接用文字記錄"; return; }
     if (day !== cur) { msg.textContent = "已切換到別天，這次結果沒有加入"; return; }
     const meal = { type, time, food: String(r.food).slice(0, 300), feel: $("m-feel").value.trim(), fromPhoto: true,

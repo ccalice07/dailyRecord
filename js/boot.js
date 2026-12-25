@@ -1,7 +1,7 @@
 // 健康日誌 — startup: local or claude.ai storage, live sync.
 // Loaded by index.html as a classic script; all files share one global scope.
 // ---------- boot ----------
-applyTheme();
+applyTheme(); startI18n();
 paintDate(); $("m-type").value = guessMeal(); loadDraft();
 { let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) { /* storage blocked: start on home */ } show(p, true); }
 window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });

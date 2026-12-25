@@ -39,9 +39,19 @@ function toast(msg) {
 }
 
 // ---------- local fallback ----------
-const LKEY = "dailyRecord.days";
-const loadLocal = () => { try { const o = JSON.parse(localStorage.getItem(LKEY) || "{}"); Object.entries(o).forEach(([k, v]) => days.set(k, v)); } catch (e) { reportError("loadLocal", e, "這支手機上的紀錄讀不出來，請到「資料備份」檢查"); } };
-const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify(Object.fromEntries(days))); return true; } catch (e) { reportError("saveLocal", e); return false; } };
+// One localStorage key per day (dailyRecord.day.YYYY-MM-DD), so a save rewrites only the days that changed
+// (DayMap tracks them) instead of serializing every day. LKEY is the old single-blob format: it is read once,
+// split into day keys and removed.
+const LKEY = "dailyRecord.days", DKEY = "dailyRecord.day.";
+const loadLocal = () => { try {
+  const old = localStorage.getItem(LKEY);
+  if (old) { const o = JSON.parse(old) || {}; Object.entries(o).forEach(([k, v]) => localStorage.setItem(DKEY + k, JSON.stringify(v))); localStorage.removeItem(LKEY); }
+  for (const k of Object.keys(localStorage)) if (k.startsWith(DKEY)) days.set(k.slice(DKEY.length), JSON.parse(localStorage.getItem(k)));
+  days.takeTouched();
+} catch (e) { reportError("loadLocal", e, "這支手機上的紀錄讀不出來，請到「資料備份」檢查"); } };
+const saveLocal = () => { const todo = [...days.takeTouched()]; try {
+  while (todo.length) { const k = todo[0]; if (days.has(k)) localStorage.setItem(DKEY + k, JSON.stringify(days.get(k))); else localStorage.removeItem(DKEY + k); todo.shift(); }
+  return true; } catch (e) { todo.forEach((k) => days.touch(k)); /* retried on the next save */ reportError("saveLocal", e); return false; } };
 
 // ---------- builders ----------
 function scale(el, labels, get, set) {
@@ -146,7 +156,7 @@ async function runMigrations() {
     const from = st && Number.isFinite(st.v) ? st.v : days.size ? 0 : SCHEMA_VERSION;
     if (from >= SCHEMA_VERSION) { if (!st) await setMeta("schema", { v: SCHEMA_VERSION }); return; }
     const changed = migrateDays(days, from);
-    for (const k of changed) { const r = days.get(k); if (mode === "db") await col.doc(k).set(r); }
+    for (const k of changed) { const r = days.get(k); days.touch(k); if (mode === "db") await col.doc(k).set(r); } // edited in place: mark it for saveLocal
     if (mode !== "db" && changed.size && !saveLocal()) throw new Error("local storage full");
     await setMeta("schema", { v: SCHEMA_VERSION });
   } catch (e) { reportError("migrate", e); } // retried on the next open; the app still reads old formats

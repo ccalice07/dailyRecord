@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   };
   const at = (p, h, m, d = 5) => p.evaluate(([d, h, m]) => { window.__now = new Date(2026, 11, d, h, m).getTime(); }, [d, h, m]);
   const hash = async (p, h) => { await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(400); };
-  const st = (p) => p.evaluate(() => ({ days: JSON.parse(localStorage.getItem('dailyRecord.days') || '{}'), open: localStorage.getItem('dailyRecord.sleepStart'), last: JSON.parse(localStorage.getItem('dailyRecord.lastStamp') || 'null') }));
+  const st = (p) => p.evaluate(() => ({ days: JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))]))) || '{}'), open: localStorage.getItem('dailyRecord.sleepStart'), last: JSON.parse(localStorage.getItem('dailyRecord.lastStamp') || 'null') }));
 
   // 1: page left open on 12-04 with unsaved change, sleep then wake next morning via hashchange
   let p = await mk();
