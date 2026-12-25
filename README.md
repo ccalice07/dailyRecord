@@ -156,6 +156,9 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 
 ## 開啟 GitHub Pages
 
+GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages 頁面只會顯示「Upgrade or make this repository public」）。
+
+0. 先把倉庫改成公開：**Settings → General → 最下方 Danger Zone → Change visibility → Make public**。公開的只有程式碼；每個人的紀錄存在 Claude 帳號或自己的手機裡，不在倉庫中。
 1. 打開倉庫的 **Settings → Pages**。
 2. **Source** 選「Deploy from a branch」。
 3. **Branch** 選 `main`，資料夾選 `/ (root)`，按 **Save**。
