@@ -92,6 +92,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .savebar .in { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
 .savebar .msg { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
+.savebar { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.savebar .in { min-height: 28px; }
+.savebar .msg.bad { color: var(--danger); }
 .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); padding-inline: 22px; }
 .btn.primary:disabled { opacity: .45; cursor: default; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
@@ -593,7 +596,7 @@ header { position: sticky; }
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
 <div class="savebar" id="savebar">
-  <div class="in"><span class="msg" id="savemsg">還沒有變更</span><button class="btn primary" id="save" disabled>儲存</button></div>
+  <div class="in"><span class="msg" id="savemsg">還沒有變更</span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
 
 <script>
@@ -865,7 +868,7 @@ header { position: sticky; }
     if (!ready) { pendingWater = true; $("savemsg").textContent = "讀取紀錄後會記一杯水…"; return; }
     const today = ymd(new Date());
     if (cur !== today) {
-      if (dirty) { $("savemsg").textContent = "目前這天有未儲存的變更，請先儲存再記錄喝水"; return; }
+      if (dirty && !(await flushSave())) { $("savemsg").textContent = "目前這天的變更存不起來，請稍後再記錄喝水"; return; }
       cur = today; paintDate(); loadDraft();
     }
     draft.water = Math.min(30, (draft.water || 0) + 1);
@@ -879,7 +882,7 @@ header { position: sticky; }
   function loadDraft() {
     draft = clone(days.get(cur));
     draft.sleep = draft.sleep || {}; draft.period = draft.period || {}; draft.health = draft.health || {}; draft.health.symptoms = draft.health.symptoms || []; draft.meals = draft.meals || [];
-    dirty = false;
+    dirty = false; clearTimeout(autoTimer); saveFailed = false;
     FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
     resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
     $("del").hidden = !days.has(cur); $("delconfirm").hidden = true;
@@ -891,14 +894,14 @@ header { position: sticky; }
     $("weekday").textContent = cur === today ? "今天" : WEEK[d.getDay()];
     $("next").disabled = cur >= today;
   }
-  function goto(d) {
-    if (dirty && !confirmLeave()) return;
+  async function goto(d) {
+    if (dirty && !(await flushSave()) && !confirmLeave()) return;
     cur = d; paintDate(); loadDraft();
   }
   let leaveArmed = false;
   function confirmLeave() {
     if (leaveArmed) { leaveArmed = false; return true; }
-    leaveArmed = true; $("savemsg").textContent = "這天還沒儲存，再按一次會放棄變更";
+    leaveArmed = true; $("savemsg").textContent = "這天的變更存不起來，再按一次會放棄變更";
     setTimeout(() => { leaveArmed = false; paintSave(); }, 4000);
     return false;
   }
@@ -907,12 +910,18 @@ header { position: sticky; }
   $("date").addEventListener("change", () => { const v = $("date").value; if (v) goto(v); else paintDate(); });
 
   // ---------- save / delete ----------
-  function markDirty() { dirty = true; paintSave(); }
+  // Auto-save: every change is saved ~1s after the last edit, and right away when leaving the page.
+  let editVer = 0, autoTimer = null, saveFailed = false;
+  function markDirty() { dirty = true; editVer++; saveFailed = false; paintSave(); clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); }
+  function flushSave() { clearTimeout(autoTimer); return dirty ? saveDraft() : saveChain.then(() => true, () => true); }
   function paintSave() {
-    $("save").disabled = !dirty || saving;
-    $("savemsg").textContent = saving ? "儲存中…" : dirty ? "有尚未儲存的變更" : days.has(cur) ? "已儲存" : "這天還沒有紀錄";
+    $("save").hidden = !saveFailed || saving;
+    $("savemsg").classList.toggle("bad", saveFailed && !saving);
+    $("savemsg").textContent = saving ? "儲存中…" : saveFailed ? "儲存失敗，會自動再試一次" : dirty ? "編輯中，會自動儲存…" : days.has(cur) ? "已自動儲存 ✓" : "這天還沒有紀錄，填了就會自動儲存";
     paintHome();
   }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) flushSave(); });
+  window.addEventListener("pagehide", () => { if (dirty) flushSave(); });
   function isEmpty(d) {
     return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
       !(d.period && (d.period.flow > 0 || d.period.pain > 0)) &&
@@ -928,8 +937,18 @@ header { position: sticky; }
   function saveDraft() { saveChain = saveChain.then(doSave, doSave); return saveChain; }
   async function doSave() {
     if (!dirty) return true;
-    if (isEmpty(draft)) { $("savemsg").textContent = "還沒有填任何內容"; return false; }
-    const date = cur;
+    clearTimeout(autoTimer);
+    const date = cur, ver = editVer;
+    if (isEmpty(draft)) {
+      // Everything was cleared: drop the day instead of keeping an empty record.
+      if (!days.has(date)) { dirty = false; paintSave(); return true; }
+      try {
+        if (mode === "db") await col.doc(date).delete();
+        days.delete(date); if (mode !== "db") saveLocal();
+        if (date === cur && ver === editVer) { dirty = false; $("del").hidden = true; }
+        saveFailed = false; paintSave(); renderHistory(); return true;
+      } catch (e) { saveFailed = true; paintSave(); autoTimer = setTimeout(() => saveDraft(), 5000); return false; }
+    }
     const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
     body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
     if (body.health && Array.isArray(body.health.extra)) {
@@ -940,17 +959,18 @@ header { position: sticky; }
     try {
       if (mode === "db") await col.doc(date).set(body);
       else { days.set(date, body); if (!saveLocal()) throw { code: "local" }; }
-      days.set(date, body); saving = false;
-      if (date === cur) { dirty = false; $("del").hidden = false; }
-      paintSave(); $("savemsg").textContent = "已儲存 ✓"; renderHistory();
+      days.set(date, body); saving = false; saveFailed = false;
+      if (date === cur) { $("del").hidden = false; if (ver === editVer) dirty = false; else { clearTimeout(autoTimer); autoTimer = setTimeout(() => saveDraft(), 1000); } }
+      paintSave(); renderHistory();
       return true;
     } catch (e) {
-      saving = false; paintSave();
-      $("savemsg").textContent = e && e.code === "quota_exceeded" ? "儲存空間已滿，請刪除一些舊紀錄" : "儲存失敗，請檢查網路後再按一次";
+      saving = false; saveFailed = true; paintSave();
+      if (e && e.code === "quota_exceeded") $("savemsg").textContent = "儲存空間已滿，請刪除一些舊紀錄";
+      else { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (dirty) saveDraft(); }, 5000); }
       return false;
     }
   }
-  $("save").addEventListener("click", () => saveDraft());
+  $("save").addEventListener("click", () => { clearTimeout(autoTimer); saveDraft(); });
 
   // ---------- one-tap bed / wake stamps (also #sleep / #wake links for phone automations) ----------
   // Each "我要睡了" opens a sleep segment, each "我起床了" closes it. A closed segment of 3h+ that is
@@ -1021,7 +1041,7 @@ header { position: sticky; }
         // Woke at the first alarm, then slept on: a later wake within 3 h extends that same sleep.
         const L = state.last;
         if (L && L.kind === "wake" && L.ok && L.seg && L.seg.day === d && now - new Date(L.at) <= 3 * 3600000 && now > new Date(L.at)) {
-          if (!(await toToday())) { const msg = "前一天（" + cur + "）有變更存不起來，請先儲存再按一次「我起床了」"; tell(msg); await noteLast(null, { kind, at, ok: false, msg, seg: L.seg }); return; }
+          if (!(await toToday())) { const msg = "前一天（" + cur + "）有變更存不起來，請檢查網路後再按一次「我起床了」"; tell(msg); await noteLast(null, { kind, at, ok: false, msg, seg: L.seg }); return; }
           const s = draft.sleep, end = hhmm(now), add = Math.round((now - new Date(L.at)) / 60000);
           let hit = null;
           if (L.seg.main && s.bed === L.seg.start && s.wake === L.seg.end) { s.wake = end; hit = sleepMin(s); }
@@ -1042,7 +1062,7 @@ header { position: sticky; }
       if (mins < 15) { const msg = "這次只有 " + mins + " 分鐘，不列入紀錄"; tell(msg); await noteLast(null, { kind, at, ok: true, msg }); return; }
       if (mins > 18 * 60) { const msg = "入睡時間 " + hhmm(start) + " 已超過 18 小時，可能忘了按起床，這次不列入，請手動填寫"; tell(msg); await noteLast(null, { kind, at, ok: false, msg }); return; }
       if (!(await toToday())) {
-        const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請先儲存再按一次「我起床了」";
+        const msg = "前一天（" + cur + "）有變更存不起來，入睡時間 " + hhmm(start) + " 還保留著，請檢查網路後再按一次「我起床了」";
         tell(msg); await noteLast(startIso, { kind, at, ok: false, msg }); return;
       }
       const backup = clone(draft.sleep);
@@ -1261,7 +1281,7 @@ header { position: sticky; }
     const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
     if (!all.length) {
       const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
-      p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫並儲存後，就會出現在這裡。";
+      p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫後（會自動儲存），就會出現在這裡。";
       list.appendChild(p); $("past-more").hidden = true; return;
     }
     all.slice(0, pastN).forEach((k) => {
@@ -1478,7 +1498,7 @@ header { position: sticky; }
       const x = document.createElement("button"); x.type = "button"; x.textContent = "刪除";
       x.addEventListener("click", async () => {
         if (!x.classList.contains("confirm")) { x.classList.add("confirm"); x.textContent = "確定刪除？"; return; }
-        if (dirty) { ppMsg("有未儲存的每日紀錄，請先儲存"); return; }
+        if (dirty && !(await flushSave())) { ppMsg("每日紀錄存不起來，請稍後再試"); return; }
         x.disabled = true;
         try {
           let d = s, n = 0;
@@ -1499,7 +1519,7 @@ header { position: sticky; }
     if (!s) { ppMsg("請先選開始日期"); return; }
     if (s > today) { ppMsg("開始日期不能是未來的日子"); return; }
     if (!(n >= 1 && n <= 10)) { ppMsg("持續天數請填 1 到 10 天"); return; }
-    if (dirty) { ppMsg("有未儲存的每日紀錄，請先儲存"); return; }
+    if (dirty && !(await flushSave())) { ppMsg("每日紀錄存不起來，請稍後再試"); return; }
     const btn = $("pp-add"); btn.disabled = true;
     try {
       let count = 0;
@@ -2169,7 +2189,7 @@ header { position: sticky; }
   // ---------- boot ----------
   paintDate(); $("m-type").value = guessMeal(); loadDraft();
   { let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) {} show(p, true); }
-  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
 
   function useLocal(reason) {
     mode = "local"; loadLocal(); $("localnote").hidden = false;
