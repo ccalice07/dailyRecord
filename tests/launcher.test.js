@@ -16,7 +16,7 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
       const xs = [...g.children].filter((c) => c.offsetParent).map((c) => Math.round(c.getBoundingClientRect().left));
       return new Set(xs).size;
     }));
-    check(cols.every((n) => n === 4), w + 'px: every grid has 4 columns: ' + cols);
+    check(cols.join() === '3,4,4', w + 'px: grids line up (3 daily icons, then 4 columns): ' + cols);
     check(await p.evaluate(() => [...document.querySelectorAll('.ic')].filter((c) => c.offsetParent).every((c) => c.scrollWidth <= c.clientWidth + 1)), w + 'px: labels fit');
     // Measured on the label itself: text cut with "…" doesn't make the button wider. English names are longer.
     const cut = () => p.evaluate(() => [...document.querySelectorAll('.ic-label')].filter((l) => l.offsetParent && (l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight + 1)).map((l) => l.textContent));
@@ -28,7 +28,7 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
 
     check(await p.isVisible('.profile') && (await p.textContent('#profile-sub')).includes('月'), 'profile strip with today');
     const icons = await p.$$eval('.ic', (bs) => bs.map((x, i) => ({ i, go: x.dataset.go, jump: x.dataset.jump || '', cat: x.dataset.pastcat || '', label: x.textContent.trim() })));
-    check(icons.length === 14, '14 icons: ' + icons.map((x) => x.label).join(' '));
+    check(icons.length === 12, '12 icons: ' + icons.map((x) => x.label).join(' '));
     for (const ic of icons) {
       await p.locator('.ic').nth(ic.i).tap(); await p.waitForTimeout(500);
       const page = await p.evaluate(() => document.body.dataset.page);
@@ -49,7 +49,9 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
     // 男性: no 經期 icon, the grid still lines up
     await p.evaluate(() => { localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'm', introDone: true })); });
     await p.reload(); await require('./helpers').ready(p);
-    check(await p.isHidden('.ic[data-jump="#period-card"]'), '男性: no 經期 icon');
+    // read through display (the page after reload may not be 首頁, and innerText of a hidden element is its whole text)
+    const bl = await p.evaluate(() => [...document.querySelectorAll('.ic[data-go="body"] .ic-label span')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => s.textContent).join(''));
+    check(bl === '身體狀況', '男性: 身體狀況 without 經期: ' + bl);
     check(!errs.length, 'no page errors: ' + errs.join(' | '));
     await ctx.close();
   }
