@@ -76,6 +76,20 @@ const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view
 let page = "home";
 const HISTORY_PAGES = ["past", "hist", "plan", "body"];
 let historyStale = false, homeQueued = false;
+// Phone back button (Android 返回鍵, iPhone swipe back): pages here are sections of one document, so without this
+// "back" leaves the app. One guard entry in the browser history (same address, so no hashchange) turns it into
+// "back to 首頁" or "close the ☰ menu". On 首頁 back leaves as usual. A sandboxed frame may refuse; then nothing changes.
+let backGuard = false, backSkip = false, backPopping = false;
+function armBack() { if (backGuard) return; try { history.pushState({ hj: "back" }, ""); backGuard = true; } catch (e) { /* refused: plain back */ } }
+function dropBack() { if (!backGuard || backPopping) return; backGuard = false; backSkip = true; try { history.back(); } catch (e) { backSkip = false; } }
+window.addEventListener("popstate", () => {
+  if (backSkip) { backSkip = false; return; } // our own dropBack()
+  backGuard = false; backPopping = true;
+  try {
+    if (!$("menu").hidden) { closeMenu(); if (page !== "home") armBack(); }
+    else if (page !== "home") show("home");
+  } finally { backPopping = false; }
+});
 function show(p, keepScroll) {
   if (!(p in PAGES)) p = "home";
   // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
@@ -100,14 +114,20 @@ function show(p, keepScroll) {
   if (byUser) $("apptitle").focus({ preventScroll: true });
   paintTotop();
   try { localStorage.setItem("dailyRecord.page", p); } catch (e) { reportError("savePage", e); }
+  if (p !== "home") armBack(); else dropBack(); // back button: see armBack()
 }
 function tab(which) { show(which === "hist" ? "hist" : (which === "day" ? "home" : which)); }
 function openMenu() {
   paintHome();
   $("menu").hidden = false; $("menubtn").setAttribute("aria-expanded", "true");
+  armBack(); // back closes the menu
 }
 
-function closeMenu() { $("menu").hidden = true; $("menubtn").setAttribute("aria-expanded", "false"); }
+function closeMenu() {
+  const was = !$("menu").hidden;
+  $("menu").hidden = true; $("menubtn").setAttribute("aria-expanded", "false");
+  if (was && page === "home") dropBack(); // closed by hand on 首頁: back leaves again
+}
 $("menubtn").addEventListener("click", (e) => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); });
 document.addEventListener("click", (e) => {
   const go = e.target.closest("[data-go]");
