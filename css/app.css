@@ -40,8 +40,13 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 calc(var(--bottom) + 120px); }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+/* Until the records and settings are loaded (markReady() in js/day.js adds .ready), the page below the header stays
+   hidden, so notes and cards that appear with the data don't push it down. After 1 s it shows anyway, in CSS alone,
+   so a slow connection or a failed script never leaves it blank. */
+body:not(.ready) main { visibility: hidden; animation: reveal 0s 1s forwards; }
+@keyframes reveal { to { visibility: visible; } }
 
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: grid; gap: 10px; }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } /* minmax(0, …): the date bar may shrink on 320 px phones */
 .titlebar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
 .status { font-size: 12px; color: var(--muted); }
@@ -337,7 +342,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .waterbox { padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
 .favs { display: grid; gap: 6px; }
 .favchips button { display: grid; text-align: left; gap: 0; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: var(--meal-soft); color: var(--ink); border: 1px solid transparent; font: inherit; cursor: pointer; max-width: 100%; }
-.favchips button b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.favchips button b { font-weight: 500; max-width: 14em; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .favchips button small { font-size: 12px; color: var(--meal); }
 .todo { display: grid; gap: 8px; margin-top: 14px; }
 .streak { margin: 0; font-size: 14px; font-weight: 500; }
@@ -411,6 +416,7 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .alerts p { margin: 0; font-size: 14px; }
 .alerts p + p { margin-top: 8px; }
 .datebar input[type="date"] { height: 40px; } /* matches the ‹ › buttons */
+@media (max-width: 359px) { .datebar { gap: 4px; } .datebar input[type="date"] { padding-inline: 6px; } } /* room for the whole date */
 .fatal { margin: 16px; padding: 16px; border-radius: 14px; background: #fff3f5; color: #5a1a2c; border: 1px solid #e3a3b5; font-size: 15px; }
 .fatal[hidden] { display: none; }
 .fatal p { margin: 6px 0; }
@@ -440,9 +446,9 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .intro-step { margin: 0; color: var(--muted); font-size: 13px; }
 .intro-btns { display: flex; justify-content: space-between; gap: 8px; }
 .intro-btns .btn { min-height: 44px; min-width: 96px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--bg); border-radius: 12px; }
-.seg button { font: inherit; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+/* Inside .intro only: 過往記錄 has its own three-column .seg above. One equal column per button here. */
+.intro .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--bg); }
+.intro .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
 .savebar[hidden], .status[hidden] { display: none; }
 
 /* ---------- icon home (js/launcher.js) ---------- */
@@ -457,12 +463,11 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .launch-h { margin: 0 4px 10px; font-size: 15px; font-weight: 600; }
 .today-h { margin: 4px 4px 10px; }
 .ic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
-.ic { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 2px 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ic { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ic:active .ic-box { transform: scale(.94); }
 .ic-box { width: 56px; height: 56px; max-width: 100%; aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center; transition: transform .1s; }
 .ic-box svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* up to two lines (English labels are longer), never cut mid-word with … */
-.ic-label { font-size: 12.5px; line-height: 1.25; text-align: center; max-width: 100%; min-height: 2.5em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ic-label { font-size: 12.5px; line-height: 1.25; text-align: center; text-wrap: balance; max-width: 100%; overflow-wrap: break-word; } /* wraps: the English names are longer */
 .c-s { background: var(--night-soft); color: var(--night); }
 .c-m { background: var(--meal-soft); color: var(--meal); }
 .c-h { background: var(--body-soft); color: var(--body); }
