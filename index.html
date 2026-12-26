@@ -144,6 +144,11 @@
       <span class="avatar" aria-hidden="true"><svg><use href="#i-user"/></svg></span>
       <span class="profile-t"><b>嗨，今天也記錄一下吧</b><small id="profile-sub"></small></span>
     </section>
+    <div class="water-nudge yday" id="yday" data-page="home" hidden>
+      <span id="yday-t">昨天還沒記，要補一下嗎？</span>
+      <button class="btn" id="yday-go" type="button">補記昨天</button>
+      <button class="linkbtn" id="yday-x" type="button" aria-label="今天不再提醒">✕</button>
+    </div>
     <section class="launch" data-page="home" aria-labelledby="lh-rec">
       <h2 class="launch-h" id="lh-rec">每日紀錄</h2>
       <div class="ic-grid">
@@ -422,6 +427,7 @@
       <h2><span class="dot" style="background:var(--night)"></span>資料備份</h2>
       <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。換帳號或資料出問題時，再貼回來還原。</p>
       <button class="btn primary" id="bk-copy" type="button">📋 複製全部紀錄</button>
+      <button class="btn" id="bk-csv" type="button">📊 匯出表格（CSV，Excel 可開）</button>
       <p class="fieldlabel" id="bk-msg" role="status" hidden></p>
       <textarea id="bk-out" readonly hidden aria-label="備份內容"></textarea>
       <details class="more" id="bk-restore">
@@ -440,7 +446,7 @@
         <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
         <div class="more-in privacy-text">
           <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間，都是選填）。不收集姓名、生日、位置或通訊錄。</p>
-          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡。</p>
+          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。</p>
           <p><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields">
             <li>估算營養：餐別和你寫的餐點文字。</li>
@@ -501,6 +507,14 @@
       <div class="wk-week" id="wk-week"></div>
       <p class="wk-count" id="wk-count"></p>
       <p class="wk-hint" id="wk-today"></p>
+      <details class="more" id="wk-plan-edit">
+        <summary><span>自訂每週課表</span><small>依你的作息安排哪天練什麼</small></summary>
+        <div class="more-in">
+          <div class="wk-plan-grid" id="wk-plan-days"></div>
+          <div class="wk-plan-btns"><button class="btn primary" id="wk-plan-save" type="button">儲存課表</button><button class="btn" id="wk-plan-reset" type="button">恢復預設</button></div>
+          <p class="fieldlabel" id="wk-plan-msg" role="status" hidden></p>
+        </div>
+      </details>
       <details class="wk-detail">
         <summary>肌力 A／B 的動作和做法</summary>
         <div id="wk-plans"></div>

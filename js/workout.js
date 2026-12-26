@@ -13,7 +13,10 @@ const WORKOUTS = {
   rest: { name: "休息", full: "休息", min: 0, ex: [] },
 };
 const WK_ORDER = ["A", "B", "cardio", "stretch", "rest"];
-const WEEK_PLAN = ["rest", "A", "stretch", "B", "rest", "A", "cardio"]; // by getDay(): 日一二三四五六
+const DEFAULT_PLAN = ["rest", "A", "stretch", "B", "rest", "A", "cardio"]; // by getDay(): 日一二三四五六
+// The user's own week (目標與設定 → 每週課表, profile.weekPlan), else the default. Unknown entries fall back per day.
+const weekPlan = () => { const w = profile && profile.weekPlan; return DEFAULT_PLAN.map((d, i) => (Array.isArray(w) && WORKOUTS[w[i]] ? w[i] : d)); };
+const planOn = (date) => weekPlan()[parse(date).getDay()];
 const PHASE_WORKOUT = {
   "月經期": "月經期：前 2–3 天改做散步、伸展或瑜伽就好，經痛或量多就休息。",
   "濾泡期": "濾泡期：體力最好的時候，可以試著加重量或多做幾下。",
@@ -46,7 +49,7 @@ function lastSet(name, before) {
 function paintWorkout() {
   const h = draft.health, k = h.workout;
   [...$("wk-type").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"));
-  const planned = WEEK_PLAN[parse(cur).getDay()], tip = phaseWorkoutTip(cur);
+  const planned = planOn(cur), tip = phaseWorkoutTip(cur);
   $("wk-hint").textContent = "計畫：" + WEEK[parse(cur).getDay()] + "排的是「" + WORKOUTS[planned].full + "」" + (tip ? "。" + tip : "");
   const box = $("wk-sets"); box.innerHTML = "";
   const ex = k ? WORKOUTS[k].ex : [];
@@ -151,7 +154,7 @@ function workoutData() {
       energy_1to5: h.energy, mood_1to5: h.mood, symptoms: (h.symptoms || []).length ? h.symptoms : undefined,
       period_flow: t.period && t.period.flow > 0 ? FLOW[t.period.flow] : undefined, period_pain: t.period && t.period.pain > 0 ? PAIN[t.period.pain] : undefined,
       logged_workout: h.workout && WORKOUTS[h.workout] ? WORKOUTS[h.workout].full : undefined },
-    plan_today: WORKOUTS[WEEK_PLAN[parse(today).getDay()]].full,
+    plan_today: WORKOUTS[planOn(today)].full,
     workouts, week_counts: weekCounts,
     inbody: ibSorted().slice(-2).map((e) => ({ date: e.date, weight: e.weight, smm: e.smm, fatMass: e.fatMass, pbf: e.pbf })),
     cycle: ci ? { cycle_day: ci.day, phase: ci.phase } : undefined,
@@ -199,12 +202,12 @@ $("wk-adv-btn").addEventListener("click", async () => {
   } finally { wkAdvBusy = false; $("wk-adv-btn").disabled = false; }
 });
 function renderPlan() {
-  const today = ymd(new Date()), t = parse(today);
+  const today = ymd(new Date());
   const monday = mondayOf(today);
   const wk = $("wk-week"); wk.innerHTML = "";
   let strength = 0, active = 0;
   for (let i = 0; i < 7; i++) {
-    const d = shift(monday, i), dow = parse(d).getDay(), plan = WORKOUTS[WEEK_PLAN[dow]];
+    const d = shift(monday, i), dow = parse(d).getDay(), plan = WORKOUTS[planOn(d)];
     const r = days.get(d), h = (r && r.health) || {};
     const did = h.workout && h.workout !== "rest" ? WORKOUTS[h.workout] : (h.exercise > 0 ? { name: "運動" } : null);
     if (h.workout === "A" || h.workout === "B") strength++;
@@ -212,14 +215,14 @@ function renderPlan() {
     const c = document.createElement("div"); c.className = "wk-day" + (d === today ? " today" : "") + (did ? " done" : "");
     const a = document.createElement("span"); a.className = "d"; a.textContent = WEEK[dow].slice(1);
     const p = document.createElement("span"); p.className = "p"; p.textContent = plan.name.replace("肌力 ", "");
-    const m = document.createElement("span"); m.className = "m"; m.textContent = did ? "✓" : (d < today && WEEK_PLAN[dow] !== "rest" ? "·" : "");
+    const m = document.createElement("span"); m.className = "m"; m.textContent = did ? "✓" : (d < today && planOn(d) !== "rest" ? "·" : "");
     c.title = did ? "完成：" + did.name : "計畫：" + plan.full;
     c.append(a, p, m); wk.appendChild(c);
   }
   const wg = weeklyGoal();
   $("wk-count").textContent = "本週已完成 " + strength + "／3 次肌力訓練，運動 " + active + "／" + wg + " 天" + (active >= wg ? "，達成每週目標 🎉" : "，還差 " + (wg - active) + " 天") + "。";
   const tip = phaseWorkoutTip(today);
-  $("wk-today").textContent = "今天：" + WORKOUTS[WEEK_PLAN[t.getDay()]].full + (tip ? "。" + tip : "");
+  $("wk-today").textContent = "今天：" + WORKOUTS[planOn(today)].full + (tip ? "。" + tip : "");
   const plans = $("wk-plans");
   if (!plans.childElementCount) {
     ["A", "B"].forEach((k) => {
@@ -242,3 +245,26 @@ function renderPlan() {
       due.replace(/-/g, "/") + " 前後再量一次，目標骨骼肌增加 0.5–1 kg。";
   } else $("wk-inbody").textContent = "";
 }
+
+// 自訂每週課表: one select per day (Mon–Sun), saved as profile.weekPlan in getDay() order (日一二三四五六).
+const PLAN_DAYS = [1, 2, 3, 4, 5, 6, 0];
+function paintPlanEditor() {
+  const box = $("wk-plan-days"), plan = weekPlan();
+  box.replaceChildren(...PLAN_DAYS.map((dow) => elt("label", { className: "f" }, WEEK[dow],
+    elt("select", { id: "wk-plan-" + dow }, WK_ORDER.map((k) => elt("option", { value: k, selected: plan[dow] === k }, WORKOUTS[k].name))))));
+}
+$("wk-plan-edit").addEventListener("toggle", () => { if ($("wk-plan-edit").open) { paintPlanEditor(); $("wk-plan-msg").hidden = true; } });
+async function savePlan(next, done) {
+  const msg = $("wk-plan-msg"); msg.hidden = false;
+  try {
+    const p = { ...profile }; if (next) p.weekPlan = next; else delete p.weekPlan;
+    await setMeta("profile", p); profile = p;
+    msg.textContent = done; renderPlan(); paintWorkout(); paintPlanEditor();
+  } catch (e) { reportError("savePlan", e); msg.textContent = "儲存失敗，請再試一次"; }
+}
+$("wk-plan-save").addEventListener("click", () => {
+  const next = DEFAULT_PLAN.map((d, dow) => { const v = $("wk-plan-" + dow).value; return WORKOUTS[v] ? v : d; });
+  const strength = next.filter((k) => k === "A" || k === "B").length;
+  savePlan(next, "已儲存課表 ✓" + (strength > 4 ? "（肌力訓練超過 4 天，記得安排休息讓肌肉恢復）" : strength === 0 ? "（沒有肌力訓練日，想增肌可以排 2–3 天）" : ""));
+});
+$("wk-plan-reset").addEventListener("click", () => savePlan(null, "已恢復預設課表"));

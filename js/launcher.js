@@ -24,6 +24,23 @@ function paintProfile() {
 }
 paintProfile();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintProfile(); });
+// 補記昨天: before 11:00, if yesterday has no sleep and no meal, offer to fill it in. ✕ hides it for today.
+const YDAY_KEY = "dailyRecord.ydaySeen";
+function paintYday() {
+  const box = $("yday"), today = ymd(new Date()), y = shift(today, -1), r = days.get(y) || {};
+  let seen = ""; try { seen = localStorage.getItem(YDAY_KEY) || ""; } catch (e) { /* storage blocked */ }
+  const missing = [sleepMin(r.sleep) == null && !(r.sleep || {}).nap ? "睡眠" : "", !(r.meals || []).length ? "飲食" : ""].filter(Boolean);
+  // Only for people who log: a first-time user (no records at all) is not nagged about a day before they started.
+  box.hidden = !(ready && metaLoaded && days.size && new Date().getHours() < 11 && missing.length && seen !== today && !document.documentElement.classList.contains("demo"));
+  if (!box.hidden) $("yday-t").textContent = "昨天的" + missing.join("和") + "還沒記，要補一下嗎？";
+}
+// Opens yesterday on the first page that is missing (睡眠, else 飲食); the date bar shows it is yesterday.
+$("yday-go").addEventListener("click", async () => {
+  await goto(shift(ymd(new Date()), -1));
+  show(sleepMin((days.get(cur) || {}).sleep) == null ? "sleep" : "food");
+});
+$("yday-x").addEventListener("click", () => { $("yday").hidden = true; try { localStorage.setItem(YDAY_KEY, ymd(new Date())); } catch (e) { reportError("saveYday", e); } });
+
 // 「只存在這支手機」 note: once the user taps 知道了 it stays away on this device.
 function localNoteSeen() { try { return localStorage.getItem("dailyRecord.localnoteSeen") === "1"; } catch (e) { return false; } }
 $("localnote-ok").addEventListener("click", () => {

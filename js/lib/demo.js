@@ -1,5 +1,5 @@
-// 示範模式: made-up data for portfolio visitors, and an in-memory collection with the same API the app
-// uses from window.claude's db (doc().get/set/delete, orderBy().limit().get/onSnapshot). Nothing is persisted.
+// 示範模式: made-up data for portfolio visitors. The demo runs on memoryCollection (js/lib/collection.js),
+// so nothing is persisted.
 import { ymd, shift } from "./date.js";
 
 // Deterministic pseudo-random numbers (mulberry32), so every visitor sees the same demo.
@@ -51,20 +51,5 @@ export function demoMeta(female) {
   };
 }
 
-const copy = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
-export function memoryCollection(initial) {
-  const store = new Map(Object.entries(initial)), subs = new Set();
-  const snap = () => ({ metadata: { fromCache: false }, docs: [...store.keys()].sort().reverse().map((id) => ({ id, exists: true, data: () => copy(store.get(id)) })) });
-  const notify = () => setTimeout(() => subs.forEach((cb) => cb(snap())), 0);
-  const q = { orderBy: () => q, limit: () => q, get: async () => snap(), onSnapshot: (cb) => { subs.add(cb); setTimeout(() => cb(snap()), 0); return () => subs.delete(cb); } };
-  return {
-    ...q,
-    doc: (id) => ({
-      get: async () => ({ exists: store.has(id), data: () => copy(store.get(id)) }),
-      set: async (v) => { store.set(id, copy(v)); notify(); },
-      delete: async () => { store.delete(id); notify(); },
-    }),
-  };
-}
 export const isDemo = (hash) => hash === "#demo" || hash === "#demo-m";
 export const todayKey = () => ymd(new Date());

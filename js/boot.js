@@ -42,6 +42,29 @@ if (DEMO) {
 $("demo-exit").addEventListener("click", () => { location.hash = ""; location.reload(); });
 $("demo-go").addEventListener("click", () => { location.hash = "demo"; location.reload(); });
 
+// Synced mode on any Collection (js/lib/collection.js): the claude.ai account, or a backend plugged in with
+// window.healthJournalBackend. Live view of the latest DAY_LIMIT days; the rest of the app only uses `col`.
+function startSync(collection, syncedText) {
+  mode = "db"; col = collection;
+  $("status").textContent = "讀取紀錄中…";
+  let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
+  let firstSnap = true;
+  col.orderBy("date", "desc").limit(DAY_LIMIT).onSnapshot((snap) => {
+    // Incremental: only days whose updatedAt changed are replaced (applySnapshot in js/lib/sync.js).
+    // Nothing changed (e.g. the echo of our own save) → no redraw; the form reloads only if the open day changed.
+    const changed = applySnapshot(days, snap.docs.filter((d) => d.exists && d.id[0] !== "_").map((d) => [d.id, d.data()]));
+    if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = syncedText; }
+    if (firstSnap || changed.size) {
+      if (firstSnap || changed.has(cur)) { if (!dirty && !saving) loadDraft(); else paintSave(); }
+      renderHistory();
+    }
+    firstSnap = false;
+    if (!snap.metadata.fromCache) markReady();
+  }, (e) => {
+    clearTimeout(timer);
+    $("status").textContent = e.code === "revoked" ? "無法存取紀錄" : "同步中斷，請重新開啟頁面";
+  });
+}
 (async () => {
   if (DEMO) {
     const female = DEMO_FEMALE;
@@ -56,6 +79,11 @@ $("demo-go").addEventListener("click", () => { location.hash = "demo"; location.
     });
     return;
   }
+  // Another backend (README「換成自己的後端」): a script loaded before this one sets
+  // window.healthJournalBackend = { name, collection } with a Collection (js/lib/collection.js).
+  const ext = window.healthJournalBackend;
+  if (ext && isCollection(ext.collection)) { startSync(ext.collection, "已同步到" + (ext.name || "你的帳號")); return; }
+  if (ext) reportError("backend", new Error("healthJournalBackend.collection is not a Collection"), "自訂後端設定不完整，改存在這支手機");
   if (!window.claude || !window.claude.use) { useLocal("只存在本機"); return; }
   const [db, user, smp] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
   sample = smp; if (!dirty) paintMeals(); initPhoto();
@@ -67,23 +95,5 @@ $("demo-go").addEventListener("click", () => { location.hash = "demo"; location.
     $("localnote-t").textContent = "你是用分享連結開啟的，紀錄只存在這支手機的瀏覽器裡，別人看不到。清除 Safari 的網站資料會一起清掉。";
     useLocal("存在這支手機"); return;
   }
-  mode = "db"; col = db.collection("data/users/" + uid);
-  $("status").textContent = "讀取紀錄中…";
-  let timer = setTimeout(() => { $("status").textContent = "暫時連不上，資料可能不是最新"; }, 10000);
-  let firstSnap = true;
-  col.orderBy("date", "desc").limit(DAY_LIMIT).onSnapshot((snap) => {
-    // Incremental: only days whose updatedAt changed are replaced (applySnapshot in js/lib/sync.js).
-    // Nothing changed (e.g. the echo of our own save) → no redraw; the form reloads only if the open day changed.
-    const changed = applySnapshot(days, snap.docs.filter((d) => d.exists && d.id[0] !== "_").map((d) => [d.id, d.data()]));
-    if (!snap.metadata.fromCache) { clearTimeout(timer); $("status").textContent = "已同步到你的帳號"; }
-    if (firstSnap || changed.size) {
-      if (firstSnap || changed.has(cur)) { if (!dirty && !saving) loadDraft(); else paintSave(); }
-      renderHistory();
-    }
-    firstSnap = false;
-    if (!snap.metadata.fromCache) markReady();
-  }, (e) => {
-    clearTimeout(timer);
-    $("status").textContent = e.code === "revoked" ? "無法存取紀錄" : "同步中斷，請重新開啟頁面";
-  });
+  startSync(db.collection("data/users/" + uid), "已同步到你的帳號");
 })();
