@@ -5,3 +5,4 @@ package-lock.json
 uxcheck-report/
 tests/.page-intro.html
 /*.png
+tests/.frame.html

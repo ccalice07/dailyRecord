@@ -193,10 +193,11 @@ $("wipe-go").addEventListener("click", async () => {
       for (const id of ids) await col.doc(id).delete();
     } else {
       Object.keys(localStorage).filter((k) => k === LKEY || (k.startsWith("dailyRecord.") && k !== ERR_KEY)).forEach((k) => localStorage.removeItem(k));
+      lockForget(); // the PIN lock header went with them (js/lock.js)
     }
     days.clear(); profile = {}; advice = null; wkAdvice = null; reports = { weeks: {} }; inbody = [];
     $("wipe-confirm").hidden = true; msg.textContent = "已刪除全部資料";
-    loadDraft(); renderHistory(); renderInbody(); renderReport(); renderAdvice(); renderWkAdvice(); paintSettings(); paintCycleMode(); paintHome();
+    loadDraft(); renderHistory(); renderInbody(); renderReport(); renderAdvice(); renderWkAdvice(); paintSettings(); paintCycleMode(); paintHome(); paintLock();
   } catch (e) { reportError("wipe", e); msg.textContent = "刪除到一半失敗，請檢查網路後再按一次（已刪除的不會回來）"; btn.disabled = false; }
 });
 
@@ -205,6 +206,13 @@ $("errlog").addEventListener("toggle", () => {
   if (!$("errlog").open) return;
   const a = readErrors();
   $("errlog-out").value = a.length ? a.map((x) => x.at.slice(0, 16).replace("T", " ") + "  " + x.where + "：" + x.error).join("\n") : "目前沒有錯誤";
+});
+// What a user pastes when reporting a problem: browser, app version, where it runs, the last 20 errors. No records.
+$("errlog-copy").addEventListener("click", async () => {
+  const report = { app: "health-journal", version: APP_VERSION, mode, framed: window.top !== window.self, lang: uiLang, ua: navigator.userAgent, at: new Date().toISOString(), errors: readErrors().slice(-20) };
+  const text = JSON.stringify(report, null, 1), msg = $("errlog-msg"); msg.hidden = false;
+  try { await navigator.clipboard.writeText(text); msg.textContent = "已複製 " + report.errors.length + " 筆錯誤紀錄"; }
+  catch (e) { $("errlog-out").value = text; $("errlog-out").focus(); $("errlog-out").select(); msg.textContent = "沒辦法直接複製，請長按上面的文字全選後複製"; }
 });
 $("errlog-clear").addEventListener("click", () => { try { localStorage.removeItem(ERR_KEY); } catch (e) { reportError("clearErrors", e); } $("errlog-out").value = "目前沒有錯誤"; });
 

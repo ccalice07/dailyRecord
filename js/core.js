@@ -32,6 +32,7 @@ let draftBase = null;
 // reportError(where, e, msg): every caught error goes through here. It keeps the last 30 in localStorage
 // (shown under 目標與設定 → 隱私與資料 → 錯誤紀錄) and, when msg is given, tells the user in a toast.
 // Errors that don't affect the user's data (a theme preference that can't be stored) pass no msg.
+const APP_VERSION = "2026-12-26"; // shown in error reports; bump with sw.js VERSION
 const ERR_KEY = "dailyRecord.errors";
 function readErrors() { try { const a = JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function reportError(where, e, msg) {
@@ -75,13 +76,14 @@ function toast(msg) {
 // split into day keys and removed.
 const LKEY = "dailyRecord.days", DKEY = "dailyRecord.day.";
 const loadLocal = () => { try {
-  const old = localStorage.getItem(LKEY);
-  if (old) { const o = JSON.parse(old) || {}; Object.entries(o).forEach(([k, v]) => localStorage.setItem(DKEY + k, JSON.stringify(v))); localStorage.removeItem(LKEY); }
-  for (const k of Object.keys(localStorage)) if (k.startsWith(DKEY)) days.set(k.slice(DKEY.length), JSON.parse(localStorage.getItem(k)));
+  // store (js/lock.js) is localStorage, or its decrypted copy when the PIN lock is on
+  const old = store.get(LKEY);
+  if (old) { const o = JSON.parse(old) || {}; Object.entries(o).forEach(([k, v]) => store.set(DKEY + k, JSON.stringify(v))); store.remove(LKEY); }
+  for (const k of store.keys()) if (k.startsWith(DKEY)) days.set(k.slice(DKEY.length), JSON.parse(store.get(k)));
   days.takeTouched();
 } catch (e) { reportError("loadLocal", e, "這支手機上的紀錄讀不出來，請到「資料備份」檢查"); } };
 const saveLocal = () => { const todo = [...days.takeTouched()]; try {
-  while (todo.length) { const k = todo[0]; if (days.has(k)) localStorage.setItem(DKEY + k, JSON.stringify(days.get(k))); else localStorage.removeItem(DKEY + k); todo.shift(); }
+  while (todo.length) { const k = todo[0]; if (days.has(k)) store.set(DKEY + k, JSON.stringify(days.get(k))); else store.remove(DKEY + k); todo.shift(); }
   return true; } catch (e) { todo.forEach((k) => days.touch(k)); /* retried on the next save */ reportError("saveLocal", e); return false; } };
 
 // ---------- builders ----------
@@ -217,11 +219,11 @@ function aiErrText(e, failed) {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("aiask").hidden) $("aiask-no").click(); });
 async function getMeta(name) {
   if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
-  try { return JSON.parse(localStorage.getItem("dailyRecord._" + name) || "null"); } catch (e) { return null; }
+  try { return JSON.parse(store.get("dailyRecord._" + name) || "null"); } catch (e) { return null; }
 }
 async function setMeta(name, obj) {
   if (mode === "db") await col.doc("_" + name).set(obj);
-  else localStorage.setItem("dailyRecord._" + name, JSON.stringify(obj)); // throws when storage is full; callers report it
+  else store.set("dailyRecord._" + name, JSON.stringify(obj)); // throws when storage is full; callers report it
 }
 // Upgrades stored days to SCHEMA_VERSION (js/lib/migrate.js) once, then records the version in _schema.
 // No _schema yet: an account with no days starts at the current version; one with days starts at 0.

@@ -11,8 +11,9 @@ import * as daymap from "./daymap.js";
 import * as migrate from "./migrate.js";
 import * as healthimport from "./healthimport.js";
 import * as demo from "./demo.js";
+import * as vault from "./vault.js";
 
-Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo, vault);
 
 // The English dictionary (js/lib/i18n.js, ~25 KB) is fetched only when English is chosen. Until it arrives, and
 // always in Chinese, the stand-ins below answer "no translation". Deferred classic scripts do not wait for a

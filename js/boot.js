@@ -7,7 +7,9 @@ paintDate(); $("m-type").value = guessMeal(); loadDraft();
 window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
 
 function useLocal(reason) {
-  mode = "local"; loadLocal(); $("localnote").hidden = localNoteSeen();
+  mode = "local";
+  if (lockOn() && !lockKey) { askUnlock(() => useLocal(reason)); return; } // PIN lock (js/lock.js): nothing loads before it
+  loadLocal(); $("localnote").hidden = localNoteSeen();
   $("status").textContent = reason; loadDraft(); renderHistory(); markReady();
 }
 readHash();

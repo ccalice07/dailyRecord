@@ -205,6 +205,7 @@ function rangeErr(raw, lo, hi, whole, unit) {
   return v >= lo && v <= hi ? "" : "請輸入 " + lo + "–" + hi + " " + unit;
 }
 function paintSettings() {
+  paintLock(); // js/lock.js
   $("pf-height").value = profile.height || ""; $("pf-goal").value = profile.goal || ""; $("pf-cycle").checked = !profile.cycleOff;
   $("pf-ai").checked = aiAgreed();
   paintCycleMode();
