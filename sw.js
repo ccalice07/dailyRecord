@@ -1,6 +1,6 @@
 // Service worker for the self-hosted copy (GitHub Pages etc.): the app opens offline, and updates arrive on the
 // next visit. Not used inside claude.ai, whose sandbox refuses service workers. Bump VERSION when files change.
-const VERSION = "v7";
+const VERSION = "v8";
 // One missing file fails the whole install, so list only real files (no "./"; a navigation offline gets index.html).
 const CACHE = "health-journal-" + VERSION;
 const FILES = [
