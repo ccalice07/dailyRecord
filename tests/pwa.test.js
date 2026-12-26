@@ -21,9 +21,9 @@ const { page, check, ORIGIN } = require('./helpers');
   await p.click('#intro-skip'); // new journal: skip the first-visit intro
   check(await p.evaluate(() => navigator.serviceWorker.ready.then((r) => !!r.active)), 'service worker active');
   check(await p.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).ok), 'manifest linked');
-  await p.reload(); await p.waitForTimeout(500); // let the worker control the page and fill the cache
+  await p.reload(); await require('./helpers').ready(p); // let the worker control the page and fill the cache
   await ctx.setOffline(true);
-  await p.reload(); await p.waitForTimeout(800);
+  await p.reload(); await require('./helpers').ready(p);
   check(await p.isVisible('#view-day') && (await p.textContent('#apptitle')).includes('健康日誌') && !(await p.isVisible('#fatal')), 'opens offline');
   await p.locator('#menubtn').click();
   check(await p.isVisible('#menu'), 'offline: menu works');

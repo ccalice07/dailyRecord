@@ -10,7 +10,7 @@ const { page, check, menuGo, local } = require('./helpers');
     if (init) await ctx.addInitScript(init);
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
     await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-    await p.goto(PAGE); await p.waitForTimeout(600); return p;
+    await p.goto(PAGE); await require('./helpers').ready(p); return p;
   };
 
   // ---- intro, filled in ----
@@ -35,7 +35,7 @@ const { page, check, menuGo, local } = require('./helpers');
 
   // weekly goal counts today's exercise
   await p.click('#menubtn'); await menuGo(p, 'body'); await p.fill('#exercise', '30'); await p.waitForTimeout(300);
-  await p.click('#menubtn'); await p.click('#menu [data-go="home"]');
+  await p.click('#tabbar [data-go="home"]');
   check((await p.textContent('#h-wk')) === '本週運動 1／4 天', 'exercise counts: ' + await p.textContent('#h-wk'));
 
   // settings: shows the intro answers; out-of-range values are flagged and nothing is saved
@@ -47,7 +47,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.fill('#pf-weekly', '5'); await p.fill('#pf-water', '10'); await p.click('#pf-save'); await p.waitForTimeout(200);
   pr = await prof(p);
   check((await p.textContent('#pf-msg')).includes('已儲存') && pr.weeklyWorkouts === 5 && pr.waterGoal === 10, 'fixed: saved');
-  await p.reload(); await p.waitForTimeout(600);
+  await p.reload(); await require('./helpers').ready(p);
   check(await p.isHidden('#intro'), 'reload: intro not shown again');
   check(!p.errs.length, 'no page errors: ' + p.errs.join(' | '));
 
@@ -57,7 +57,7 @@ const { page, check, menuGo, local } = require('./helpers');
   pr = await prof(p);
   check(await p.isHidden('#intro') && pr.introDone && !pr.sex && !pr.weeklyWorkouts, 'skip: saved as done, nothing else');
   check(await p.isVisible('#sex-ask'), 'skip: 生理性別 card still asks on home');
-  await p.reload(); await p.waitForTimeout(500); check(await p.isHidden('#intro'), 'skip: not shown again');
+  await p.reload(); await require('./helpers').ready(p); check(await p.isHidden('#intro'), 'skip: not shown again');
 
   // existing journal (has days): no intro
   p = await open(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord.day.2026-01-01', JSON.stringify({ date: '2026-01-01', water: 2 })); } });
@@ -86,7 +86,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.click('#wk-adv-btn'); await p.waitForTimeout(100); await p.click('#aiask-yes'); await p.waitForTimeout(400);
   check(await p.evaluate(() => window.__calls) === 1 && (await prof(p)).aiConsent === true, 'agreed: sent and remembered');
   check(await p.evaluate(() => window.__last.includes('"weekly_goal_days":3')), 'workout data has the weekly goal');
-  await p.reload(); await p.waitForTimeout(600);
+  await p.reload(); await require('./helpers').ready(p);
   await p.click('#menubtn'); await menuGo(p, 'food'); await p.fill('#m-food', '便當'); await p.click('#m-add'); await p.waitForTimeout(400);
   check(await p.isHidden('#aiask') && await p.evaluate(() => window.__calls) === 1, 'after reload: estimates without asking');
   await p.click('#menubtn'); await menuGo(p, 'set');

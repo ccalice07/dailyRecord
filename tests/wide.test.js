@@ -15,7 +15,7 @@ const { page, check, menuGo } = require('./helpers');
     });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-    await p.goto(PAGE); await p.waitForTimeout(600);
+    await p.goto(PAGE); await require('./helpers').ready(p);
     const box = (s) => p.locator(s).first().boundingBox();
     await p.click('#menubtn'); await menuGo(p, 'past'); await p.click('[data-past="sleep"]'); await p.waitForTimeout(200);
     const ex = await box('.past-extra[data-cat="sleep"]'), li = await box('#pastlist');

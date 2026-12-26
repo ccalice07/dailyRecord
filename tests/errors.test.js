@@ -7,7 +7,7 @@ const { page, check, menuGo, local } = require('./helpers');
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(500);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   // make every meta write fail like a full storage
   await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('dailyRecord._')) throw new Error('QuotaExceededError'); return set.call(this, k, v); }; });
   await p.locator('#sex-ask [data-sex="f"]').click(); await p.waitForTimeout(300);

@@ -114,11 +114,11 @@ export const EN = {
   "還沒有記錄，點這裡填寫": "Nothing yet — tap to fill in", "計時中": "Timing", "月經期": "Menstrual", "濾泡期": "Follicular",
   "排卵期": "Ovulation", "黃體期": "Luteal", "延遲": "Late", "喝水": "Water", "運動": "Exercise",
   // icon home and bottom bar
-  "嗨，今天也記錄一下吧": "Hi! Time for today's log", "每日紀錄": "Daily log", "數據回顧": "Your data", "建議與工具": "Advice & tools",
-  "喝水": "Water", "經期": "Period", "體重": "Weight", "醫師摘要": "Doctor summary", "資料備份": "Backup", "今天": "Today", "設定": "Settings", "主要頁面": "Main pages", "個人資訊": "Profile",
+  "知道了": "Got it", "嗨，今天也記錄一下吧": "Hi! Time for today's log", "每日紀錄": "Daily log", "數據回顧": "Your data", "建議與工具": "Advice & tools",
+  "體重": "Weight", "醫師摘要": "Doctor summary", "設定": "Settings", "主要頁面": "Main pages", "個人資訊": "Profile",
   // first-visit intro, AI consent, weekly goal
   "歡迎！先認識一下你": "Welcome! A little about you", "讓目標和建議第一天就合適。每一項都可以不填，之後在「目標與設定」改。": "So goals and advice fit from day one. Everything is optional and can be changed in Goals & settings.",
-  "生理性別": "Sex", "女性": "Female", "男性": "Male", "年齡": "Age", "不想填": "Prefer not to say", "只存年齡區間，不存生日": "Only an age range is kept, never a birthday",
+  "年齡": "Age", "不想填": "Prefer not to say", "只存年齡區間，不存生日": "Only an age range is kept, never a birthday",
   "18 歲以下": "Under 18", "18–24 歲": "18–24", "25–34 歲": "25–34", "35–44 歲": "35–44", "45–54 歲": "45–54", "55 歲以上": "55+",
   "你的目標是？": "What's your goal?", "減脂": "Lose fat", "增肌": "Build muscle", "維持健康": "Stay healthy", "目標": "Goal", "未設定": "Not set",
   "每週想運動幾天？": "How many days a week do you want to exercise?", "每週運動（天）": "Exercise days a week",

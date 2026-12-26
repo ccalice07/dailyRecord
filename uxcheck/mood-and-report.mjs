@@ -14,9 +14,7 @@ export default {
       await user.click('#mood button >> nth=3');
     });
     await step('打開週報', async () => {
-      await user.click('#menubtn');
-      await user.click('#mg-toggle');
-      await user.click('#menu [data-go="hist"]');
+      await user.click('#tabbar [data-go="hist"]');
       await user.see('#report-card');
       await user.see('#rp-table', '喝水');
     });

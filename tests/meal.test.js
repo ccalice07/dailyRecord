@@ -12,7 +12,7 @@ const { page, check, menuGo } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(700);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   await p.click('#menubtn'); await menuGo(p, 'food');
   await p.click('#m-add'); check((await p.locator('#meals .meal').count()) === 0, 'empty text adds nothing');
   await p.fill('#m-food', '雞腿便當（飯半碗）'); await p.fill('#m-feel', '很飽'); await p.click('#m-add'); await p.waitForTimeout(400);
@@ -20,7 +20,9 @@ const { page, check, menuGo } = require('./helpers');
   check(txt.includes('雞腿便當（飯半碗）') && txt.includes('很飽'), 'typed meal is listed');
   check(txt.includes('700 大卡'), 'nutrition estimate shown');
   check((await p.inputValue('#m-food')) === '', 'input cleared after adding');
+  await p.click('#menubtn'); // the hints are refreshed when the menu opens
   check(!(await p.textContent('#m-food-hint')).includes('雞腿') && (await p.textContent('#m-food-hint')).includes('1 餐'), 'menu hint counts the meal');
+  await p.keyboard.press('Escape');
   await p.waitForTimeout(1300);
   const saved = await p.evaluate(() => Object.values(JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))]))) || '{}'))[0]);
   check(saved && saved.meals && saved.meals[0].food === '雞腿便當（飯半碗）', 'meal auto-saved');

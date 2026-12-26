@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(700);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   const visCards = () => p.evaluate(() => [...document.querySelectorAll('section.card')].filter(e => e.offsetParent !== null).map(e => e.querySelector('h2')?.textContent.trim()));
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(300); };
   if (scheme === 'light') {
@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
     await go('past'); for (const c of ['sleep', 'food', 'body']) { await p.click(`[data-past="${c}"]`); console.log('past', c, '→', (await visCards()).join(' | '), '| items', await p.locator('#pastlist .day').count()); }
     console.log('sleep chart drawn:', await p.evaluate(() => !!document.querySelector('#chart svg rect')), '| weight chart:', await p.evaluate(() => !!document.querySelector('.weight-card svg')));
     await p.evaluate(() => { location.hash = '#report'; }); await p.waitForTimeout(300); console.log('#report →', (await visCards()).join(' | '), '| title:', await p.textContent('#pagename'));
-    await go('plan'); await p.reload(); await p.waitForTimeout(600); console.log('reload plan →', (await visCards()).join(' | '));
+    await go('plan'); await p.reload(); await require('./helpers').ready(p); console.log('reload plan →', (await visCards()).join(' | '));
     await go('body'); await p.screenshot({ path: 'split-body.png', fullPage: true });
   } else { await go('past'); await p.click('[data-past="body"]'); await p.screenshot({ path: 'split-past-dark.png', fullPage: true }); }
   console.log(scheme, 'errs', errs);

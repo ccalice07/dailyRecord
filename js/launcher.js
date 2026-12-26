@@ -24,3 +24,9 @@ function paintProfile() {
 }
 paintProfile();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintProfile(); });
+// 「只存在這支手機」 note: once the user taps 知道了 it stays away on this device.
+function localNoteSeen() { try { return localStorage.getItem("dailyRecord.localnoteSeen") === "1"; } catch (e) { return false; } }
+$("localnote-ok").addEventListener("click", () => {
+  $("localnote").hidden = true;
+  try { localStorage.setItem("dailyRecord.localnoteSeen", "1"); } catch (e) { reportError("saveLocalnote", e); }
+});

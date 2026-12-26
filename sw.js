@@ -1,6 +1,6 @@
 // Service worker for the self-hosted copy (GitHub Pages etc.): the app opens offline, and updates arrive on the
 // next visit. Not used inside claude.ai, whose sandbox refuses service workers. Bump VERSION when files change.
-const VERSION = "v5";
+const VERSION = "v6";
 // One missing file fails the whole install, so list only real files (no "./"; a navigation offline gets index.html).
 const CACHE = "health-journal-" + VERSION;
 const FILES = [
@@ -11,12 +11,19 @@ self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("health-journal-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// Network first (so a deploy shows up at once), the cache when offline. Only this site's own GET requests.
+// Network first (so a deploy shows up at once), but give up waiting after 3 s on a slow network and answer from the
+// cache; the late network answer still refreshes the cache. Not stale-while-revalidate: that could pair a new
+// index.html with old scripts right after a deploy. Only this site's own GET requests.
+const WAIT_MS = 3000;
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then((res) => {
+  const fromCache = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === "navigate" ? caches.match("index.html") : undefined));
+  const net = fetch(req).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))));
+  });
+  const slow = new Promise((ok) => setTimeout(ok, WAIT_MS)).then(fromCache);
+  e.respondWith(Promise.race([net.catch(fromCache), slow.then((r) => r || net)])
+    .then((r) => r || net).catch(() => Response.error()));
 });

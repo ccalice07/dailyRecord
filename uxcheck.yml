@@ -20,9 +20,9 @@ pages:
   - { name: 睡眠, path: "/#demo", click: ["#menubtn", '#menu [data-go="sleep"]'] }
   - { name: 飲食, path: "/#demo", click: ["#menubtn", '#menu [data-go="food"]'] }
   - { name: 身體狀況, path: "/#demo", click: ["#menubtn", '#menu [data-go="body"]'] }
-  - { name: 過往記錄, path: "/#demo", click: ["#menubtn", "#mg-toggle", '#menu [data-go="past"]'], waitFor: "#view-past" }
-  - { name: 週報, path: "/#demo", click: ["#menubtn", "#mg-toggle", '#menu [data-go="hist"]'], waitFor: "#view-hist" }
-  - { name: 運動計畫, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="plan"]'], waitFor: "#view-plan" }
-  - { name: 目標與設定, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="set"]'], waitFor: "#view-set" }
+  - { name: 過往記錄, path: "/#demo", click: ['#tabbar [data-go="past"]'], waitFor: "#view-past" }
+  - { name: 週報, path: "/#demo", click: ['#tabbar [data-go="hist"]'], waitFor: "#view-hist" }
+  - { name: 運動計畫, path: "/#demo", click: ["#menubtn", '#menu [data-go="plan"]'], waitFor: "#view-plan" }
+  - { name: 目標與設定, path: "/#demo", click: ['#tabbar [data-go="set"]'], waitFor: "#view-set" }
 
 lighthouse: { path: "/#demo" }

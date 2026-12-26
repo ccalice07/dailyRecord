@@ -4,3 +4,4 @@ node_modules/
 package-lock.json
 uxcheck-report/
 tests/.page-intro.html
+/*.png

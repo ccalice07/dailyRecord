@@ -67,25 +67,12 @@
       <span class="status" id="status" role="status" hidden>連線中…</span>
     </div>
     <nav class="menu" id="menu" hidden aria-label="功能選單">
-      <button type="button" data-go="home"><i class="md home"></i><span><b>首頁</b><small>今天的摘要</small></span></button>
+      <!-- 首頁、過往記錄、週報、設定 are in the bottom bar (#tabbar); the menu holds the other pages. -->
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food-hint"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
-      <div class="mgroup" id="mg-review">
-        <button type="button" class="mg-head" id="mg-toggle" aria-expanded="false" aria-controls="mg-items"><i class="md past"></i><span><b>回顧與建議</b><small>AI 建議・過往記錄・週報</small></span><i class="mg-chev" aria-hidden="true"></i></button>
-        <div class="mg-items" id="mg-items" hidden>
-          <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
-          <button type="button" data-go="past"><i class="md past"></i><span><b>過往記錄</b><small>分別看睡眠、飲食、身體狀況的歷史</small></span></button>
-          <button type="button" data-go="hist"><i class="md r"></i><span><b>週報</b><small>每週健康報告，和上週比較</small></span></button>
-        </div>
-      </div>
-      <div class="mgroup" id="mg-setup">
-        <button type="button" class="mg-head" id="mg-plan-toggle" aria-expanded="false" aria-controls="mg-plan-items"><i class="md plan"></i><span><b>計畫與設定</b><small>運動計畫・目標與設定</small></span><i class="mg-chev" aria-hidden="true"></i></button>
-        <div class="mg-items" id="mg-plan-items" hidden>
-          <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
-          <button type="button" data-go="set"><i class="md set"></i><span><b>目標與設定</b><small>睡眠、喝水、蛋白質目標・資料備份</small></span></button>
-        </div>
-      </div>
+      <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
+      <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
       <div class="themerow" role="group" aria-label="外觀">
         <span>外觀</span>
         <div class="themeseg">
@@ -148,7 +135,7 @@
     </div>
   </div>
   <p class="inapp" id="inapp" role="status" hidden><span id="inapp-text"></span><button class="btn" id="inapp-x" type="button" aria-label="關閉提示">知道了</button></p>
-  <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
+  <p class="note-local" id="localnote" hidden><span id="localnote-t">目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</span> <button type="button" class="linkbtn" id="localnote-ok">知道了</button></p>
 
   <main id="view-day" data-show="home">
     <!-- Icon home (js/launcher.js): profile strip, then the features grouped in 4-column grids. Each icon opens an

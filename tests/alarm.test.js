@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(500);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   const at = (h, m) => p.evaluate(([h, m]) => { window.__now = new Date(2026, 11, 5, h, m).getTime(); }, [h, m]);
   const hash = async (h) => { await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(400); };
   const sl = async () => JSON.stringify(JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))))['2026-12-05'].sleep);

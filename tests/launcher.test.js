@@ -10,7 +10,7 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
     await ctx.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f', introDone: true })); } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-    await p.goto(PAGE); await p.waitForTimeout(600);
+    await p.goto(PAGE); await require('./helpers').ready(p);
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + 'px: no sideways scrolling');
     const cols = await p.evaluate(() => [...document.querySelectorAll('.ic-grid')].map((g) => {
       const xs = [...g.children].filter((c) => c.offsetParent).map((c) => Math.round(c.getBoundingClientRect().left));
@@ -42,9 +42,22 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
     check(await p.isVisible('#savebar') && sb <= tbTop + 1 && tb >= 799, 'save bar sits above the bottom bar');
     // 男性: no 經期 icon, the grid still lines up
     await p.evaluate(() => { localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'm', introDone: true })); });
-    await p.reload(); await p.waitForTimeout(600);
+    await p.reload(); await require('./helpers').ready(p);
     check(await p.isHidden('.ic[data-jump="#period-card"]'), '男性: no 經期 icon');
     check(!errs.length, 'no page errors: ' + errs.join(' | '));
+    await ctx.close();
+  }
+  // English labels are longer: at 360 px they wrap to two lines instead of being cut off
+  {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 800 } });
+    await ctx.addInitScript(() => { localStorage.setItem('dailyRecord.lang', 'en'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f', introDone: true })); });
+    const p = await ctx.newPage();
+    await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
+    await p.goto(PAGE); await p.waitForFunction(() => document.getElementById('lh-rec').textContent === 'Daily log');
+    const cut = await p.evaluate(() => [...document.querySelectorAll('.ic-label')].filter((l) => l.offsetParent && (l.scrollHeight > l.clientHeight + 1 || l.scrollWidth > l.clientWidth + 1)).map((l) => l.textContent));
+    check(!cut.length, 'English 360px: no label cut off ' + cut.join(','));
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'English 360px: no sideways scrolling');
+    await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/home-en-360.png' : 'home-en-360.png' });
     await ctx.close();
   }
   await b.close();

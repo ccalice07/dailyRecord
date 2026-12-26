@@ -17,7 +17,7 @@ const { page, check, menuGo, local } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(600);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   check(await p.evaluate(() => typeof merge3) === 'function', 'merge3 module loaded');
   await p.click('#menubtn'); await menuGo(p, 'body');
   await p.locator('#mood button').nth(3).click();               // this device: mood 好

@@ -49,10 +49,11 @@ function i18nTree(node) {
   node.querySelectorAll("[placeholder], [aria-label], [title]").forEach(i18nAttrs);
   const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) i18nText(n);
 }
-function startI18n() {
+async function startI18n() {
   document.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.langSet === uiLang)));
   if (uiLang !== "en") return;
   root.lang = "en";
+  await globalThis.i18nReady; // js/lib/index.js loads the dictionary only for English
   i18nTree(document.body); document.title = translateText(document.title, "en") || document.title;
   new MutationObserver((ms) => {
     for (const m of ms) {
@@ -73,6 +74,8 @@ document.querySelectorAll("[data-lang-set]").forEach((b) => b.addEventListener("
 const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報", set: "目標與設定" };
 const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan", set: "view-set" };
 let page = "home";
+const HISTORY_PAGES = ["past", "hist", "plan", "body"];
+let historyStale = false, homeQueued = false;
 function show(p, keepScroll) {
   if (!(p in PAGES)) p = "home";
   // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
@@ -81,11 +84,14 @@ function show(p, keepScroll) {
   page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
   $("view-day").dataset.show = p;
   document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
-  $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off; $("savebar").hidden = off;
+  $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off || p === "home"; // 首頁 always shows today
+  if (p === "home" && cur !== ymd(new Date())) goto(ymd(new Date()));
+  $("savebar").hidden = off;
   $("pagename").textContent = PAGES[p];
   document.title = (PAGES[p] ? (translateText(PAGES[p], uiLang) || PAGES[p]) + (uiLang === "en" ? " · " : "・") : "") + (uiLang === "en" ? "Health Journal" : "健康日誌");
   document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
-  if (hist || p === "plan") renderHistory();
+  if (HISTORY_PAGES.includes(p) && (historyStale || hist || p === "plan")) renderHistory();
+  if (p === "home") paintHome();
   if (past) renderPast();
   if (p === "set") paintSettings();
   if (p === "body") renderPattern();
@@ -96,16 +102,8 @@ function show(p, keepScroll) {
   try { localStorage.setItem("dailyRecord.page", p); } catch (e) { reportError("savePage", e); }
 }
 function tab(which) { show(which === "hist" ? "hist" : (which === "day" ? "home" : which)); }
-// Expandable groups in the ☰ menu (回顧與建議, 計畫與設定). A group opens by itself when it holds the current page.
-const MGROUPS = [...document.querySelectorAll("#menu .mgroup")].map((g) => ({
-  head: g.querySelector(".mg-head"), items: g.querySelector(".mg-items"),
-  pages: [...g.querySelectorAll(".mg-items [data-go]")].map((x) => x.dataset.go),
-}));
-function setGroupOpen(gr, open) { gr.items.hidden = !open; gr.head.setAttribute("aria-expanded", open ? "true" : "false"); }
-MGROUPS.forEach((gr) => gr.head.addEventListener("click", () => setGroupOpen(gr, gr.items.hidden)));
 function openMenu() {
   paintHome();
-  MGROUPS.forEach((gr) => { const on = gr.pages.includes(page); setGroupOpen(gr, on); gr.head.classList.toggle("has-current", on); });
   $("menu").hidden = false; $("menubtn").setAttribute("aria-expanded", "true");
 }
 
@@ -148,6 +146,11 @@ function paintAlerts() {
   box.hidden = !a.length; box.replaceChildren();
   a.forEach((x) => { const p = document.createElement("p"); p.textContent = (x.kind === "weight" ? "⚖️ " : "😴 ") + x.text; box.appendChild(p); });
 }
+// Typing in a note fires paintSave() on every input; 首頁 only needs to be drawn once per frame, and only when shown.
+function paintHomeSoon() {
+  if (homeQueued) return; homeQueued = true;
+  requestAnimationFrame(() => { homeQueued = false; if (page === "home") paintHome(); });
+}
 function paintHome() {
   $("demo-card").hidden = !(ready && metaLoaded && !days.size && !document.documentElement.classList.contains("demo"));
   paintAlerts();
@@ -179,7 +182,7 @@ function paintHome() {
     $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
     $("h-body-sub").textContent = bits.length ? bits.join("・") : (h.mood ? "" : "還沒有記錄，點這裡填寫");
     // weekly workout goal: active days this week (Mon–Sun) against profile.weeklyWorkouts; today counts from the draft
-    const today = ymd(new Date()), mon = shift(today, -((parse(today).getDay() + 6) % 7)), wg = weeklyGoal();
+    const today = ymd(new Date()), mon = mondayOf(today), wg = weeklyGoal();
     let act = 0;
     for (let i = 0; i < 7; i++) { const d = shift(mon, i); if (d > today) break; if (isActiveDay(d === cur ? draft : days.get(d))) act++; }
     $("h-wk-bar").style.width = Math.min(100, Math.round(act / wg * 100)) + "%";
@@ -219,13 +222,13 @@ function moodLinks() {
     const y = recs.filter((r) => test(r) === true).map((r) => r.health.mood), n = recs.filter((r) => test(r) === false).map((r) => r.health.mood);
     if (y.length < 3 || n.length < 3) return;
     const a = mean(y), b = mean(n), diff = a - b;
-    out.push(label + "：" + yesName + "的日子心情平均 <b>" + a.toFixed(1) + "</b>（" + y.length + " 天），" + noName + " <b>" + b.toFixed(1) + "</b>（" + n.length + " 天）" + (Math.abs(diff) >= 0.5 ? (diff > 0 ? "，差得蠻多的 👀" : "") : "，差不多"));
+    out.push([label + "：" + yesName + "的日子心情平均 ", elt("b", null, a.toFixed(1)), "（" + y.length + " 天），" + noName + " ", elt("b", null, b.toFixed(1)), "（" + n.length + " 天）" + (Math.abs(diff) >= 0.5 ? (diff > 0 ? "，差得蠻多的 👀" : "") : "，差不多")]);
   };
   pair("😴 睡眠", "睡滿 " + sleepGoal() + " 小時", "沒睡滿", (r) => { const m = sleepMin(r.sleep); return m == null ? null : m >= g; });
   pair("💪 運動", "有運動", "沒運動", (r) => { const h = r.health || {}; return !!(h.exercise || (h.workout && h.workout !== "rest")); });
   pair("💧 喝水", "喝水達標", "沒達標", (r) => (r.water || 0) >= waterGoal());
-  if (!out.length) out.push("記錄心情滿幾天後（睡滿和沒睡滿、有運動和沒運動各 3 天以上），這裡會比較心情和睡眠、運動、喝水的關係。");
-  return out;
+  if (!out.length) out.push(["記錄心情滿幾天後（睡滿和沒睡滿、有運動和沒運動各 3 天以上），這裡會比較心情和睡眠、運動、喝水的關係。"]);
+  return out; // each item: the children of one paragraph
 }
 // parseSet comes from js/lib/stats.js.
 function renderProgress() {
@@ -260,7 +263,7 @@ function renderProgress() {
 // 經期階段模式: per phase, average mood/energy and most common symptoms from your own records.
 function renderPattern() {
   const box = $("cy-pattern"); if (!box) return;
-  box.innerHTML = ""; box.hidden = true;
+  box.replaceChildren(); box.hidden = true;
   if (!cycleOn()) return;
   const from = shift(ymd(new Date()), -240), agg = {};
   days.range(from).forEach((k) => {
@@ -275,16 +278,16 @@ function renderPattern() {
   if (!order.length) return;
   const line = (ph) => {
     const a = agg[ph], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).slice(0, 2).filter(([, c]) => c >= 2).map(([x]) => x);
-    return "<b>" + ph + "</b>（" + a.n + " 天）：" + [a.mood.length ? "心情 " + mean(a.mood).toFixed(1) : "", a.energy.length ? "精神 " + mean(a.energy).toFixed(1) : "", top.length ? "常見 " + top.map(escH).join("、") : ""].filter(Boolean).join("・");
+    return elt("p", null, elt("b", null, ph), "（" + a.n + " 天）：" + [a.mood.length ? "心情 " + mean(a.mood).toFixed(1) : "", a.energy.length ? "精神 " + mean(a.energy).toFixed(1) : "", top.length ? "常見 " + top.join("、") : ""].filter(Boolean).join("・"));
   };
-  let html = '<h3 class="subhead">你的週期模式</h3>' + order.map((ph) => "<p>" + line(ph) + "</p>").join("");
+  const out = [elt("h3", { className: "subhead" }, "你的週期模式"), ...order.map(line)];
   const now = cycleInfo(ymd(new Date()));
   if (now && agg[now.phase] && agg[now.phase].n >= 3) {
     const a = agg[now.phase], top = Object.entries(a.sym).sort((x, y) => y[1] - x[1]).filter(([, c]) => c >= 2).map(([x]) => x)[0];
     const low = a.mood.length && mean(a.mood) < 3;
-    html += '<p class="now">現在是' + now.phase + "。" + (top ? "你這個階段常出現「" + escH(top) + "」，" : "") + (low ? "心情也比較容易低落，對自己溫柔一點、早點休息。" : "照平常的節奏就好。") + "</p>";
+    out.push(elt("p", { className: "now" }, "現在是" + now.phase + "。" + (top ? "你這個階段常出現「" + top + "」，" : "") + (low ? "心情也比較容易低落，對自己溫柔一點、早點休息。" : "照平常的節奏就好。")));
   }
-  box.innerHTML = html; box.hidden = false;
+  box.replaceChildren(...out); box.hidden = false;
 }
 function renderPast() {
   if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
@@ -293,28 +296,29 @@ function renderPast() {
   $("view-past").classList.toggle("nochart", ![...document.querySelectorAll("#view-past > .past-extra")].some((x) => !x.hidden));
   const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat));
   const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
-  const stat = (v, label) => '<div class="stat"><span class="num">' + v + '</span><span>' + label + '</span></div>';
-  let st = "";
+  const stat = (v, label) => elt("div", { className: "stat" }, elt("span", { className: "num" }, v), elt("span", null, label));
+  const note = (...kids) => elt("p", { className: "past-note" }, kids);
+  let st = [];
   if (pastCat === "sleep") {
-    const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null), qs = recent.map((r) => (r.sleep || {}).quality).filter(Boolean);
+    const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
     // bedtimes before 18:00 count as after midnight (01:00 → 25:00) so averaging works across midnight
     const beds = recent.map((r) => (r.sleep || {}).bed).filter((b) => /^\d{2}:\d{2}$/.test(b || "")).map((b) => { const [h, mi] = b.split(":").map(Number); return (h < 18 ? h + 24 : h) * 60 + mi; });
     const bedMean = beds.length ? mean(beds) : null, sd = beds.length >= 3 ? Math.sqrt(mean(beds.map((x) => (x - bedMean) ** 2))) : null;
     const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
-    st = stat(ms.length ? (mean(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）") + stat(bedMean != null ? fmt(bedMean) : "—", "平均上床時間") + stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）");
+    st = [stat(ms.length ? (mean(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）"), stat(bedMean != null ? fmt(bedMean) : "—", "平均上床時間"), stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）")];
     const dbt = sleepDebt(ymd(new Date()));
-    if (dbt && dbt.nights >= 2) st += '<p class="past-note">' + (dbt.min > 30 ? "😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 <b>" + (dbt.min / 60).toFixed(1) + " 小時</b>。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。" : "😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍") + "</p>";
-    if (sd != null) st += '<p class="past-note">' + (sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。") + "</p>";
+    if (dbt && dbt.nights >= 2) st.push(dbt.min > 30 ? note("😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 ", elt("b", null, (dbt.min / 60).toFixed(1) + " 小時"), "。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。") : note("😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍"));
+    if (sd != null) st.push(note(sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。"));
   } else if (pastCat === "food") {
     const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
-    st = stat(ks.length ? Math.round(mean(ks)) : "—", "近 30 天平均熱量（大卡）") + stat(ws.length ? mean(ws).toFixed(1) : "—", "平均喝水（杯）") + stat(all.length, "有記錄的天數");
+    st = [stat(ks.length ? Math.round(mean(ks)) : "—", "近 30 天平均熱量（大卡）"), stat(ws.length ? mean(ws).toFixed(1) : "—", "平均喝水（杯）"), stat(all.length, "有記錄的天數")];
   } else {
     const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
     const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
-    st = stat(ws.length ? ws[0] : "—", "最近體重（kg）") + stat(mo.length ? mean(mo).toFixed(1) : "—", "近 30 天平均心情（/5）") + stat(ex, "近 30 天運動天數");
-    st += moodLinks().map((t) => '<p class="past-note">' + t + "</p>").join("");
+    st = [stat(ws.length ? ws[0] : "—", "最近體重（kg）"), stat(mo.length ? mean(mo).toFixed(1) : "—", "近 30 天平均心情（/5）"), stat(ex, "近 30 天運動天數")];
+    st.push(...moodLinks().map((kids) => note(kids)));
   }
-  $("past-stats").innerHTML = st;
+  $("past-stats").replaceChildren(...st);
   const list = $("pastlist"); list.innerHTML = "";
   const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
   if (!all.length) {
@@ -379,7 +383,11 @@ $("totop").addEventListener("click", () => {
 // ---------- history ----------
 const NS = "http://www.w3.org/2000/svg";
 const svgEl = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+// Charts, weight, cycle, plan and report live on 過往記錄／週報／運動計畫／身體狀況. On any other page a data change
+// only marks them stale; show() draws them when one of those pages opens.
 function renderHistory() {
+  if (!HISTORY_PAGES.includes(page)) { historyStale = true; return; }
+  historyStale = false;
   if (page === "past") renderPast();
   // These two live on single pages; show() draws them when that page opens.
   if (page === "plan") renderProgress();

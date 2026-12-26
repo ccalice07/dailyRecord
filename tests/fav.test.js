@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(700);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); await p.waitForTimeout(200);
   await p.screenshot({ path: `fav-${scheme}.png` });
   if (scheme === 'light') {
@@ -33,8 +33,8 @@ const { chromium } = require('playwright');
     await p.waitForTimeout(1200);
     const today = await p.inputValue('#date');
     console.log('saved:', JSON.stringify(JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))))[today]?.meals?.map(m => [m.food, m.nut?.kcal])), '| msg:', await p.textContent('#savemsg'));
-    await p.click('#menubtn'); await p.click('#menu [data-go="home"]'); console.log('home water:', await p.textContent('#h-water'));
-    await p.evaluate(() => { localStorage.setItem('dailyRecord.days', '{}'); }); await p.reload(); await p.waitForTimeout(600);
+    await p.click('#tabbar [data-go="home"]'); console.log('home water:', await p.textContent('#h-water'));
+    await p.evaluate(() => { localStorage.setItem('dailyRecord.days', '{}'); }); await p.reload(); await require('./helpers').ready(p);
     await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); console.log('no favs hidden:', await p.isHidden('#favs'));
   }
   console.log(scheme, 'errs', errs);

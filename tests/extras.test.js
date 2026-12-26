@@ -22,14 +22,14 @@ const { check } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(700);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {
     console.log('home before:', await p.textContent('#h-sleep-big'), '| prot hidden:', await p.isHidden('#h-prot'), '| cycle:', await p.textContent('#h-cycle'), '| rose:', await p.evaluate(() => document.getElementById('h-cycle').classList.contains('rose')));
     await go('set'); console.log('height kept in form:', await p.inputValue('#pf-height'), '| hint:', await p.textContent('#pf-protein-hint'));
     await p.fill('#pf-sleep', '8'); await p.fill('#pf-protein', '60'); await p.click('#pf-save'); await p.waitForTimeout(200);
     console.log('save:', await p.textContent('#pf-msg'), '| profile:', await p.evaluate(() => localStorage.getItem('dailyRecord._profile')));
-    await p.reload(); await p.waitForTimeout(600); console.log('after reload form:', await p.inputValue('#pf-sleep'), await p.inputValue('#pf-protein'));
+    await p.reload(); await require('./helpers').ready(p); console.log('after reload form:', await p.inputValue('#pf-sleep'), await p.inputValue('#pf-protein'));
     await go('home'); console.log('home goals:', await p.textContent('#h-sleep-big'), '|', await p.textContent('#h-prot'));
     await p.click('.tile.h'); console.log('cycle tile → body page:', await p.evaluate(() => document.getElementById('view-day').dataset.show));
     // mood note + cheer
@@ -53,7 +53,7 @@ const { check } = require('./helpers');
     // wipe & restore; keep one local day newer
     const keys = Object.keys(data.days).sort(); const keep = keys[keys.length - 2];
     await p.evaluate(([keep]) => { const o = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))); const n = { [keep]: { ...o[keep], updatedAt: '2099-01-01T00:00:00Z', water: 9 } }; localStorage.setItem('dailyRecord.days', JSON.stringify(n)); localStorage.removeItem('dailyRecord._profile'); }, [keep]);
-    await p.reload(); await p.waitForTimeout(600); await go('set');
+    await p.reload(); await require('./helpers').ready(p); await go('set');
     await p.click('#bk-restore summary'); await p.fill('#bk-in', 'not json'); await p.click('#bk-go'); console.log('bad input:', await p.textContent('#bk-in-msg'));
     await p.fill('#bk-in', clip); await p.click('#bk-go'); console.log('arm:', await p.textContent('#bk-go')); await p.click('#bk-go'); await p.waitForTimeout(300);
     const after = JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))));

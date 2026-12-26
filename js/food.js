@@ -282,7 +282,6 @@ async function initPhoto() {
 const waterGoal = () => (profile && profile.waterGoal) || 8;
 const sleepGoal = () => (profile && profile.sleepGoal) || 7;
 const weeklyGoal = () => (profile && profile.weeklyWorkouts) || 3; // days with exercise per week (Mon–Sun)
-const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function sleepDebt(end) { return sleepDebtOf(days, end, sleepGoal() * 60); } // js/lib/stats.js
 const proteinGoal = () => (profile && profile.proteinGoal) || null;
 const nowHM = () => { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); };

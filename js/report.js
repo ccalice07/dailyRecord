@@ -2,7 +2,6 @@
 // Loaded by index.html as a classic script; all files share one global scope.
 // ---------- weekly report ----------
 let reports = { weeks: {} };
-const mondayOf = (d) => shift(d, -((parse(d).getDay() + 6) % 7));
 let rpWeek = mondayOf(ymd(new Date()));
 function weekStats(mon) {
   const ds = [...Array(7)].map((_, i) => shift(mon, i)), recs = ds.map((d) => days.get(d)).filter(Boolean);

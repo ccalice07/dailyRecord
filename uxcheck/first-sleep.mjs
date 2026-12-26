@@ -15,8 +15,7 @@ export default {
       await user.see('#duration', '7');
     });
     await step('回首頁看到睡眠時數', async () => {
-      await user.click('#menubtn');
-      await user.click('#menu [data-go="home"]');
+      await user.click('#tabbar [data-go="home"]');
       await user.see('#h-sleep-big', '7');
     });
   },

@@ -59,7 +59,7 @@ function paintSave() {
   $("save").hidden = !saveFailed || saving;
   $("savemsg").classList.toggle("bad", saveFailed && !saving);
   $("savemsg").textContent = saving ? "儲存中…" : saveFailed ? "儲存失敗，會自動再試一次" : dirty ? "編輯中，會自動儲存…" : days.has(cur) ? "已自動儲存 ✓" : "這天還沒有紀錄，填了就會自動儲存";
-  paintHome();
+  paintHomeSoon(); // js/pages.js: at most once a frame, and only while 首頁 is on screen
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) flushSave(); });
 window.addEventListener("pagehide", () => { if (dirty) flushSave(); });
@@ -390,7 +390,8 @@ window.addEventListener("hashchange", readHash);
 function markReady() {
   if (ready) return; ready = true;
   readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
-  loadMeta().then(runLinkAction); // the link key lives in the profile
+  loadMeta().then(runLinkAction) // the link key lives in the profile
+    .finally(() => { document.documentElement.dataset.loaded = "1"; }); // records, settings and #link action done: tests and UXcheck wait on this
   paintNudge();
   if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   if (pendingWater) { pendingWater = false; drinkOne(); }

@@ -140,7 +140,7 @@ function workoutData() {
   }
   const weekCounts = [];
   for (let w = 3; w >= 0; w--) {
-    const start = shift(today, -((parse(today).getDay() + 6) % 7) - 7 * w); let n = 0;
+    const start = shift(mondayOf(today), -7 * w); let n = 0;
     for (let i = 0; i < 7; i++) { const wk = ((days.get(shift(start, i)) || {}).health || {}).workout; if (wk === "A" || wk === "B") n++; }
     weekCounts.push({ week_of: start, strength_sessions: n, active_days: activeDaysOfWeek(days, start), goal_days: weeklyGoal() });
   }
@@ -200,7 +200,7 @@ $("wk-adv-btn").addEventListener("click", async () => {
 });
 function renderPlan() {
   const today = ymd(new Date()), t = parse(today);
-  const monday = shift(today, -((t.getDay() + 6) % 7));
+  const monday = mondayOf(today);
   const wk = $("wk-week"); wk.innerHTML = "";
   let strength = 0, active = 0;
   for (let i = 0; i < 7; i++) {
