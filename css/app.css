@@ -456,9 +456,9 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .intro-step { margin: 0; color: var(--muted); font-size: 13px; }
 .intro-btns { display: flex; justify-content: space-between; gap: 8px; }
 .intro-btns .btn { min-height: 44px; min-width: 96px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--bg); border-radius: 12px; }
-.seg button { font: inherit; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+/* Inside .intro only: 過往記錄 has its own three-column .seg above. One equal column per button here. */
+.intro .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--bg); }
+.intro .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
 .savebar[hidden], .status[hidden] { display: none; }
 
 /* ---------- icon home (js/launcher.js) ---------- */
@@ -473,11 +473,11 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .launch-h { margin: 0 4px 10px; font-size: 15px; font-weight: 600; }
 .today-h { margin: 4px 4px 10px; }
 .ic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
-.ic { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 2px 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ic { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ic:active .ic-box { transform: scale(.94); }
 .ic-box { width: 56px; height: 56px; max-width: 100%; aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center; transition: transform .1s; }
 .ic-box svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ic-label { font-size: 12.5px; line-height: 1.25; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-label { font-size: 12.5px; line-height: 1.25; text-align: center; text-wrap: balance; max-width: 100%; overflow-wrap: break-word; } /* wraps: the English names are longer */
 .c-s { background: var(--night-soft); color: var(--night); }
 .c-m { background: var(--meal-soft); color: var(--meal); }
 .c-h { background: var(--body-soft); color: var(--body); }
