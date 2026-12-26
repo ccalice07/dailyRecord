@@ -28,7 +28,7 @@ const { check } = require('./helpers');
     console.log('menu items:', await p.locator('#menu button').count(), '| hints:', await p.textContent('#m-sleep'), '/', await p.textContent('#m-food'), '/', await p.textContent('#m-body'));
     await p.keyboard.press('Escape'); console.log('esc closes:', await p.isHidden('#menu'));
     check(await p.isHidden('#menu'), 'Escape closes menu');
-    await p.click('#menubtn'); await p.click('#savebar', { position: { x: 20, y: 20 } }); console.log('outside closes:', await p.isHidden('#menu'));
+    await p.click('#menubtn'); await p.mouse.click(380, 800); console.log('outside closes:', await p.isHidden('#menu'));
     await p.click('#menubtn'); await p.click('#menu [data-go="food"]'); console.log('food page:', await vis(), '| title:', await p.textContent('h1'));
     await p.screenshot({ path: 'food-page.png' });
     await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]'); await p.fill('#bed', '00:30');
