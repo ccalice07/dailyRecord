@@ -16,6 +16,7 @@ const { page, check, menuGo, local } = require('./helpers');
   // ---- intro, filled in ----
   let p = await open();
   check(await p.isVisible('#intro') && (await p.textContent('#intro-step')) === '1／2', 'new journal: intro step 1');
+  check(await p.evaluate(() => { const g = document.querySelector('#intro-1 .seg'), r = g.getBoundingClientRect(), l = g.lastElementChild.getBoundingClientRect(); return r.right - l.right < 8; }), '女性／男性 fill the whole row');
   await p.fill('#in-height', '300'); await p.click('#intro-next');
   check(await p.isVisible('#in-height-err') && (await p.textContent('#in-height-err')).includes('100–250'), 'height out of range: message with the range');
   check(await p.getAttribute('#in-height', 'aria-invalid') === 'true' && (await p.textContent('#intro-step')) === '1／2', 'marked invalid, still step 1');

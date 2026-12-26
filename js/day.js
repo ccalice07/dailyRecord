@@ -390,8 +390,10 @@ window.addEventListener("hashchange", readHash);
 function markReady() {
   if (ready) return; ready = true;
   readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
-  loadMeta().then(runLinkAction) // the link key lives in the profile
-    .finally(() => { document.documentElement.dataset.loaded = "1"; }); // records, settings and #link action done: tests and UXcheck wait on this
+  loadMeta().then(() => {
+    document.body.classList.add("ready"); // shows the page (css/app.css)
+    return runLinkAction(); // the link key lives in the profile
+  }).finally(() => { document.documentElement.dataset.loaded = "1"; }); // records, settings and #link action done: tests and UXcheck wait on this
   paintNudge();
   if (pendingStamp) { const k = pendingStamp; pendingStamp = null; stamp(k); }
   if (pendingWater) { pendingWater = false; drinkOne(); }
