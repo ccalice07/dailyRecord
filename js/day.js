@@ -156,7 +156,8 @@ async function setOpen(v, last) {
 async function noteLast(open, last) { try { await setOpen(open, last); } catch (e) { paintLast(last); } }
 function paintLast(last) {
   const el = $("stamplast");
-  if (!last || !last.at) { el.hidden = true; paintStampRow(); return; }
+  // A failed tap (no bedtime to end, …) is told once in the bottom bar when it happens; it is not kept on the page.
+  if (!last || !last.at || !last.ok) { el.hidden = true; paintStampRow(); return; }
   const t = new Date(last.at);
   el.hidden = false; el.classList.toggle("bad", !last.ok);
   el.textContent = "上次自動記錄：" + (t.getMonth() + 1) + "/" + t.getDate() + " " + hhmm(t) + (last.kind === "bed" ? " 入睡，" : " 起床，") + last.msg;

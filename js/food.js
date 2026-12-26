@@ -131,7 +131,8 @@ function paintMeals() {
   renderFavMeals();
   const box = $("meals"); box.innerHTML = "";
   const list = (draft.meals || []).slice().sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-  if (!list.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "還沒有記錄任何一餐，在下面加入。"; box.appendChild(p); return; }
+  if (!list.length) { box.hidden = true; return; } // nothing to list: the form below is enough
+  box.hidden = false;
   list.forEach((m) => {
     const row = document.createElement("div"); row.className = "meal";
     const tag = document.createElement("div"); tag.className = "tag"; tag.textContent = m.type;
