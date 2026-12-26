@@ -178,6 +178,12 @@ function paintHome() {
     if ((h.symptoms || []).length) bits.push(h.symptoms.join("、"));
     $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
     $("h-body-sub").textContent = bits.length ? bits.join("・") : (h.mood ? "" : "還沒有記錄，點這裡填寫");
+    // weekly workout goal: active days this week (Mon–Sun) against profile.weeklyWorkouts; today counts from the draft
+    const today = ymd(new Date()), mon = shift(today, -((parse(today).getDay() + 6) % 7)), wg = weeklyGoal();
+    let act = 0;
+    for (let i = 0; i < 7; i++) { const d = shift(mon, i); if (d > today) break; if (isActiveDay(d === cur ? draft : days.get(d))) act++; }
+    $("h-wk-bar").style.width = Math.min(100, Math.round(act / wg * 100)) + "%";
+    $("h-wk").textContent = "本週運動 " + act + "／" + wg + " 天" + (act >= wg ? " ✓" : "");
     paintTodo();
     const cy = $("h-cycle"), ci = cycleOn() ? cycleInfo(cur) : null;
     cy.hidden = !ci; cy.classList.toggle("rose", !!ci && ci.phase === "延遲");

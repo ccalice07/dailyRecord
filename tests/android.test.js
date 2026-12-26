@@ -58,6 +58,7 @@ const { page, check, menuGo, local, ORIGIN } = require('./helpers');
   // LINE's in-app browser: a notice explains how to open Chrome
   const line = await b.newContext({ ...devices['Pixel 7'], userAgent: devices['Pixel 7'].userAgent + ' Line/13.1.0' });
   const q = await line.newPage(); await route(q); await q.goto(URL); await q.waitForTimeout(600);
+  check(await q.isVisible('#intro'), 'new journal: first-visit intro'); await q.locator('#intro-skip').tap(); await q.waitForTimeout(200);
   check(await q.isVisible('#inapp') && (await q.textContent('#inapp-text')).includes('LINE'), 'in-app browser notice');
   await q.click('#inapp-x'); check(!(await q.isVisible('#inapp')), 'notice can be dismissed');
 

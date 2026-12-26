@@ -113,10 +113,29 @@ export const EN = {
   "今天的都記好了 ✓": "All logged for today ✓", "這天的都記好了 ✓": "All logged for this day ✓", "近 7 晚睡眠充足 👍": "Enough sleep over 7 nights 👍",
   "還沒有記錄，點這裡填寫": "Nothing yet — tap to fill in", "計時中": "Timing", "月經期": "Menstrual", "濾泡期": "Follicular",
   "排卵期": "Ovulation", "黃體期": "Luteal", "延遲": "Late", "喝水": "Water", "運動": "Exercise",
+  // first-visit intro, AI consent, weekly goal
+  "歡迎！先認識一下你": "Welcome! A little about you", "讓目標和建議第一天就合適。每一項都可以不填，之後在「目標與設定」改。": "So goals and advice fit from day one. Everything is optional and can be changed in Goals & settings.",
+  "生理性別": "Sex", "女性": "Female", "男性": "Male", "年齡": "Age", "不想填": "Prefer not to say", "只存年齡區間，不存生日": "Only an age range is kept, never a birthday",
+  "18 歲以下": "Under 18", "18–24 歲": "18–24", "25–34 歲": "25–34", "35–44 歲": "35–44", "45–54 歲": "45–54", "55 歲以上": "55+",
+  "你的目標是？": "What's your goal?", "減脂": "Lose fat", "增肌": "Build muscle", "維持健康": "Stay healthy", "目標": "Goal", "未設定": "Not set",
+  "每週想運動幾天？": "How many days a week do you want to exercise?", "每週運動（天）": "Exercise days a week",
+  "飲食習慣不用填：記幾天餐點後，「過往記錄」和週報會自動整理。": "No need to describe your eating habits: after a few days of meals, History and the weekly report sum them up.",
+  "略過": "Skip", "請輸入數字": "Enter a number", "略過這步": "Skip this step", "下一步": "Next", "完成": "Done",
+  "設定好了，開始記錄吧！": "All set. Start logging!", "之後可以在「計畫與設定 → 目標與設定」補填": "You can fill these in later in Plans & settings → Goals & settings",
+  "要使用 AI 功能嗎？": "Use AI features?", "先不要": "Not now", "同意並繼續": "Agree and continue",
+  "同意一次就好，之後可以在「計畫與設定 → 隱私與資料」取消。不同意也能全部手動記錄。": "You only agree once and can turn it off in Plans & settings → Privacy & data. Without AI, everything can still be logged by hand.",
+  "沒有同意使用 AI，可以手動記錄。要使用的話，到「計畫與設定 → 隱私與資料」打勾": "AI not allowed, so log by hand. To use it, tick the box in Plans & settings → Privacy & data",
+  "已允許使用 AI 功能": "AI features allowed", "已關閉 AI 功能，資料不會再送給 Claude": "AI features off: nothing more is sent to Claude",
+  "運動天數": "Exercise days",
 };
 
 // Messages with numbers or names in them. $1… are the captured parts.
 export const PATTERNS = [
+  [/^本週運動 (\d+)／(\d+) 天( ✓)?$/, "This week: $1/$2 exercise days$3"],
+  [/^(\d+)／2$/, "$1/2"],
+  [/^請輸入 ([\d.]+)–([\d.]+) (.+)$/, "Enter $1–$2 $3"],
+  [/^請輸入整數（([\d.]+)–([\d.]+) (.+)）$/, "Enter a whole number ($1–$2 $3)"],
+  [/^有 (\d+) 個欄位需要修正，還沒有儲存$/, "$1 field(s) need fixing; nothing was saved"],
   [/^還差 (\d+) 杯$/, "$1 cups to go"],
   [/^／(\d+) 杯（約 (\d+) ml）$/, "/ $1 cups (≈ $2 ml)"],
   [/^已刪除：(.+)$/, "Deleted: $1"],
