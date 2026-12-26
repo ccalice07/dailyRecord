@@ -18,24 +18,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
-<!-- Startup guard (plain inline script, so it runs even where the app's scripts can't): if a script fails
-     before js/boot.js finishes wiring the page, or the browser has no ES modules, show what to do instead of a
-     page whose buttons silently do nothing. boot.js sets window.__appReady. -->
+<!-- Startup guard and the self-hosted CSP: js/guard.js (blocking, before everything else). -->
 <div class="fatal" id="fatal" role="alert" hidden><b>這個瀏覽器沒辦法正常執行健康日誌</b><p>請用最新版的 Chrome、Safari 或 Edge 打開。如果是從 LINE、Instagram、Facebook 點開的，請改用「用瀏覽器開啟」。</p><small id="fatal-why"></small></div>
-<script>
-(function () {
-  var shown = false;
-  function fail(why) {
-    if (window.__appReady || shown) return; shown = true;
-    var f = document.getElementById("fatal"); if (!f) return;
-    f.hidden = false; document.getElementById("fatal-why").textContent = "技術資訊：" + why + "｜" + navigator.userAgent;
-  }
-  window.addEventListener("error", function (e) { fail(e.message || "script error"); });
-  window.addEventListener("load", function () { setTimeout(function () { fail("啟動逾時"); }, 4000); });
-  window.__bootFail = fail;
-})();
-</script>
-<script nomodule>window.__bootFail && window.__bootFail("不支援 ES modules");</script>
+<script src="js/guard.js"></script>
 
 <!-- Line icons for the icon home and the bottom bar (24×24, stroke = currentColor). Drawn for this app. -->
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -126,6 +111,21 @@
     </div>
   </div>
   <!-- AI consent: shown the first time any AI feature would send data (askAI in js/core.js). -->
+  <!-- PIN lock (js/lock.js): covers the page until the on-device records are decrypted. -->
+  <div class="aiask lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-h" hidden>
+    <div class="aiask-box">
+      <h2 id="lock-h">🔒 請輸入 PIN</h2>
+      <p class="fieldlabel">這支手機上的紀錄已用 PIN 加密。</p>
+      <input type="password" id="lock-pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+      <p class="fieldlabel" id="lock-msg" role="status"></p>
+      <div class="aiask-btns"><button type="button" class="linkbtn" id="lock-forgot">忘記 PIN？</button><button type="button" class="btn primary" id="lock-go">解鎖</button></div>
+      <div id="lock-reset" hidden>
+        <p class="fieldlabel">PIN 沒辦法找回，加密的紀錄也沒辦法打開。只能刪除這支手機上的全部紀錄重新開始（有備份的話之後可以貼回來還原）。請輸入「刪除」確認：</p>
+        <input type="text" id="lock-word" autocomplete="off" aria-label="輸入刪除確認">
+        <button type="button" class="btn danger" id="lock-wipe" disabled>刪除全部紀錄並重新開始</button>
+      </div>
+    </div>
+  </div>
   <div class="aiask" id="aiask" role="dialog" aria-modal="true" aria-labelledby="aiask-h" hidden>
     <div class="aiask-box">
       <h2 id="aiask-h">要使用 AI 功能嗎？</h2>
@@ -455,6 +455,20 @@
         </div>
       </details>
       <label class="f check ai-toggle"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
+      <div class="lockset" id="lockset" hidden>
+        <h3 class="subhead">PIN 鎖</h3>
+        <p class="empty">紀錄只存在這支手機時，可以用 PIN 加密，借別人用手機也看不到內容。<b>忘記 PIN 就無法復原</b>，開啟前建議先「複製全部紀錄」備份。</p>
+        <p class="fieldlabel" id="lockset-state"></p>
+        <button class="btn" id="lockset-on" type="button">🔒 開啟 PIN 鎖</button>
+        <button class="btn" id="lockset-off" type="button" hidden>關閉 PIN 鎖</button>
+        <div id="lockset-form" hidden>
+          <label class="f">新的 PIN（4–12 位數字）<input type="password" id="lockset-pin" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
+          <label class="f">再輸入一次<input type="password" id="lockset-pin2" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
+          <label class="f check"><input type="checkbox" id="lockset-ok">我知道忘記 PIN 就無法復原</label>
+          <button class="btn primary" id="lockset-save" type="button">開啟</button>
+        </div>
+        <p class="fieldlabel" id="lockset-msg" role="status" hidden></p>
+      </div>
       <p class="empty">刪除這個帳號在健康日誌裡的全部紀錄、設定、AI 建議和身體組成資料。刪除後無法復原，建議先「複製全部紀錄」備份。</p>
       <button class="btn danger" id="wipe" type="button">🗑 刪除全部資料</button>
       <div id="wipe-confirm" hidden>
@@ -475,7 +489,7 @@
       </details>
       <details class="more" id="errlog">
         <summary><span>錯誤紀錄</span><small>出問題時，複製給開發者看</small></summary>
-        <div class="more-in"><textarea id="errlog-out" readonly aria-label="錯誤紀錄"></textarea><button class="btn" id="errlog-clear" type="button">清除紀錄</button></div>
+        <div class="more-in"><textarea id="errlog-out" readonly aria-label="錯誤紀錄"></textarea><p class="fieldlabel">回報問題時按「複製錯誤紀錄」再貼給開發者。內容只有錯誤訊息、瀏覽器版本和時間，沒有你的紀錄。</p><button class="btn primary" id="errlog-copy" type="button">📋 複製錯誤紀錄</button><p class="fieldlabel" id="errlog-msg" role="status" hidden></p><button class="btn" id="errlog-clear" type="button">清除紀錄</button></div>
       </details>
     </section>
   </main>
@@ -605,6 +619,7 @@
 <script defer src="js/ai.js"></script>
 <script defer src="js/intro.js"></script>
 <script defer src="js/launcher.js"></script>
+<script defer src="js/lock.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>

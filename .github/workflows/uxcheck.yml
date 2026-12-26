@@ -16,5 +16,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: ccalice07/UXcheck@main
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ccalice07/UXcheck@c9994035ba9db2da3dbbf1e621825c6b55320150 # main on 2026-12-26; update the SHA to take a newer UXcheck

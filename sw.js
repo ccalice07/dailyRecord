@@ -4,8 +4,8 @@ const VERSION = "v6";
 // One missing file fails the whole install, so list only real files (no "./"; a navigation offline gets index.html).
 const CACHE = "health-journal-" + VERSION;
 const FILES = [
-  "index.html", "css/app.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
-  "js/ai.js", "js/boot.js", "js/core.js", "js/cycle.js", "js/day.js", "js/food.js", "js/health.js", "js/intro.js", "js/launcher.js", "js/lib/cycle.js", "js/lib/date.js", "js/lib/daymap.js", "js/lib/demo.js", "js/lib/healthimport.js", "js/lib/i18n.js", "js/lib/index.js", "js/lib/merge.js", "js/lib/migrate.js", "js/lib/stats.js", "js/lib/sync.js", "js/lib/validate.js", "js/pages.js", "js/report.js", "js/workout.js"
+  "index.html", "css/app.css", "js/guard.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
+  "js/ai.js", "js/boot.js", "js/core.js", "js/cycle.js", "js/day.js", "js/food.js", "js/health.js", "js/intro.js", "js/launcher.js", "js/lock.js", "js/lib/vault.js", "js/lib/cycle.js", "js/lib/date.js", "js/lib/daymap.js", "js/lib/demo.js", "js/lib/healthimport.js", "js/lib/i18n.js", "js/lib/index.js", "js/lib/merge.js", "js/lib/migrate.js", "js/lib/stats.js", "js/lib/sync.js", "js/lib/validate.js", "js/pages.js", "js/report.js", "js/workout.js"
 ];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

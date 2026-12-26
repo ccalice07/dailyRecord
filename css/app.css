@@ -478,3 +478,10 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .tabbar button[aria-current="page"] { color: var(--night); font-weight: 600; }
 /* the current tab also gets a bar, so it does not rely on colour alone */
 .tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 0 0 3px 3px; background: currentColor; }
+
+/* ---------- PIN lock (js/lock.js) ---------- */
+.lock { align-items: center; z-index: 60; background: var(--bg); }
+#lock-pin { width: 100%; font-size: 24px; letter-spacing: .3em; text-align: center; margin: 6px 0 4px; }
+#lock-reset { margin-top: 12px; display: grid; gap: 8px; }
+.lockset { margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
+#lockset-form { display: grid; gap: 8px; width: 100%; }
