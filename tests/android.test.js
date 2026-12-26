@@ -9,7 +9,7 @@ const { page, check, menuGo, local, ORIGIN } = require('./helpers');
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f' })); } });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await route(p); await p.goto(URL); await p.waitForTimeout(800);
+  await route(p); await p.goto(URL); await require('./helpers').ready(p);
 
   // layout
   const geo = await p.evaluate(() => ({ mode: document.compatMode, w: innerWidth, sw: document.documentElement.scrollWidth }));

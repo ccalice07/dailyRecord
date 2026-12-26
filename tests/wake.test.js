@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-    await p.goto(PAGE); await p.waitForTimeout(500); await p.evaluate(() => localStorage.setItem('dailyRecord.page','sleep')); await p.reload(); await p.waitForTimeout(500);
+    await p.goto(PAGE); await require('./helpers').ready(p); await p.evaluate(() => localStorage.setItem('dailyRecord.page','sleep')); await p.reload(); await require('./helpers').ready(p);
     return p;
   };
   const at = (p, h, m, d = 5) => p.evaluate(([d, h, m]) => { window.__now = new Date(2026, 11, d, h, m).getTime(); }, [d, h, m]);

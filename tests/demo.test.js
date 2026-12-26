@@ -11,7 +11,7 @@ const { page, check, menuGo, local } = require('./helpers');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
   // empty journal: the demo card is offered
-  await p.goto(PAGE); await p.waitForTimeout(500);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   check(await p.isVisible('#demo-card'), 'demo offered on an empty journal');
   const keysBefore = await p.evaluate(() => Object.keys(localStorage));
   dbUsed = false;

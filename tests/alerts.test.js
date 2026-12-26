@@ -13,7 +13,7 @@ const { page, check, local } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(600);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   check(await p.isVisible('#alerts') && (await p.textContent('#alerts')).includes('連續 3 晚睡不到 5 小時'), 'short-sleep alert shown');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
 })();

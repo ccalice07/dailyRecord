@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(700); await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]');
+  await p.goto(PAGE); await require('./helpers').ready(p); await p.click('#menubtn'); await p.click('#menu [data-go="sleep"]');
   const days = async () => JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))))['2026-12-02'].sleep;
   const add = async (a, b) => { await p.fill('#napStart', a); await p.fill('#napEnd', b); const m = await p.textContent('#napMsg'); await p.click('#napAdd'); await p.waitForTimeout(300); return m; };
   console.log('preview:', await add('15:00', '16:20'));

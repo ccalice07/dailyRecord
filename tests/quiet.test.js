@@ -8,7 +8,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f', introDone: true })); } });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(600);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   check(await p.isHidden('#status') && (await p.textContent('#status')).includes('本機'), 'local mode: status text kept but hidden');
   check(await p.isHidden('#savebar'), 'nothing to say: no save bar');
 

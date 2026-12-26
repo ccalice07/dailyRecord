@@ -18,7 +18,7 @@ const { check } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(800);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   await p.click('#menubtn'); await require('./helpers').menuGo(p, 'set'); await p.click('#dr-copy'); await p.waitForTimeout(100);
   console.log(await p.textContent('#dr-msg')); console.log(await p.evaluate(() => window.__clip));
   { const t = await p.evaluate(() => window.__clip) || ''; check(t.includes('■ 月經') && t.includes('週期長度：30 天') && t.includes('■ 體重') && t.includes('疲倦'), 'doctor summary sections'); }

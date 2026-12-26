@@ -1,6 +1,14 @@
 // 健康日誌 — helpers, state, builders and form fields.
 // Loaded by index.html as a classic script; all files share one global scope.
 const $ = (id) => document.getElementById(id);
+// elt("p", { className: "x" }, "text", elt("b", null, "bold")): build DOM without HTML strings, so text from
+// records (symptom names, notes) is never parsed as HTML. Children: strings, numbers, nodes or arrays of them;
+// null / false / "" are skipped.
+function elt(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props || {});
+  node.append(...kids.flat(Infinity).filter((k) => k != null && k !== false && k !== "").map((k) => typeof k === "number" ? String(k) : k));
+  return node;
+}
 const WEEK = ["週日","週一","週二","週三","週四","週五","週六"];
 const QUAL = ["很差","差","普通","好","很好"];
 const MOOD = ["很低落","低落","普通","不錯","很好"];

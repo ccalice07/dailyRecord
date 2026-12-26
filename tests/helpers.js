@@ -37,11 +37,21 @@ exports.page = (opts) => {
   serve();
   return exports.ORIGIN + '/tests/' + path.basename(out);
 };
-// menuGo(p, page): with the ☰ menu open, tap a menu item, expanding 回顧與建議 first if the item is inside it.
+// menuGo(p, page): go to a page the way a user would: the bottom bar for 首頁／過往記錄／週報／設定,
+// otherwise the ☰ menu (opened first if it is closed).
 exports.menuGo = async (p, pg) => {
-  const sel = '#menu [data-go="' + pg + '"]';
-  if (!(await p.isVisible(sel))) { const head = p.locator('#menu .mgroup:has([data-go="' + pg + '"]) .mg-head'); if (await head.count()) await head.click(); }
-  await p.click(sel);
+  const tab = '#tabbar [data-go="' + pg + '"]';
+  if (await p.locator(tab).count()) { await p.click(tab); return; }
+  if (await p.isHidden('#menu')) await p.click('#menubtn');
+  await p.click('#menu [data-go="' + pg + '"]');
 };
+// ready(p): wait until the app has loaded records and settings (js/core.js sets <html data-loaded>), plus one
+// frame for the paint. Never throws: a page that cannot load (error tests) just continues after the timeout.
+exports.ready = async (p, timeout = 8000) => {
+  await p.waitForFunction(() => document.documentElement.dataset.loaded === '1', null, { timeout }).catch(() => {});
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
+};
+// waitSaved(p): wait until the autosave has written everything (no pending edit, no save running).
+exports.waitSaved = (p, timeout = 8000) => p.waitForFunction(() => !dirty && !saving, null, { timeout });
 // check(ok, what): print ok/FAIL; a FAIL makes tests/run.js report the check as failed.
 exports.check = (ok, what) => { console.log((ok ? 'ok ' : 'FAIL ') + what); if (!ok) process.exitCode = 1; };

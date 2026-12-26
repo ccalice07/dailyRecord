@@ -7,7 +7,7 @@ paintDate(); $("m-type").value = guessMeal(); loadDraft();
 window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
 
 function useLocal(reason) {
-  mode = "local"; loadLocal(); $("localnote").hidden = false;
+  mode = "local"; loadLocal(); $("localnote").hidden = localNoteSeen();
   $("status").textContent = reason; loadDraft(); renderHistory(); markReady();
 }
 readHash();
@@ -62,7 +62,7 @@ $("demo-go").addEventListener("click", () => { location.hash = "demo"; location.
   // Visitors opening a shared link can read but not write the store: keep their journal on this phone instead.
   let canWrite = null; try { canWrite = await user.can("data.write"); } catch (e) { reportError("canWrite", e); }
   if (canWrite === false) {
-    $("localnote").textContent = "你是用分享連結開啟的，紀錄只存在這支手機的瀏覽器裡，別人看不到。清除 Safari 的網站資料會一起清掉。";
+    $("localnote-t").textContent = "你是用分享連結開啟的，紀錄只存在這支手機的瀏覽器裡，別人看不到。清除 Safari 的網站資料會一起清掉。";
     useLocal("存在這支手機"); return;
   }
   mode = "db"; col = db.collection("data/users/" + uid);

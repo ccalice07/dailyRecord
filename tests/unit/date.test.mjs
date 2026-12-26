@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shift, diffDays, mean, sleepMin } from "../../js/lib/date.js";
+import { shift, diffDays, mean, sleepMin, mondayOf } from "../../js/lib/date.js";
 
 test("shift crosses month, year and leap day", () => {
   assert.equal(shift("2026-01-31", 1), "2026-02-01");
@@ -22,4 +22,12 @@ test("sleepMin across midnight, same day and missing", () => {
   assert.equal(sleepMin({ bed: "07:00", wake: "07:00" }), 1440);
   assert.equal(sleepMin({ bed: "23:00" }), null);
   assert.equal(sleepMin(null), null);
+});
+
+test("mondayOf: weeks run Monday–Sunday", () => {
+  assert.equal(mondayOf("2026-12-21"), "2026-12-21"); // Monday
+  assert.equal(mondayOf("2026-12-27"), "2026-12-21"); // Sunday belongs to the week before
+  assert.equal(mondayOf("2026-12-23"), "2026-12-21");
+  assert.equal(mondayOf("2027-01-01"), "2026-12-28"); // across a year
+  assert.equal(mondayOf("2024-03-01"), "2024-02-26"); // across a leap day
 });

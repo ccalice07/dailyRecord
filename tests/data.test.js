@@ -19,7 +19,7 @@ const { check } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => require('./helpers').local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(800);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   const go = async (pg) => { await p.click('#menubtn'); await require('./helpers').menuGo(p, pg); await p.waitForTimeout(250); };
   if (scheme === 'light') {
     console.log('home debt:', await p.textContent('#h-sleep-debt'), '| hidden', await p.isHidden('#h-sleep-debt'));

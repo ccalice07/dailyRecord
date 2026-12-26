@@ -11,6 +11,15 @@ import * as daymap from "./daymap.js";
 import * as migrate from "./migrate.js";
 import * as healthimport from "./healthimport.js";
 import * as demo from "./demo.js";
-import * as i18n from "./i18n.js";
 
-Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo, i18n);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo);
+
+// The English dictionary (js/lib/i18n.js, ~25 KB) is fetched only when English is chosen. Until it arrives, and
+// always in Chinese, the stand-ins below answer "no translation". Deferred classic scripts do not wait for a
+// module's await, so startI18n() (js/pages.js) waits on globalThis.i18nReady instead.
+let lang = "zh";
+try { lang = localStorage.getItem("dailyRecord.lang") === "en" ? "en" : "zh"; } catch (e) { /* no storage: Chinese */ }
+Object.assign(globalThis, { translateText: () => null, aiLangNote: () => "" });
+globalThis.i18nReady = lang === "en"
+  ? import("./i18n.js").then((m) => { Object.assign(globalThis, m); }, (e) => { globalThis.reportError?.("loadI18n", e); })
+  : Promise.resolve();

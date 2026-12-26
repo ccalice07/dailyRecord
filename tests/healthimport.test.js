@@ -12,7 +12,7 @@ const { page, check, menuGo, local } = require('./helpers');
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
-  await p.goto(PAGE); await p.waitForTimeout(500);
+  await p.goto(PAGE); await require('./helpers').ready(p);
   await p.click('#menubtn'); await menuGo(p, 'sleep');
   await p.click('#hk summary');
   await p.fill('#hk-in', ['2026-12-22 23:00,2026-12-23 06:00,核心', '2026-12-23 23:40,2026-12-24 07:30,核心', '2026-12-24 18:20,2026-12-24 19:05,核心'].join('\n'));
@@ -26,11 +26,12 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.fill('#hk-in', '2026-12-23 23:40,2026-12-24 07:30'); await p.click('#hk-go'); await p.waitForTimeout(200);
   check((await p.textContent('#hk-msg')).includes('已經記過'), 'second import adds nothing');
   // via a Shortcut link
-  await p.goto(PAGE + '#hk=' + encodeURIComponent('2026-12-24 23:10,2026-12-25 06:50,REM')); await p.waitForTimeout(600);
+  await p.goto(PAGE + '#hk=' + encodeURIComponent('2026-12-24 23:10,2026-12-25 06:50,REM')); await require('./helpers').ready(p);
   const d2 = JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))));
   check(d2['2026-12-25'] && d2['2026-12-25'].sleep.bed === '23:10', '#hk= link imports');
   // #hk without data opens the import box for pasting
-  await p.goto(PAGE + '#hk'); await p.waitForTimeout(600);
-  check(await p.evaluate(() => document.getElementById('hk').open && document.activeElement.id === 'hk-in'), '#hk opens the paste box');
+  await p.goto(PAGE + '#hk'); await require('./helpers').ready(p);
+  const hkOpen = await p.waitForFunction(() => document.getElementById('hk').open && document.activeElement.id === 'hk-in', null, { timeout: 3000 }).then(() => true, () => false);
+  check(hkOpen, '#hk opens the paste box');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
 })();

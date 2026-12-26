@@ -3,6 +3,8 @@ export const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 export const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 export const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+// The Monday of the week that holds day s (weeks run Monday–Sunday everywhere in the app).
+export const mondayOf = (s) => shift(s, -((parse(s).getDay() + 6) % 7));
 export const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 // Average of a list of numbers; null for an empty list.
 export const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
