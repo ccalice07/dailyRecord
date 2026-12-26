@@ -5,7 +5,7 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
 (async () => {
   const PAGE = page();
   const b = await chromium.launch();
-  for (const w of [360, 390, 430]) {
+  for (const w of [320, 360, 390, 430]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 800 }, hasTouch: true });
     await ctx.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f', introDone: true })); } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -18,6 +18,12 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
     }));
     check(cols.every((n) => n === 4), w + 'px: every grid has 4 columns: ' + cols);
     check(await p.evaluate(() => [...document.querySelectorAll('.ic')].filter((c) => c.offsetParent).every((c) => c.scrollWidth <= c.clientWidth + 1)), w + 'px: labels fit');
+    // Measured on the label itself: text cut with "…" doesn't make the button wider. English names are longer.
+    const cut = () => p.evaluate(() => [...document.querySelectorAll('.ic-label')].filter((l) => l.offsetParent && (l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight + 1)).map((l) => l.textContent));
+    check(!(await cut()).length, w + 'px: no label is cut: ' + await cut());
+    await p.evaluate(() => localStorage.setItem('dailyRecord.lang', 'en')); await p.reload(); await p.waitForTimeout(600);
+    check((await p.textContent('.ic[data-go="set"] .ic-label')) === 'Goals & settings' && !(await cut()).length, w + 'px: no English label is cut: ' + await cut());
+    await p.evaluate(() => localStorage.removeItem('dailyRecord.lang')); await p.reload(); await p.waitForTimeout(600);
     if (w !== 390) { await ctx.close(); continue; }
 
     check(await p.isVisible('.profile') && (await p.textContent('#profile-sub')).includes('月'), 'profile strip with today');
