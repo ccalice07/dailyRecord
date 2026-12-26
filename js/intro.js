@@ -59,7 +59,7 @@ async function finishIntro(keep) {
   if (s1.weight && cur === ymd(new Date())) { draft.health.weight = s1.weight; $("weight").value = s1.weight; markDirty(); saveDraft(); }
   $("intro").hidden = true;
   paintCycleMode(); renderCycle(); renderPlan(); renderReport(); paintSettings(); renderHistory(); paintHome();
-  toast(keep || intro.sex || s1.height ? "設定好了，開始記錄吧！" : "之後可以在「計畫與設定 → 目標與設定」補填");
+  toast(keep || intro.sex || s1.height ? "設定好了，開始記錄吧！" : "之後可以在底部的「設定」補填");
   $("apptitle").focus();
 }
 $("intro-next").addEventListener("click", () => {

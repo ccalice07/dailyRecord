@@ -210,7 +210,7 @@ async function askAI(prompt, opts, what, auto) {
 function aiErrText(e, failed) {
   const c = e && e.code;
   return c === "unavailable" ? "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"
-    : c === "declined" ? "沒有同意使用 AI，可以手動記錄。要使用的話，到「計畫與設定 → 隱私與資料」打勾"
+    : c === "declined" ? "沒有同意使用 AI，可以手動記錄。要使用的話，到「設定 → 隱私與資料」打勾"
     : c === "not_granted" ? "未允許使用 Claude，可以手動記錄"
     : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
     : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
