@@ -153,10 +153,9 @@
       <h2 class="launch-h" id="lh-rec">每日紀錄</h2>
       <div class="ic-grid">
         <button type="button" class="ic" data-go="sleep"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-sleep"/></svg></span><span class="ic-label">睡眠</span></button>
-        <button type="button" class="ic" data-go="food"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-food"/></svg></span><span class="ic-label">飲食</span></button>
-        <button type="button" class="ic" data-go="food" data-jump=".waterbox"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-water"/></svg></span><span class="ic-label">喝水</span></button>
-        <button type="button" class="ic" data-go="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-body"/></svg></span><span class="ic-label">身體狀況</span></button>
-        <button type="button" class="ic cy-only" data-go="body" data-jump="#period-card"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-cycle"/></svg></span><span class="ic-label">經期</span></button>
+        <!-- One icon per page: 飲食 holds 喝水 at the top; 身體狀況 holds 經期 (only shown when cycle tracking is on) -->
+        <button type="button" class="ic" data-go="food"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-food"/></svg></span><span class="ic-label">飲食・喝水</span></button>
+        <button type="button" class="ic" data-go="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-body"/></svg></span><span class="ic-label"><span class="cy-only">身體・經期</span><span class="cy-not">身體狀況</span></span></button>
       </div>
     </section>
     <section class="launch" data-page="home" aria-labelledby="lh-data">

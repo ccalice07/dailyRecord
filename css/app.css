@@ -276,6 +276,7 @@ header { position: sticky; }
 .menu .themeseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 500; }
 .menu button span { display: grid; min-width: 0; }
 .nocycle .cy-only { display: none !important; }
+html:not(.nocycle) .cy-not { display: none !important; }
 .sexask { margin-top: 14px; }
 .sexask h2 { font-size: 16px; }
 .sexbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 6px; }
