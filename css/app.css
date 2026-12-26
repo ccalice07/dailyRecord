@@ -36,7 +36,7 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 calc(var(--bottom) + 120px); }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
@@ -498,3 +498,33 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .wk-plan-grid select { width: 100%; }
 .wk-plan-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .yday { margin: -4px 0 14px; }
+
+/* ---------- tablet and desktop (768 px and up) ----------
+   Phones keep the 560 px single column above. Wider screens get a wider column, bigger icons,
+   side-by-side cards where a page has several, and the fixed bars lined up with the content. */
+@media (min-width: 768px) {
+  :root { --content: 900px; }
+  .wrap { max-width: var(--content); padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  .savebar .in { max-width: calc(var(--content) - 48px); }
+  .tabbar { padding-inline: max(0px, calc((100% - var(--content)) / 2)); }
+  .totop { right: max(calc(16px + env(safe-area-inset-right, 0px)), calc((100% - var(--content)) / 2 + 16px)); }
+  /* 首頁: 6 icons a row, a little bigger; the summary tiles side by side */
+  .ic-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 8px; }
+  .ic-box { width: 64px; height: 64px; border-radius: 18px; }
+  .ic-box svg { width: 30px; height: 30px; }
+  .ic-label { font-size: 14px; }
+  .launch { padding: 16px 14px 8px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  /* 身體狀況: the day's card on the left, 經期 cards on the right (one column when cycle tracking is off) */
+  #view-day[data-show="body"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  #view-day[data-show="body"] > * { grid-column: 1 / -1; }
+  #view-day[data-show="body"] > .health { grid-column: 1; grid-row: span 2; }
+  #view-day[data-show="body"] > .period { grid-column: 2; }
+  .nocycle #view-day[data-show="body"] > .health { grid-column: 1 / -1; }
+  /* 目標與設定: its cards in two columns, read top to bottom */
+  #view-set { columns: 2; column-gap: 20px; padding-top: 14px; }
+  #view-set .set-card, #view-set .set-card + .set-card, #view-set .set-card:first-child { break-inside: avoid; margin: 0 0 14px; } /* margins below, not above: a column top drops the top one */
+}
+@media (min-width: 1200px) {
+  :root { --content: 1040px; }
+}
