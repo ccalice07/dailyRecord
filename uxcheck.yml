@@ -16,6 +16,7 @@ flows:
 
 # 用示範模式的假資料掃描每一頁。不點「AI 建議」，因為打開就會呼叫 AI。
 pages:
+  - { name: 第一次使用引導, path: /, waitFor: "#intro" }   # 示範模式不會出現，要用真正第一次打開的狀態
   - { name: 首頁, path: "/#demo" }
   - { name: 睡眠, path: "/#demo", click: ["#menubtn", '#menu [data-go="sleep"]'] }
   - { name: 飲食, path: "/#demo", click: ["#menubtn", '#menu [data-go="food"]'] }
@@ -25,4 +26,4 @@ pages:
   - { name: 運動計畫, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="plan"]'], waitFor: "#view-plan" }
   - { name: 目標與設定, path: "/#demo", click: ["#menubtn", "#mg-plan-toggle", '#menu [data-go="set"]'], waitFor: "#view-set" }
 
-lighthouse: { path: "/#demo" }
+lighthouse: { path: / }   # 真正第一次打開的樣子；示範模式的區塊不同，測不到首頁的跳動
