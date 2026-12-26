@@ -188,6 +188,7 @@ function paintHome() {
     $("h-wk-bar").style.width = Math.min(100, Math.round(act / wg * 100)) + "%";
     $("h-wk").textContent = "本週運動 " + act + "／" + wg + " 天" + (act >= wg ? " ✓" : "");
     paintTodo();
+    if (typeof paintYday === "function") paintYday(); // js/launcher.js (loaded later)
     const cy = $("h-cycle"), ci = cycleOn() ? cycleInfo(cur) : null;
     cy.hidden = !ci; cy.classList.toggle("rose", !!ci && ci.phase === "延遲");
     if (ci) cy.textContent = ci.phase === "延遲" ? "⚠️ 經期比預計晚 " + (-ci.untilNext) + " 天・點這裡看可能原因" : "經期：週期第 " + ci.day + " 天・" + ci.phase;

@@ -6,7 +6,7 @@
 export const VAULT_PREFIX = "enc1:";
 export const VAULT_ITERATIONS = 200000;
 const CHECK_TEXT = "health-journal-vault";
-const subtle = () => globalThis.crypto.subtle;
+const subtle = () => crypto.subtle;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -20,7 +20,7 @@ export async function deriveKey(pin, salt, iterations = VAULT_ITERATIONS) {
   return subtle().deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 export async function encryptText(key, text) {
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await subtle().encrypt({ name: "AES-GCM", iv }, key, enc.encode(text)));
   const out = new Uint8Array(iv.length + ct.length); out.set(iv); out.set(ct, iv.length);
   return VAULT_PREFIX + b64(out);
@@ -33,7 +33,7 @@ export async function decryptText(key, stored) {
 }
 // New vault: the header to store (salt, iterations, check) and the key to keep in memory.
 export async function createVault(pin) {
-  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await deriveKey(pin, salt);
   return { header: { v: 1, salt: b64(salt), iter: VAULT_ITERATIONS, check: await encryptText(key, CHECK_TEXT) }, key };
 }

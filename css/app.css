@@ -485,3 +485,10 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 #lock-reset { margin-top: 12px; display: grid; gap: 8px; }
 .lockset { margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
 #lockset-form { display: grid; gap: 8px; width: 100%; }
+.yday { background: var(--meal-soft); color: var(--meal); }
+.yday .btn { border-color: var(--meal); color: var(--meal); }
+.yday .linkbtn { flex: none; color: var(--meal); min-width: 32px; }
+.wk-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.wk-plan-grid select { width: 100%; }
+.wk-plan-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.yday { margin: -4px 0 14px; }

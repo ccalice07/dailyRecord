@@ -8,6 +8,8 @@ const { page, check, ORIGIN } = require('./helpers');
   const m = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   check(m.display === 'standalone' && m.start_url && m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'), 'manifest: standalone, start_url, maskable icon');
   check(m.icons.every((i) => fs.existsSync(path.join(root, i.src))), 'manifest icons exist');
+  // Android home-screen shortcuts (long-press the icon) use the app's own link actions
+  check(m.shortcuts && m.shortcuts.map((x) => x.url.split('#')[1]).join() === 'water,sleep,wake' && m.shortcuts.every((x) => x.icons.every((i) => fs.existsSync(path.join(root, i.src)))), 'shortcuts: water, sleep, wake');
   // every file the app loads is in the offline cache list
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const used = [...html.matchAll(/src="(js\/[^"]+)"/g)].map((x) => x[1]).concat(fs.readdirSync(path.join(root, 'js/lib')).filter((f) => f.endsWith('.js')).map((f) => 'js/lib/' + f));

@@ -63,7 +63,7 @@ export const EN = {
   "隱私與資料": "Privacy & data", "隱私權政策": "Privacy policy", "收集什麼、存在哪裡、怎麼刪除": "What is collected, where it is kept, how to delete it",
   "收集的資料": "What is collected", "：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、": ": only what you enter (sleep, meals, water, mood, weight, body composition, ",
   "運動、備註）和設定。不收集姓名、生日、位置或通訊錄。": "exercise, notes) and settings. No name, birthday, location or contacts.",
-  "存在哪裡": "Where it is kept", "：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡。": ": signed in to Claude, in your account's private storage that only you can read; opened from a shared link, only in this phone's browser.",
+  "存在哪裡": "Where it is kept", "：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。": ": signed in to Claude, in your account's private storage that only you can read; opened from a shared link, only in this phone's browser, where the PIN lock below can encrypt it.",
   "送給 AI 的內容": "What is sent to AI", "：按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」時，相關的紀錄（或照片）會送給 Claude 產生結果。照片只用來估算，不會存進紀錄。": ": when you tap estimate, photo estimate, AI advice, workout advice or weekly report, the related records (or photo) are sent to Claude. Photos are only used for the estimate and are not stored.",
   "不分享、不販售": "Never shared or sold", "：資料不會給第三方，也沒有廣告或追蹤程式。": ": no third parties, no ads, no trackers.",
   "你的權利": "Your rights", "：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。": ": export everything with Backup at any time, or delete it permanently with Delete all data below.",
@@ -113,6 +113,8 @@ export const EN = {
   "今天的都記好了 ✓": "All logged for today ✓", "這天的都記好了 ✓": "All logged for this day ✓", "近 7 晚睡眠充足 👍": "Enough sleep over 7 nights 👍",
   "還沒有記錄，點這裡填寫": "Nothing yet — tap to fill in", "計時中": "Timing", "月經期": "Menstrual", "濾泡期": "Follicular",
   "排卵期": "Ovulation", "黃體期": "Luteal", "延遲": "Late", "喝水": "Water", "運動": "Exercise",
+  // review round 3: 補記昨天, PIN lock, error report, CSV, weekly plan
+  "補記昨天": "Fill in yesterday", "今天不再提醒": "Not again today", "昨天還沒記，要補一下嗎？": "Yesterday isn't logged yet. Fill it in?", "🔒 請輸入 PIN": "🔒 Enter your PIN", "這支手機上的紀錄已用 PIN 加密。": "The records on this phone are encrypted with a PIN.", "忘記 PIN？": "Forgot PIN?", "解鎖": "Unlock", "解鎖中…": "Unlocking…", "PIN 沒辦法找回，加密的紀錄也沒辦法打開。只能刪除這支手機上的全部紀錄重新開始（有備份的話之後可以貼回來還原）。請輸入「刪除」確認：": "A PIN can't be recovered, and nor can the encrypted records. The only way on is to delete every record on this phone and start over (you can paste a backup back in later). Type 「刪除」 to confirm:", "刪除全部紀錄並重新開始": "Delete all records and start over", "請輸入你設定的 PIN（4–12 位數字）": "Enter your PIN (4–12 digits)", "PIN 不對": "Wrong PIN", "解鎖失敗，請重新整理頁面再試": "Couldn't unlock. Reload the page and try again", "PIN 鎖": "PIN lock", "紀錄只存在這支手機時，可以用 PIN 加密，借別人用手機也看不到內容。": "When records are kept only on this phone, a PIN can encrypt them, so someone borrowing the phone can't read them.", "忘記 PIN 就無法復原": "A forgotten PIN can't be recovered", "，開啟前建議先「複製全部紀錄」備份。": ". Copy all records as a backup before turning it on.", "已開啟：每次打開都要輸入 PIN": "On: the PIN is asked every time the app opens", "未開啟": "Off", "🔒 開啟 PIN 鎖": "🔒 Turn on PIN lock", "關閉 PIN 鎖": "Turn off PIN lock", "新的 PIN（4–12 位數字）": "New PIN (4–12 digits)", "再輸入一次": "Enter it again", "我知道忘記 PIN 就無法復原": "I understand a forgotten PIN can't be recovered", "開啟": "Turn on", "加密中…": "Encrypting…", "已開啟 PIN 鎖 ✓": "PIN lock is on ✓", "開啟失敗，資料沒有變動": "Couldn't turn it on; nothing was changed", "已關閉 PIN 鎖，紀錄改回不加密": "PIN lock is off; records are no longer encrypted", "關閉失敗，請再試一次": "Couldn't turn it off. Try again", "兩次輸入的 PIN 不一樣": "The two PINs don't match", "請先勾選「我知道忘記 PIN 就無法復原」": "Tick 「I understand a forgotten PIN can't be recovered」 first", "PIN 只能是數字": "The PIN can only be digits", "PIN 至少 4 位數": "The PIN needs at least 4 digits", "PIN 最多 12 位數": "The PIN can have at most 12 digits", "📋 複製錯誤紀錄": "📋 Copy error log", "回報問題時按「複製錯誤紀錄」再貼給開發者。內容只有錯誤訊息、瀏覽器版本和時間，沒有你的紀錄。": "To report a problem, tap 「Copy error log」 and paste it to the developer. It holds only error messages, the browser version and times — none of your records.", "沒辦法直接複製，請長按上面的文字全選後複製": "Couldn't copy directly. Long-press the text above, select all and copy", "📊 匯出表格（CSV，Excel 可開）": "📊 Export a table (CSV, opens in Excel)", "還沒有紀錄可以匯出": "No records to export yet", "自訂每週課表": "Customise the weekly plan", "依你的作息安排哪天練什麼": "Choose what to train on which day", "儲存課表": "Save plan", "恢復預設": "Back to default", "已恢復預設課表": "Back to the default plan", "儲存失敗，請再試一次": "Couldn't save. Try again",
   // icon home and bottom bar
   "知道了": "Got it", "嗨，今天也記錄一下吧": "Hi! Time for today's log", "每日紀錄": "Daily log", "數據回顧": "Your data", "建議與工具": "Advice & tools",
   "體重": "Weight", "醫師摘要": "Doctor summary", "設定": "Settings", "主要頁面": "Main pages", "個人資訊": "Profile",
@@ -134,6 +136,12 @@ export const EN = {
 
 // Messages with numbers or names in them. $1… are the captured parts.
 export const PATTERNS = [
+  [/^昨天的(.+)還沒記，要補一下嗎？$/, (m) => { const p = m[1].split("和"); return "Yesterday's " + p.map((x) => ({ "睡眠": "sleep", "飲食": "meals" })[x] || x).join(" and ") + (p.length > 1 ? " aren't" : " isn't") + " logged yet. Fill it in?"; }],
+  [/^PIN 不對（已錯 (\d+) 次，請稍等再試）$/, "Wrong PIN ($1 tries; wait a moment)"],
+  [/^已複製 (\d+) 筆錯誤紀錄$/, "Copied $1 errors"],
+  [/^已下載 (\d+) 天的 CSV，可以用 Excel 或 Google 試算表打開$/, "Downloaded $1 days as CSV; open it in Excel or Google Sheets"],
+  [/^已複製 (\d+) 天的表格，可以直接貼到 Excel 或 Google 試算表$/, "Copied $1 days as a table; paste it into Excel or Google Sheets"],
+  [/^已儲存課表 ✓(.*)$/, (m) => "Plan saved ✓" + (m[1].includes("超過") ? " (more than 4 strength days: leave rest days so muscles recover)" : m[1].includes("沒有") ? " (no strength days: 2–3 a week help build muscle)" : "")],
   [/^(\d+) 月 (\d+) 日・星期(.)$/, (m) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]["日一二三四五六".indexOf(m[3])] + ", " + m[1] + "/" + m[2]],
   [/^本週運動 (\d+)／(\d+) 天( ✓)?$/, "This week: $1/$2 exercise days$3"],
   [/^(\d+)／2$/, "$1/2"],

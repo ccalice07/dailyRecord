@@ -87,9 +87,12 @@ flowchart LR
 | `js/report.js` | 每週健康報告 |
 | `js/ai.js` | 醫師摘要、備份、AI 建議、設定頁 |
 | `js/intro.js` | 第一次打開時的兩步引導 |
-| `js/launcher.js` | 圖示首頁和底部導覽列（跳到頁面內的區塊、標示目前頁面） |
-| `js/boot.js` | 啟動：選擇存在帳號、這支手機或示範模式 |
-| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面） |
+| `js/launcher.js` | 圖示首頁和底部導覽列（跳到頁面內的區塊、標示目前頁面）、補記昨天提示 |
+| `js/lock.js` | PIN 鎖：加密存在這支手機的紀錄、解鎖畫面 |
+| `js/guard.js` | 啟動檢查（瀏覽器不支援時顯示說明），並替 GitHub Pages 版加上 CSP |
+| `js/boot.js` | 啟動：選擇存在帳號、這支手機、示範模式或自訂後端 |
+| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面）；`collection.js` 是儲存介面，`vault.js` 是 PIN 加密，`csv.js` 是表格匯出 |
+| `eslint.config.mjs` | ESLint：跨檔的全域名稱直接從各檔案讀出來，沒宣告的名稱、HTML 字串拼接都會報錯 |
 | `manifest.webmanifest`、`sw.js`、`icons/` | PWA：加到主畫面的名稱和圖示、離線快取（只在 GitHub Pages 這類獨立網址生效） |
 | `GUIDE.html` | 使用說明 |
 | `PRIVACY.md` | 隱私權政策 |
@@ -97,7 +100,7 @@ flowchart LR
 | `tests/*.test.js` | 端到端測試（Playwright） |
 | `tests/unit/*.test.mjs` | 單元測試（`node:test`） |
 
-`js/lib/index.js` 是 ES module，先執行；其餘 JS 檔是 `defer` 的一般 script，共用同一個全域範圍，**要照 `index.html` 裡的順序載入**。因為用了 module，本機開發要用 HTTP 伺服器開（例如 `npx serve .`），直接用 `file://` 打開不會動。
+`js/lib/index.js` 是 ES module，先執行；其餘 JS 檔是 `defer` 的一般 script，共用同一個全域範圍，**要照 `index.html` 裡的順序載入**。`npm run lint` 會檢查沒宣告的名稱，以及兩個檔案宣告同一個名稱（會讓頁面啟動失敗）。英文字典（`js/lib/i18n.js`）只在選英文時才載入。因為用了 module，本機開發要用 HTTP 伺服器開（例如 `npx serve .`），直接用 `file://` 打開不會動。
 
 ## 測試
 
@@ -109,14 +112,15 @@ flowchart LR
 ```sh
 npm install                      # 第一次需要
 npx playwright install chromium
-npm test                         # 單元測試 + 端到端測試
+npm test                         # lint + 單元測試 + 端到端測試
+npm run lint                     # 只跑 ESLint
 npm run test:unit                # 只跑單元測試
 node tests/run.js daily          # 只跑 tests/daily.test.js
 ```
 
 每次 push 到 GitHub 時，`.github/workflows/test.yml` 也會自動跑一遍。
 
-截圖會存到 `tests/out/`（不會進版本控制）。
+截圖會存到 `tests/out/`（不會進版本控制）。端到端測試等的是 `<html data-loaded>`（資料和設定讀完才設），不是固定秒數。
 
 **體驗檢查**：[`uxcheck.yml`](uxcheck.yml) 是 [UXcheck](https://github.com/ccalice07/UXcheck) 的設定，會走完 `uxcheck/` 裡的使用者任務，並檢查無障礙、排版和速度。push 到 `main` 或開 PR 時由 `.github/workflows/uxcheck.yml` 執行，報告在 Actions 的 Artifacts。
 
@@ -136,7 +140,8 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 - **Android Chrome**：打開網址 → 右上角「⋮」→「加到主畫面」或「安裝應用程式」。之後像 App 一樣全螢幕開啟，沒有網路也能打開和記錄。
 - **iPhone Safari**：分享按鈕 →「加入主畫面」。
 - claude.ai 的版本不能安裝成 PWA（claude.ai 不允許 service worker），但一樣可以用瀏覽器的「加到主畫面」做捷徑。
-- 改了任何檔案要部署時，把 `sw.js` 裡的 `VERSION` 加一，使用者下次打開就會換成新版。
+- 改了任何檔案要部署時，把 `sw.js` 裡的 `VERSION` 加一，使用者下次打開就會換成新版。網路很慢時，等 3 秒沒回應就先用快取打開。
+- **Android 主畫面捷徑**：裝成 App 後長按圖示，會出現「喝一杯水」「我要睡了」「我起床了」，不用打開 App 就能記錄（用的是下面的 `#water`、`#sleep`、`#wake`）。
 
 ## 網址捷徑（可以搭配 iPhone「捷徑」自動化）
 
@@ -158,6 +163,19 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 
 **設定方式**：打開 iPhone 的「捷徑」→「自動化」→ ＋，選擇觸發條件，例如「專注模式：睡眠」開啟／關閉，或是指定的時間。接著新增動作「打開 URL」，填入日誌網址並加上上面的結尾代碼。
 
+## 換成自己的後端
+
+GitHub Pages 版沒有帳號，紀錄只存在那支手機。要跨裝置同步，可以接自己的後端（例如 Supabase），不用改 App 本身：
+
+1. 實作 [`js/lib/collection.js`](js/lib/collection.js) 開頭寫的 5 個呼叫：`doc(id).get/set/delete`、`orderBy("date", dir).limit(n).get/onSnapshot`。`keyValueCollection()` 是完整的範例，`tests/unit/collection.test.mjs` 的合約測試可以直接拿來測你的實作。
+2. 在 `index.html` 的 `js/boot.js` 前面載入你的 script，設定：
+
+```js
+window.healthJournalBackend = { name: "我的帳號", collection: myCollection };
+```
+
+App 會改用它（同步、多裝置合併、刪除全部資料都照常運作），狀態列寫「已同步到我的帳號」。登入、資料庫權限（例如 Supabase 的 RLS：每個人只能讀寫自己的資料）要在你的後端處理；CSP 的 `connect-src` 也要加上後端的網址（`js/guard.js`）。
+
 ## 開啟 GitHub Pages
 
 GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages 頁面只會顯示「Upgrade or make this repository public」）。
@@ -171,6 +189,13 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-26（第三輪建議全部完成）**
+- 效能：打字時不再每個字都重畫首頁和圖表，切到該頁才畫；網路很慢時 3 秒後先用快取打開；英文字典只在選英文時載入。端到端測試從約 8 分鐘降到約 3 分鐘。
+- 介面：首頁固定顯示今天、不顯示日期列；「只存在這支手機」提示可以按「知道了」關掉；☰ 選單只放底部導覽列沒有的頁面；圖示文字最多兩行（英文不會被截斷）；目前頁面除了顏色還有一條線。
+- 程式結構：加入 ESLint（找出 7 個重複的翻譯和沒用到的程式）；`mondayOf()` 集中到 `js/lib/date.js`；底部固定元素共用一個 `--bottom`；最後幾處 HTML 字串拼接改用 `elt()` 建立 DOM。
+- 安全：GitHub Pages 版加上 CSP（`js/guard.js`，claude.ai 版不受影響）；GitHub Actions 釘在 commit SHA；「複製錯誤紀錄」方便回報問題；可選的 PIN 鎖（PBKDF2＋AES-GCM），預設關閉。
+- 新功能：Android 主畫面捷徑；早上 11 點前提示補記昨天；匯出 CSV 表格（Excel、Google 試算表可開）；自訂每週課表；儲存介面整理成 `js/lib/collection.js`，可以接自己的後端。
 
 **2026-12-26（圖示首頁）**
 - 首頁改成圖示方塊：頂部個人資訊，下面分「每日紀錄」「數據回顧」「建議與工具」三區，每區 4 欄。喝水、經期、體重、InBody、醫師摘要、資料備份會直接跳到所在頁面的那一區。

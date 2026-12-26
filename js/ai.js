@@ -50,17 +50,37 @@ $("dr-copy").addEventListener("click", async () => {
 });
 
 // ---------- backup / restore (copy as JSON text; restore merges, never deletes) ----------
-$("bk-copy").addEventListener("click", async () => {
+// Every day as { date: record }. The live view only holds the latest DAY_LIMIT days; when it is full, read every
+// day once so a backup or export is complete.
+async function allRecords() {
   const all = {}; days.sortedKeys().forEach((k) => { all[k] = days.get(k); });
-  // The live view only holds the latest DAY_LIMIT days; when it is full, read every day once so the backup is complete.
   if (mode === "db" && days.size >= DAY_LIMIT) {
     $("bk-msg").hidden = false; $("bk-msg").textContent = "讀取全部紀錄中…";
     try { const snap = await col.orderBy("date", "asc").get(); snap.docs.forEach((d) => { if (d.exists && d.id[0] !== "_") all[d.id] = d.data(); }); } catch (e) { reportError("backupAll", e, "沒辦法讀到較舊的紀錄，這份備份只有最近 " + DAY_LIMIT + " 天"); }
   }
+  return all;
+}
+$("bk-copy").addEventListener("click", async () => {
+  const all = await allRecords();
   const text = JSON.stringify({ app: "health-journal", v: 1, exportedAt: new Date().toISOString(), days: all, profile, inbody });
   const n = Object.keys(all).length, msg = $("bk-msg"), out = $("bk-out"); msg.hidden = false;
   try { await navigator.clipboard.writeText(text); out.hidden = true; msg.textContent = "已複製 " + n + " 天的紀錄，可以貼到「備忘錄」保存"; }
   catch (e) { out.hidden = false; out.value = text; out.focus(); out.select(); msg.textContent = "沒辦法直接複製，請長按下面的文字全選後複製（共 " + n + " 天）"; }
+});
+// 匯出 CSV: a file download on the self-hosted copy; inside claude.ai (a frame that blocks downloads) it is copied.
+$("bk-csv").addEventListener("click", async () => {
+  const all = await allRecords(), n = Object.keys(all).length, msg = $("bk-msg"), out = $("bk-out"); msg.hidden = false;
+  if (!n) { msg.textContent = "還沒有紀錄可以匯出"; return; }
+  const csv = toCSV(Object.entries(all)), framed = window.top !== window.self;
+  const tsv = () => toCSV(Object.entries(all), { sep: "\t", bom: false });
+  if (!framed) {
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = elt("a", { href: url, download: "health-journal-" + ymd(new Date()) + ".csv" });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    msg.textContent = "已下載 " + n + " 天的 CSV，可以用 Excel 或 Google 試算表打開"; return;
+  }
+  try { await navigator.clipboard.writeText(tsv()); out.hidden = true; msg.textContent = "已複製 " + n + " 天的表格，可以直接貼到 Excel 或 Google 試算表"; }
+  catch (e) { out.hidden = false; out.value = tsv(); out.focus(); out.select(); msg.textContent = "沒辦法直接複製，請長按下面的文字全選後複製"; }
 });
 $("bk-go").addEventListener("click", async () => {
   const btn = $("bk-go"), msg = $("bk-in-msg"); msg.hidden = false;
