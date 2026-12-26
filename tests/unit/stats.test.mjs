@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSet, sleepDebtOf } from "../../js/lib/stats.js";
+import { parseSet, sleepDebtOf, isActiveDay, activeDaysOfWeek } from "../../js/lib/stats.js";
 
 test("parseSet formats", () => {
   assert.deepEqual(parseSet("4kg×12"), { kg: 4, reps: 12 });
@@ -44,4 +44,21 @@ test("anomalies: normal changes and a missing night say nothing", () => {
     ["2026-01-06", { sleep: { bed: "01:00", wake: "05:30" } }], ["2026-01-07", { health: { weight: 60.9 }, sleep: { bed: "01:00", wake: "05:00" } }],
   ]);
   assert.deepEqual(anomalies(d, "2026-01-07"), []);
+});
+
+test("isActiveDay: workout other than rest, or exercise minutes", () => {
+  assert.equal(isActiveDay(undefined), false);
+  assert.equal(isActiveDay({ health: { workout: "rest" } }), false);
+  assert.equal(isActiveDay({ health: { workout: "rest", exercise: 20 } }), true);
+  assert.equal(isActiveDay({ health: { workout: "A" } }), true);
+  assert.equal(isActiveDay({ health: { exercise: 0 } }), false);
+});
+test("activeDaysOfWeek counts Mon–Sun, optionally only up to a day", () => {
+  const days = new Map([
+    ["2026-12-21", { health: { workout: "A" } }], ["2026-12-23", { health: { exercise: 30 } }],
+    ["2026-12-27", { health: { workout: "B" } }], ["2026-12-28", { health: { workout: "A" } }], // next Monday: not counted
+  ]);
+  assert.equal(activeDaysOfWeek(days, "2026-12-21"), 3);
+  assert.equal(activeDaysOfWeek(days, "2026-12-21", "2026-12-25"), 2);
+  assert.equal(activeDaysOfWeek(new Map(), "2026-12-21"), 0);
 });

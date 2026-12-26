@@ -194,7 +194,7 @@ async function estimate(m) {
   if (!sample || m._busy) return;
   m._busy = true; delete m._err; paintMeals();
   try {
-    const r = await sample.json([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food + aiLangNote(uiLang) }], { modelTier: "quick" });
+    const r = await askAI([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food + aiLangNote(uiLang) }], { modelTier: "quick" }, "餐別和你寫的餐點內容", true);
     if (m.nut && m.nut.manual) { delete m._busy; return; } // corrected by hand while Claude was working
     m.nut = { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) };
     delete m._busy;
@@ -203,7 +203,8 @@ async function estimate(m) {
     if (target && !(target.nut && target.nut.manual)) { target.nut = m.nut; delete target._busy; markDirty(); paintMeals(); saveDraft(); }
   } catch (e) {
     delete m._busy;
-    if (e && e.code === "not_granted") { sample = null; m._err = null; $("savemsg").textContent = "未允許 Claude 估算營養，可以手動記錄"; }
+    if (e && e.code === "not_granted") { sample = null; m._err = null; $("savemsg").textContent = aiErrText(e); }
+    else if (e && e.code === "declined") m._err = null; // no AI: the meal stays without numbers, filled in by hand if wanted
     else m._err = e && e.code === "rate_limited" ? "目前使用量已達上限" : "估算失敗";
     if (draft.meals.includes(m)) paintMeals();
   }
@@ -255,7 +256,7 @@ $("m-photo").addEventListener("change", async () => {
   const hint = $("m-food").value.trim();
   try {
     let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
-    const r = await sample.json(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : "") + aiLangNote(uiLang), { images: [blob] });
+    const r = await askAI(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : "") + aiLangNote(uiLang), { images: [blob] }, "這張餐點照片（先縮小）" + (hint ? "和你的補充說明" : ""));
     if (!r || r.is_food === false || !r.food) { msg.textContent = "照片裡好像沒有食物，換一張再試，或直接用文字記錄"; return; }
     if (day !== cur) { msg.textContent = "已切換到別天，這次結果沒有加入"; return; }
     const meal = { type, time, food: String(r.food).slice(0, 300), feel: $("m-feel").value.trim(), fromPhoto: true,
@@ -266,11 +267,7 @@ $("m-photo").addEventListener("change", async () => {
     msg.textContent = "已加入" + type + "：約 " + meal.nut.kcal + " 大卡。份量不對的話，刪掉後用文字重新描述即可";
     saveDraft();
   } catch (e) {
-    const c = e && e.code;
-    msg.textContent = c === "not_granted" ? "未允許傳送照片給 Claude，可以改用文字記錄"
-      : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
-      : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
-      : "估算失敗，請檢查網路後再試一次";
+    msg.textContent = aiErrText(e, "估算失敗，請檢查網路後再試一次");
   } finally { photoBusy = false; }
 });
 async function initPhoto() {
@@ -284,6 +281,7 @@ async function initPhoto() {
 // ---------- water ----------
 const waterGoal = () => (profile && profile.waterGoal) || 8;
 const sleepGoal = () => (profile && profile.sleepGoal) || 7;
+const weeklyGoal = () => (profile && profile.weeklyWorkouts) || 3; // days with exercise per week (Mon–Sun)
 const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function sleepDebt(end) { return sleepDebtOf(days, end, sleepGoal() * 60); } // js/lib/stats.js
 const proteinGoal = () => (profile && profile.proteinGoal) || null;

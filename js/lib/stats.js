@@ -34,3 +34,19 @@ export function anomalies(days, today) {
   if (last3.every((m) => m != null && m < 300)) out.push({ kind: "sleep", text: "連續 3 晚睡不到 5 小時（" + last3.slice().reverse().map((m) => (m / 60).toFixed(1)).join("、") + " 小時），今晚試著早點休息" });
   return out;
 }
+
+// A day counts toward the weekly workout goal when a workout other than rest was logged, or exercise minutes.
+export function isActiveDay(rec) {
+  const h = (rec && rec.health) || {};
+  return !!((h.workout && h.workout !== "rest") || h.exercise > 0);
+}
+// Active days in the 7 days from monday (YYYY-MM-DD), up to and including `upto` when given.
+export function activeDaysOfWeek(days, monday, upto) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = shift(monday, i);
+    if (upto && d > upto) break;
+    if (isActiveDay(days.get(d))) n++;
+  }
+  return n;
+}

@@ -142,11 +142,11 @@ function workoutData() {
   for (let w = 3; w >= 0; w--) {
     const start = shift(today, -((parse(today).getDay() + 6) % 7) - 7 * w); let n = 0;
     for (let i = 0; i < 7; i++) { const wk = ((days.get(shift(start, i)) || {}).health || {}).workout; if (wk === "A" || wk === "B") n++; }
-    weekCounts.push({ week_of: start, strength_sessions: n });
+    weekCounts.push({ week_of: start, strength_sessions: n, active_days: activeDaysOfWeek(days, start), goal_days: weeklyGoal() });
   }
   const ci = cycleOn() ? cycleInfo(today) : null;
   return {
-    date: today,
+    date: today, goal: INTRO_GOALS[profile.goalType], age_range: profile.ageBand, weekly_goal_days: weeklyGoal(),
     today: { sleep_hours: m != null ? +(m / 60).toFixed(1) : undefined, sleep_quality_1to5: s.quality, nap_min: s.nap || undefined,
       energy_1to5: h.energy, mood_1to5: h.mood, symptoms: (h.symptoms || []).length ? h.symptoms : undefined,
       period_flow: t.period && t.period.flow > 0 ? FLOW[t.period.flow] : undefined, period_pain: t.period && t.period.pain > 0 ? PAIN[t.period.pain] : undefined,
@@ -182,12 +182,12 @@ let wkAdvBusy = false;
 $("wk-adv-btn").addEventListener("click", async () => {
   if (wkAdvBusy) return;
   const msg = $("wk-adv-msg"); msg.hidden = false;
-  if (!sample) { msg.textContent = "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"; return; }
+  if (!sample) { msg.textContent = aiErrText({ code: "unavailable" }); return; }
   const data = workoutData();
   wkAdvBusy = true; $("wk-adv-btn").disabled = true;
   msg.textContent = data.workouts.length ? "Claude 正在看你最近 " + data.workouts.length + " 筆運動紀錄…" : "還沒有運動紀錄，Claude 會依今天的狀態給你開始的建議…";
   try {
-    const r = await sample.json(WK_ADV_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false });
+    const r = await askAI(WK_ADV_PROMPT + JSON.stringify(data) + aiLangNote(uiLang), { cache: false }, "最近的運動紀錄和今天的狀態");
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 4).map((t) => String(t).slice(0, 220));
     const next = { summary: String(r.summary || "").slice(0, 300), today: String(r.today || "").slice(0, 400), progress: clean(r.progress),
       adjust: clean(r.adjust), recovery: clean(r.recovery), caution: String(r.caution || "").slice(0, 300),
@@ -195,8 +195,7 @@ $("wk-adv-btn").addEventListener("click", async () => {
     wkAdvice = next; renderWkAdvice(); msg.hidden = true;
     try { await setMeta("workoutAdvice", next); } catch (e) { reportError("saveWkAdvice", e, "運動建議已產生，但沒存起來"); }
   } catch (e) {
-    const c = e && e.code;
-    msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
+    msg.textContent = aiErrText(e);
   } finally { wkAdvBusy = false; $("wk-adv-btn").disabled = false; }
 });
 function renderPlan() {
@@ -217,7 +216,8 @@ function renderPlan() {
     c.title = did ? "完成：" + did.name : "計畫：" + plan.full;
     c.append(a, p, m); wk.appendChild(c);
   }
-  $("wk-count").textContent = "本週已完成 " + strength + "／3 次肌力訓練，活動 " + active + " 天。";
+  const wg = weeklyGoal();
+  $("wk-count").textContent = "本週已完成 " + strength + "／3 次肌力訓練，運動 " + active + "／" + wg + " 天" + (active >= wg ? "，達成每週目標 🎉" : "，還差 " + (wg - active) + " 天") + "。";
   const tip = phaseWorkoutTip(today);
   $("wk-today").textContent = "今天：" + WORKOUTS[WEEK_PLAN[t.getDay()]].full + (tip ? "。" + tip : "");
   const plans = $("wk-plans");

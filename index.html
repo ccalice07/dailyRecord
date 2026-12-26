@@ -44,7 +44,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
       <h1 id="apptitle" tabindex="-1">健康日誌<span class="pagename" id="pagename"></span></h1>
-      <span class="status" id="status" role="status">連線中…</span>
+      <span class="status" id="status" role="status" hidden>連線中…</span>
     </div>
     <nav class="menu" id="menu" hidden aria-label="功能選單">
       <button type="button" data-go="home"><i class="md home"></i><span><b>首頁</b><small>今天的摘要</small></span></button>
@@ -92,6 +92,41 @@
 
   <p class="demobar" id="demobar" hidden>👀 示範模式：這些是假資料，可以隨意操作，不會儲存。<button class="btn" id="demo-exit" type="button">離開示範</button></p>
   <div class="linkask" id="linkask" role="alertdialog" aria-labelledby="linkask-what" hidden><p id="linkask-what"></p><div><button class="btn primary" id="linkask-yes" type="button">記錄</button><button class="btn" id="linkask-no" type="button">不要</button></div></div>
+  <!-- First visit (js/intro.js): two short, skippable steps. Only for a new journal: no days, no 生理性別, not done before. -->
+  <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
+    <div class="intro-box">
+      <p class="intro-step" id="intro-step">1／2</p>
+      <section id="intro-1">
+        <h2 id="intro-h">歡迎！先認識一下你</h2>
+        <p class="fieldlabel">讓目標和建議第一天就合適。每一項都可以不填，之後在「目標與設定」改。</p>
+        <div class="fieldlabel">生理性別</div>
+        <div class="seg" role="group" aria-label="生理性別"><button type="button" data-isex="f" aria-pressed="false">女性</button><button type="button" data-isex="m" aria-pressed="false">男性</button></div>
+        <div class="row">
+          <label class="f">身高（cm）<input type="number" id="in-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
+          <label class="f">體重（kg）<input type="number" id="in-weight" min="20" max="300" step="0.1" inputmode="decimal"></label>
+        </div>
+        <label class="f">年齡<select id="in-age"><option value="">不想填</option><option value="u18">18 歲以下</option><option value="18-24">18–24 歲</option><option value="25-34">25–34 歲</option><option value="35-44">35–44 歲</option><option value="45-54">45–54 歲</option><option value="55+">55 歲以上</option></select><small>只存年齡區間，不存生日</small></label>
+      </section>
+      <section id="intro-2" hidden>
+        <h2>你的目標是？</h2>
+        <div class="seg" role="group" aria-label="目標"><button type="button" data-igoal="lose" aria-pressed="false">減脂</button><button type="button" data-igoal="gain" aria-pressed="false">增肌</button><button type="button" data-igoal="keep" aria-pressed="false">維持健康</button></div>
+        <div class="fieldlabel">每週想運動幾天？</div>
+        <div class="seg seg7" role="group" aria-label="每週運動天數" id="in-weekly"></div>
+        <p class="fieldlabel">飲食習慣不用填：記幾天餐點後，「過往記錄」和週報會自動整理。</p>
+      </section>
+      <p class="fieldlabel" id="intro-msg" role="status" hidden></p>
+      <div class="intro-btns"><button class="btn" id="intro-skip" type="button">略過</button><button class="btn primary" id="intro-next" type="button">下一步</button></div>
+    </div>
+  </div>
+  <!-- AI consent: shown the first time any AI feature would send data (askAI in js/core.js). -->
+  <div class="aiask" id="aiask" role="dialog" aria-modal="true" aria-labelledby="aiask-h" hidden>
+    <div class="aiask-box">
+      <h2 id="aiask-h">要使用 AI 功能嗎？</h2>
+      <p>這個功能會把 <b id="aiask-what"></b> 送給 Claude（Anthropic 的 AI）來產生結果。資料不會給其他第三方，照片不會存進紀錄。</p>
+      <p class="fieldlabel">同意一次就好，之後可以在「計畫與設定 → 隱私與資料」取消。不同意也能全部手動記錄。</p>
+      <div class="aiask-btns"><button class="btn" id="aiask-no" type="button">先不要</button><button class="btn primary" id="aiask-yes" type="button">同意並繼續</button></div>
+    </div>
+  </div>
   <p class="inapp" id="inapp" role="status" hidden><span id="inapp-text"></span><button class="btn" id="inapp-x" type="button" aria-label="關閉提示">知道了</button></p>
   <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
 
@@ -103,7 +138,7 @@
     <section class="card sexask" id="sex-ask" data-page="home" hidden>
       <h2>為了給你合適的建議，請選擇生理性別</h2>
       <div class="sexbtns"><button type="button" class="btn" data-sex="f">女性</button><button type="button" class="btn" data-sex="m">男性</button></div>
-      <p class="fieldlabel">只用來決定要不要顯示經期追蹤，之後可以在「計畫與設定 → 目標與設定」更改。</p>
+      <p class="fieldlabel">用來決定要不要顯示經期追蹤；你同意使用 AI 時，AI 建議也會參考（只送「女性／男性」）。之後可以在「計畫與設定 → 目標與設定」更改。</p>
     </section>
     <section class="card democard" id="demo-card" data-page="home" hidden>
       <p>第一次來？先用示範資料看看 60 天的紀錄會變成什麼樣子。</p>
@@ -135,6 +170,8 @@
         <span class="t-head"><i class="md h"></i>身體狀況<span class="chev" aria-hidden="true">›</span></span>
         <span class="t-big" id="h-body-big">—</span>
         <span class="t-sub" id="h-body-sub">還沒有記錄</span>
+        <span class="t-bar wk" aria-hidden="true"><i id="h-wk-bar"></i></span>
+        <span class="t-sub" id="h-wk"></span>
         <span class="t-sub" id="h-cycle" hidden></span>
       </button>
     </div>
@@ -319,6 +356,13 @@
       </div>
       <div class="row">
         <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
+        <label class="f">每週運動（天）<input type="number" id="pf-weekly" min="1" max="7" step="1" inputmode="numeric" placeholder="3"></label>
+      </div>
+      <div class="row">
+        <label class="f">目標<select id="pf-type"><option value="">未設定</option><option value="lose">減脂</option><option value="gain">增肌</option><option value="keep">維持健康</option></select></label>
+        <label class="f">年齡<select id="pf-age"><option value="">不想填</option><option value="u18">18 歲以下</option><option value="18-24">18–24 歲</option><option value="25-34">25–34 歲</option><option value="35-44">35–44 歲</option><option value="45-54">45–54 歲</option><option value="55+">55 歲以上</option></select></label>
+      </div>
+      <div class="row">
         <label class="f check" id="pf-cycle-wrap"><input type="checkbox" id="pf-cycle" checked>顯示經期追蹤</label>
       </div>
       <button class="btn primary" id="pf-save" type="button">儲存目標</button>
@@ -352,14 +396,22 @@
       <details class="more" id="privacy">
         <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
         <div class="more-in privacy-text">
-          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定。不收集姓名、生日、位置或通訊錄。</p>
+          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間，都是選填）。不收集姓名、生日、位置或通訊錄。</p>
           <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡。</p>
-          <p><b>送給 AI 的內容</b>：按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」時，相關的紀錄（或照片）會送給 Claude 產生結果。照片只用來估算，不會存進紀錄。</p>
+          <p><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
+          <ul class="ai-fields">
+            <li>估算營養：餐別和你寫的餐點文字。</li>
+            <li>拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。</li>
+            <li>AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別<span class="cy-only">、經期階段</span>、最近兩次身體組成。有填的才會送。</li>
+            <li>運動建議、週報：最近的運動紀錄或那一週的統計。</li>
+          </ul>
+          <p>不同意也能用：全部可以手動記錄。隨時可以用下面的「允許 AI 功能」開關改。</p>
           <p><b>不分享、不販售</b>：資料不會給第三方，也沒有廣告或追蹤程式。</p>
           <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。</p>
           <p><b>健康提醒</b>：營養、週期和建議都是估計值，不能取代醫師的意見。</p>
         </div>
       </details>
+      <label class="f check ai-toggle"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
       <p class="empty">刪除這個帳號在健康日誌裡的全部紀錄、設定、AI 建議和身體組成資料。刪除後無法復原，建議先「複製全部紀錄」備份。</p>
       <button class="btn danger" id="wipe" type="button">🗑 刪除全部資料</button>
       <div id="wipe-confirm" hidden>
@@ -484,7 +536,7 @@
 
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
-<div class="savebar" id="savebar">
+<div class="savebar" id="savebar" hidden>
   <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><span class="undo" id="undo" hidden><span id="undo-msg"></span><button class="btn" id="undo-btn" type="button">復原</button></span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
 
@@ -501,6 +553,7 @@
 <script defer src="js/health.js"></script>
 <script defer src="js/report.js"></script>
 <script defer src="js/ai.js"></script>
+<script defer src="js/intro.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>

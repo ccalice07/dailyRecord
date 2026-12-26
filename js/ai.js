@@ -148,32 +148,32 @@ function renderAdvice() {
 let advBusy = false;
 // Opening the page from the ☰ menu is the "one tap": generate unless today's advice already exists.
 function autoAdvice() {
-  if (advBusy || !ready || !sample) return;
+  if (advBusy || !ready || !sample || !aiAgreed()) return; // automatic: only once the user agreed to AI
   if (advice && advice.createdAt && ymd(new Date(advice.createdAt)) === ymd(new Date())) return;
   $("adv-btn").click();
 }
 $("adv-btn").addEventListener("click", async () => {
   if (advBusy) return;
   const msg = $("adv-msg"); msg.hidden = false;
-  if (!sample) { msg.textContent = "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"; return; }
+  if (!sample) { msg.textContent = aiErrText({ code: "unavailable" }); return; }
   const week = weekSummary();
   if (!week.length) { msg.textContent = "最近 7 天還沒有紀錄，先記錄幾天再來產生建議"; return; }
   advBusy = true; $("adv-btn").disabled = true; msg.textContent = "Claude 正在看你這週的紀錄…";
-  const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal(), sleep_goal_h: sleepGoal(), protein_goal_g: proteinGoal() || undefined, sex: { f: "female", m: "male" }[sexOf()] };
+  const goalInfo = { height_cm: profile.height, goal_weight_kg: profile.goal, water_goal_cups: waterGoal(), sleep_goal_h: sleepGoal(), protein_goal_g: proteinGoal() || undefined, workout_days_per_week_goal: weeklyGoal(), goal_type: INTRO_GOALS[profile.goalType], age_range: profile.ageBand, sex: { f: "female", m: "male" }[sexOf()] };
   const ci = cycleOn() ? cycleInfo(ymd(new Date())) : null;
   const cycle = ci ? { cycle_day: ci.day, phase: ci.phase, next_period: ci.next, avg_cycle_days: ci.cycleLen, avg_period_days: ci.periodLen,
     recent_cycle_lengths: ci.gaps, recent_period_starts: ci.starts.slice(-6), estimated: !ci.measured } : undefined;
   try {
     const ib = ibSorted().slice(-2);
-    const r = await sample.json(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }) + aiLangNote(uiLang), { cache: false });
+    const r = await askAI(ADV_PROMPT + JSON.stringify({ profile: goalInfo, cycle, inbody: ib.length ? ib : undefined, days: week }) + aiLangNote(uiLang), { cache: false },
+      "最近 7 天的紀錄、你的目標，以及有填的身高、年齡區間和生理性別" + (cycle ? "、經期階段" : "") + (ib.length ? "、最近的身體組成" : ""));
     const clean = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((t) => String(t).slice(0, 200));
     const next = { summary: String(r.summary || "").slice(0, 300), sleep: clean(r.sleep), food: clean(r.food), body: clean(r.body), tips: clean(r.tips),
       see_doctor: String(r.see_doctor || "").slice(0, 300), createdAt: new Date().toISOString(), daysUsed: week.length };
     advice = next; renderAdvice(); msg.hidden = true;
     try { await setMeta("advice", next); } catch (e) { reportError("saveAdvice", e, "建議已產生，但沒存起來，重新整理後會不見"); }
   } catch (e) {
-    const c = e && e.code;
-    msg.textContent = c === "not_granted" ? "未允許使用 Claude，無法產生建議" : c === "rate_limited" ? "目前使用量已達上限，請稍後再試" : "產生失敗，請檢查網路後再試一次";
+    msg.textContent = aiErrText(e);
   } finally { advBusy = false; $("adv-btn").disabled = false; }
 });
 

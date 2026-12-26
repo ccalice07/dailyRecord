@@ -18,6 +18,7 @@ const { page, check, ORIGIN } = require('./helpers');
   const ctx = await b.newContext({ ...devices['Pixel 7'] }); // localhost is a secure context, like GitHub Pages
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(ORIGIN + '/index.html');
+  await p.click('#intro-skip'); // new journal: skip the first-visit intro
   check(await p.evaluate(() => navigator.serviceWorker.ready.then((r) => !!r.active)), 'service worker active');
   check(await p.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).ok), 'manifest linked');
   await p.reload(); await p.waitForTimeout(500); // let the worker control the page and fill the cache
