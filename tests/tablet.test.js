@@ -25,6 +25,12 @@ const { page, check, local, ready, menuGo } = require('./helpers');
     await menuGo(p, 'set'); await p.waitForTimeout(150);
     const tops = await p.evaluate(() => [...document.querySelectorAll('#view-set > .card')].map((c) => Math.round(c.getBoundingClientRect().top)));
     check(w < 768 || tops.filter((t) => t === tops[0]).length === 2, name + ': 設定 columns start level: ' + tops);
+    // 週報: the table in two columns on tablets, the bottom bar following the wider page
+    await menuGo(p, 'hist'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => getComputedStyle(document.getElementById('rp-table')).columnCount) === (w >= 768 ? '2' : 'auto'), name + ': 週報 table columns');
+    const [tl2, tr2, cl2, cr2] = await p.evaluate(() => { const bs = [...document.querySelectorAll('#tabbar button')], c = document.querySelector('.wrap').getBoundingClientRect();
+      return [bs[0].getBoundingClientRect().left, bs[bs.length - 1].getBoundingClientRect().right, c.left, c.right]; });
+    check(tl2 >= cl2 - 1 && tr2 <= cr2 + sb + 1 || w < 768, name + ': 週報: bottom bar lines up with the content');
     check(!errs.length, name + ': no page errors: ' + errs);
     await ctx.close();
   }

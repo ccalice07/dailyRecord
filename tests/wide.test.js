@@ -27,7 +27,7 @@ const { page, check, menuGo } = require('./helpers');
       await p.click('[data-past="sleep"]'); await p.screenshot({ path: 'wide-past.png' });
       await p.click('#menubtn'); await menuGo(p, 'hist'); await p.waitForTimeout(200);
       const t = await box('#rp-table'), btn = await box('#rp-btn');
-      check(btn.x > t.x + t.width - 1 && btn.y < t.y + t.height, 'wide: report table left, Claude button right');
+      check(btn.y >= t.y + t.height - 1 && await p.evaluate(() => getComputedStyle(document.getElementById('rp-table')).columnCount) === '2', 'wide: report table in two columns, Claude button below');
       await p.screenshot({ path: 'wide-hist.png' });
     } else {
       check(Math.abs(li.x - ex.x) < 2 && li.y > ex.y, 'phone: one column');
