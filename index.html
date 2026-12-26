@@ -37,6 +37,26 @@
 </script>
 <script nomodule>window.__bootFail && window.__bootFail("不支援 ES modules");</script>
 
+<!-- Line icons for the icon home and the bottom bar (24×24, stroke = currentColor). Drawn for this app. -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></symbol>
+  <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3.5c3 3.6 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.9 6-10.5z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-body" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.6-7.5 10-7.5 10z"/><path d="M7.5 12.5h2.5l1.2-2.3 1.8 4.3 1.2-2h2.3"/></symbol>
+  <symbol id="i-cycle" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/><circle cx="12" cy="14.5" r="2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 15l3.5-4 3 2.5L19 8"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3.5"/><path d="M8.5 10a3.5 3.5 0 0 1 7 0M12 10l1.5-1.8"/></symbol>
+  <symbol id="i-inbody" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M8 9h8l-1 5h-1.5l-.5 6.5h-2l-.5-6.5H9z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5l1.6 4.4 4.4 1.6-4.4 1.6L11 15.5l-1.6-4.4L5 9.5l4.4-1.6zM17.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M3.5 12h17M6.5 8v8M17.5 8v8M4 9.5v5M20 9.5v5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-doctor" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3h5v3h-5zM12 10v6M9 13h6"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M7 17.5h-.5a4 4 0 0 1-.6-8 6 6 0 0 1 11.7 1.5 3.3 3.3 0 0 1-.6 6.5H17"/><path d="M12 11v8M9 16l3 3 3-3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+</svg>
 <div class="wrap">
   <header>
     <div class="titlebar">
@@ -131,6 +151,41 @@
   <p class="note-local" id="localnote" hidden>目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</p>
 
   <main id="view-day" data-show="home">
+    <!-- Icon home (js/launcher.js): profile strip, then the features grouped in 4-column grids. Each icon opens an
+         existing page (data-go), optionally scrolled to one card on it (data-jump) or a 過往記錄 tab (data-pastcat). -->
+    <section class="profile" data-page="home" aria-label="個人資訊">
+      <span class="avatar" aria-hidden="true"><svg><use href="#i-user"/></svg></span>
+      <span class="profile-t"><b>嗨，今天也記錄一下吧</b><small id="profile-sub"></small></span>
+    </section>
+    <section class="launch" data-page="home" aria-labelledby="lh-rec">
+      <h2 class="launch-h" id="lh-rec">每日紀錄</h2>
+      <div class="ic-grid">
+        <button type="button" class="ic" data-go="sleep"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-sleep"/></svg></span><span class="ic-label">睡眠</span></button>
+        <button type="button" class="ic" data-go="food"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-food"/></svg></span><span class="ic-label">飲食</span></button>
+        <button type="button" class="ic" data-go="food" data-jump=".waterbox"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-water"/></svg></span><span class="ic-label">喝水</span></button>
+        <button type="button" class="ic" data-go="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-body"/></svg></span><span class="ic-label">身體狀況</span></button>
+        <button type="button" class="ic cy-only" data-go="body" data-jump="#period-card"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-cycle"/></svg></span><span class="ic-label">經期</span></button>
+      </div>
+    </section>
+    <section class="launch" data-page="home" aria-labelledby="lh-data">
+      <h2 class="launch-h" id="lh-data">數據回顧</h2>
+      <div class="ic-grid">
+        <button type="button" class="ic" data-go="past"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ic-label">過往記錄</span></button>
+        <button type="button" class="ic" data-go="hist"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-report"/></svg></span><span class="ic-label">週報</span></button>
+        <button type="button" class="ic" data-go="past" data-jump=".weight-card" data-pastcat="body"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-scale"/></svg></span><span class="ic-label">體重</span></button>
+        <button type="button" class="ic" data-go="past" data-jump=".card.inbody" data-pastcat="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-inbody"/></svg></span><span class="ic-label">InBody</span></button>
+      </div>
+    </section>
+    <section class="launch" data-page="home" aria-labelledby="lh-tool">
+      <h2 class="launch-h" id="lh-tool">建議與工具</h2>
+      <div class="ic-grid">
+        <button type="button" class="ic" data-go="ai"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ic-label">AI 建議</span></button>
+        <button type="button" class="ic" data-go="plan"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></span><span class="ic-label">運動計畫</span></button>
+        <button type="button" class="ic" data-go="set"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-target"/></svg></span><span class="ic-label">目標與設定</span></button>
+        <button type="button" class="ic" data-go="set" data-jump="#dr-copy"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-doctor"/></svg></span><span class="ic-label">醫師摘要</span></button>
+        <button type="button" class="ic" data-go="set" data-jump="#bk-copy"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-backup"/></svg></span><span class="ic-label">資料備份</span></button>
+      </div>
+    </section>
     <div class="water-nudge" id="water-nudge" data-page="home" hidden>
       <span id="water-nudge-t"></span>
       <button class="btn" id="water-nudge-b" type="button">喝了一杯</button>
@@ -145,6 +200,7 @@
       <button class="btn" id="demo-go" type="button">👀 看示範</button>
     </section>
     <section class="card alerts" id="alerts" data-page="home" role="status" hidden></section>
+    <h2 class="launch-h today-h" data-page="home">今天</h2>
     <div class="todo" id="todo" data-page="home">
       <p class="streak" id="streak" hidden></p>
       <div class="todo-row"><span class="fieldlabel" id="todo-label">還沒記：</span><div class="chips" id="todo-chips"></div></div>
@@ -536,6 +592,13 @@
 
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
+<!-- Bottom bar on every page: the main pages, always one tap from 首頁 (js/launcher.js marks the current one). -->
+<nav class="tabbar" id="tabbar" aria-label="主要頁面">
+  <button type="button" data-go="home"><svg aria-hidden="true"><use href="#i-home"/></svg><span>首頁</span></button>
+  <button type="button" data-go="past"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>過往記錄</span></button>
+  <button type="button" data-go="hist"><svg aria-hidden="true"><use href="#i-report"/></svg><span>週報</span></button>
+  <button type="button" data-go="set"><svg aria-hidden="true"><use href="#i-set"/></svg><span>設定</span></button>
+</nav>
 <div class="savebar" id="savebar" hidden>
   <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><span class="undo" id="undo" hidden><span id="undo-msg"></span><button class="btn" id="undo-btn" type="button">復原</button></span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
@@ -554,6 +617,7 @@
 <script defer src="js/report.js"></script>
 <script defer src="js/ai.js"></script>
 <script defer src="js/intro.js"></script>
+<script defer src="js/launcher.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>
