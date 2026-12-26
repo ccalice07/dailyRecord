@@ -33,6 +33,29 @@ function reportError(where, e, msg) {
   if (msg) toast(msg);
 }
 let toastTimer = null;
+// ---------- quiet status: the header status and the bottom save bar only show when something needs attention ----------
+// Code keeps writing their text as before (tests and screen readers read it); these observers decide visibility.
+// Header: only connection problems. Save bar: a save failure, the undo bar or the retry button stay until resolved;
+// other one-off messages (nap added, timer cancelled, merged with another device…) show for 4 seconds.
+const STATUS_SHOW = ["暫時連不上，資料可能不是最新", "同步中斷，請重新開啟頁面", "無法存取紀錄"];
+const SAVE_QUIET = ["還沒有變更", "已自動儲存 ✓", "編輯中，會自動儲存…", "儲存中…", "這天還沒有紀錄，填了就會自動儲存"];
+let saveBarTimer = null;
+// The English interface rewrites these texts in place (startI18n): compare with both versions.
+const inList = (list, t) => list.includes(t) || list.some((x) => typeof translateText === "function" && translateText(x, "en") === t);
+function paintQuiet() {
+  $("status").hidden = !inList(STATUS_SHOW, $("status").textContent.trim());
+  const text = $("savemsg").textContent.trim(), sticky = !$("undo").hidden || !$("save").hidden || $("savemsg").classList.contains("bad");
+  clearTimeout(saveBarTimer);
+  if (sticky) { $("savebar").hidden = false; return; }
+  if (!text || inList(SAVE_QUIET, text)) { $("savebar").hidden = true; return; }
+  $("savebar").hidden = false;
+  saveBarTimer = setTimeout(() => { if ($("undo").hidden && $("save").hidden) $("savebar").hidden = true; }, 4000);
+}
+{
+  const ob = new MutationObserver(paintQuiet), opt = { childList: true, characterData: true, subtree: true };
+  ob.observe($("status"), opt); ob.observe($("savemsg"), { ...opt, attributes: true, attributeFilter: ["class"] });
+  ob.observe($("undo"), { attributes: true, attributeFilter: ["hidden"] }); ob.observe($("save"), { attributes: true, attributeFilter: ["hidden"] });
+}
 function toast(msg) {
   const t = document.getElementById("toast"); if (!t) return;
   t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);

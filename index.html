@@ -44,7 +44,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
       <h1 id="apptitle" tabindex="-1">健康日誌<span class="pagename" id="pagename"></span></h1>
-      <span class="status" id="status" role="status">連線中…</span>
+      <span class="status" id="status" role="status" hidden>連線中…</span>
     </div>
     <nav class="menu" id="menu" hidden aria-label="功能選單">
       <button type="button" data-go="home"><i class="md home"></i><span><b>首頁</b><small>今天的摘要</small></span></button>
@@ -536,7 +536,7 @@
 
 <button class="totop" id="totop" type="button" aria-label="回到最上方" hidden>↑</button>
 
-<div class="savebar" id="savebar">
+<div class="savebar" id="savebar" hidden>
   <div class="in"><span class="msg" id="savemsg" role="status">還沒有變更</span><span class="undo" id="undo" hidden><span id="undo-msg"></span><button class="btn" id="undo-btn" type="button">復原</button></span><button class="btn primary" id="save" type="button" hidden>重試</button></div>
 </div>
 

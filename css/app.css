@@ -453,3 +453,4 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--bg); border-radius: 12px; }
 .seg button { font: inherit; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.savebar[hidden], .status[hidden] { display: none; }
