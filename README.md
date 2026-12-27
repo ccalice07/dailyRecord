@@ -94,6 +94,9 @@ flowchart LR
 | `js/firebase/account.js` | 帳號介面（`js/lib/account.js`）的 Firebase 實作：Google／Email 登入、Firestore |
 | `js/vendor/firebase/` | Firebase SDK 的瀏覽器版本，由 `npm run vendor` 從 npm 套件複製（不連 CDN） |
 | `delete-account.html`、`js/standalone/delete-account.js` | 刪除帳號網頁（Google Play 要求的刪除連結）：不用 App，登入後確認就刪除帳號和全部紀錄 |
+| `capacitor.config.json`、`android/` | Android App（Capacitor）：套件名稱、原生 Google 登入設定、Android 專案；`android/app/debug.keystore` 是共用的 debug 金鑰 |
+| `scripts/build-www.mjs`、`assets/` | 把 App 需要的檔案複製到 `www/`；App 圖示的原始圖 |
+| `.github/workflows/android.yml` | 建置 Android：每次都產生測試用 APK，有 release 金鑰時再產生上架用 AAB |
 | `firestore.rules` | Firestore 安全規則：每個人只能讀寫自己的 `users/{uid}/days` |
 | `js/guard.js` | 啟動檢查（瀏覽器不支援時顯示說明），並替 GitHub Pages 版加上 CSP |
 | `js/boot.js` | 啟動：選擇存在帳號、這支手機、示範模式或自訂後端 |
@@ -262,17 +265,65 @@ window.healthJournalFirebase = {
 - 免費額度每天約 5 萬次讀取、2 萬次寫入，個人和朋友使用綽綽有餘。
 - 更新 Firebase SDK：改 `package.json` 裡 `firebase` 的版本，再執行 `npm install && npm run vendor`。
 
-### 之後上架 Google Play（先做 Android）
-目前還沒做，到時要處理的事：
+## Android App
 
-| 項目 | 說明 |
-|---|---|
-| 包成 App | 用 Capacitor（或 TWA）把網頁包成 Android App |
-| Google 登入 | App 裡要改用原生登入外掛，並在 Firebase 新增 **Android 應用程式**（套件名稱＋簽署憑證的 SHA-1／SHA-256；Play 上架用的是 Play App Signing 的那組） |
-| 刪除帳號 | App 內「設定 → 隱私與資料 → 刪除帳號」；Play Console 要填的網頁連結：`https://ccalice07.github.io/dailyRecord/delete-account.html`（[`delete-account.html`](delete-account.html)，登入後確認就立即刪除帳號和全部紀錄） |
-| 資料安全表單 | Play Console 要填：收集健康資料、Email；只用於 App 功能；不分享；傳輸加密；可刪除 |
-| 隱私權政策網址 | 可以用 GitHub 上的 `PRIVACY.md` 或 Pages 網址 |
-| 健康類 App | Play 對健康資料有額外的政策和聲明（例如健康應用程式聲明表），上架時依 Play Console 的指示填寫 |
+同一份網頁用 [Capacitor](https://capacitorjs.com/) 包成 Android App（套件名稱 `io.github.ccalice07.dailyrecord`），不另外寫一套。
+- **登入**：Email 照舊；Google 改成 Android 原生的帳號選擇（`@capacitor-firebase/authentication`），拿到的憑證再登入網頁版的 Firebase SDK，紀錄和網頁版是同一個帳號。
+- **App 裡沒有**：AI 按鈕（只有 claude.ai 有）、離線快取的 service worker（App 本身就裝在手機上）。
+- **返回鍵**：和網頁版一樣，其他頁面回首頁，首頁再按才離開 App。
+
+### 取得測試用 APK
+1. 推送到 `main`，或到 **Actions → android → Run workflow** 手動執行。
+2. 跑完後在那次執行的 **Artifacts** 下載 `health-journal-debug-apk`，解壓縮得到 `app-debug.apk`。
+3. 傳到 Android 手機打開安裝。第一次會要求允許「安裝不明應用程式」，三星在「設定 → 應用程式 → 特殊存取權」。
+
+debug 版用倉庫裡固定的 `android/app/debug.keystore` 簽署，每次建置的 SHA-1 都一樣，Google 登入才不會因為重新建置而失效。這把金鑰不是秘密，不能用來上架。
+
+### 讓 App 裡的 Google 登入能用
+先完成上面的「帳號（Firebase）設定」，然後：
+1. Firebase console → ⚙️ 專案設定 → 一般 → **新增應用程式 → Android**。
+   - 套件名稱填 `io.github.ccalice07.dailyrecord`。
+   - 「偵錯簽署憑證 SHA-1」填 debug 金鑰的 SHA-1：`50:4F:F9:16:EE:00:45:57:C8:B8:0E:D4:E7:10:F6:73:C1:4E:07:BC`
+2. 同一頁的「SHA 憑證指紋」再加上 debug 的 SHA-256：`C1:F8:18:92:C0:E1:98:70:78:0A:29:E7:EF:EA:2F:2F:65:7E:ED:BD:B3:B3:ED:BC:FD:D3:B8:F1:0A:25:C2:67`
+3. 下載 `google-services.json`，放到 `android/app/google-services.json` 並 commit。
+   - 這個檔案和網頁的 `firebase-config.js` 一樣不是秘密，資料靠 Firestore 規則保護。
+   - 沒有這個檔案也能建置，只是 App 裡的 Google 登入會失敗（Email 登入照常）。
+4. 上架後，還要把 release（upload）金鑰和 **Play App Signing** 金鑰的 SHA-1／SHA-256 也加進同一個 Android 應用程式。後者在 Play Console → 測試與發布 → 應用程式完整性。
+
+### 上架用的 AAB（release 簽署）
+release 金鑰**只能放在你自己的電腦和 GitHub Secrets**，不要 commit（`android/.gitignore` 已經擋掉 `*.jks`）。**弄丟就無法用同一把金鑰更新 App，請備份。**
+
+1. 建立 upload 金鑰（會要你設定密碼）：
+   ```bash
+   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. 轉成 base64：`base64 -w0 upload.jks`（macOS 用 `base64 -i upload.jks`）。
+3. 倉庫 **Settings → Secrets and variables → Actions → New repository secret**，新增四個：
+
+   | Secret | 內容 |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | 第 2 步的 base64 |
+   | `ANDROID_KEYSTORE_PASSWORD` | keystore 密碼 |
+   | `ANDROID_KEY_ALIAS` | `upload` |
+   | `ANDROID_KEY_PASSWORD` | 金鑰密碼（沒另外設定就和 keystore 密碼一樣） |
+
+4. 之後每次 android workflow 都會多產生 `health-journal-release-aab`，上傳到 Play Console。
+   - `versionCode` 用 workflow 的執行編號，每次都會變大，Play 才收。
+   - `versionName` 在 `android/app/build.gradle`，改版時手動改。
+
+### 自己在電腦上建置（選用）
+需要 Node.js 24 以上、JDK 21、Android SDK（或 Android Studio）：
+
+```bash
+npm install
+npm run android:sync          # 複製網頁到 www/，再同步到 android/
+cd android && ./gradlew assembleDebug
+```
+
+也可以用 `npx cap open android` 在 Android Studio 打開；改了網頁之後，要再執行一次 `npm run android:sync`。
+
+### 上架 Google Play
+上架要填的內容整理在 [`docs/play-store.md`](docs/play-store.md)（資料安全表單、健康應用程式、刪除帳號網址等）。
 
 只上 Android 不需要 Apple 登入；之後要上 App Store 時，有 Google 登入就必須同時提供「Sign in with Apple」。
 
@@ -302,6 +353,11 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-27（Android App）**
+- 用 Capacitor 包成 Android App（`io.github.ccalice07.dailyrecord`），GitHub Actions 每次推送都產生測試用 APK；設定 release 金鑰後再產生上架用 AAB。
+- App 裡的 Google 登入改用 Android 原生的帳號選擇；取消登入不顯示錯誤。
+- Firebase SDK 更新到 13.5.1。
 
 **2026-12-27（訪客試用＋自己的帳號）**
 - 獨立網址可以接自己的 Firebase 帳號（Google、Email 登入，Firestore 存資料），不綁 Claude；設定步驟見「帳號（Firebase）設定」。

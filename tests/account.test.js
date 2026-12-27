@@ -111,6 +111,37 @@ const { page, check, local, ready, ORIGIN, menuGo } = require('./helpers');
   check(/connect-src 'self' https:\/\/firestore\.googleapis\.com/.test(csp) && /frame-src 'self' https:\/\/demo-hj\.firebaseapp\.com/.test(csp), 'CSP allows Firebase hosts');
   await c7.close();
 
+  // 8. Inside the Android app (a stand-in window.Capacitor): Google sign-in goes through the native plugin, not a
+  // popup; cancelling says nothing; then the token reaches Firebase (no network here: a Chinese network message).
+  // No service worker in the app.
+  const c8 = await b.newContext({ ...devices['Pixel 7'] });
+  await c8.addInitScript((pr) => {
+    localStorage.setItem('dailyRecord._profile', pr);
+    window.__native = { calls: 0, cancel: true };
+    window.Capacitor = { isNativePlatform: () => true, registerPlugin: (name) => ({ name, signInWithGoogle: async () => {
+      window.__native.calls++;
+      if (window.__native.cancel) throw Object.assign(new Error('The user canceled the sign-in flow.'), { code: 'SIGN_IN_CANCELED' });
+      return { credential: { idToken: 'header.payload.sig' } };
+    } }) };
+  }, profile);
+  p = await c8.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  let popups = 0; p.on('popup', () => popups++);
+  await p.route('**/*', (r) => {
+    const u = r.request().url();
+    if (u.endsWith('/js/firebase-config.js')) return r.fulfill({ contentType: 'text/javascript', body: 'window.healthJournalFirebase = { apiKey: "x", authDomain: "demo-hj.firebaseapp.com", projectId: "demo-hj", appId: "1:1:web:1" };' });
+    return local(u) ? r.continue() : r.abort();
+  });
+  await p.goto(ORIGIN + '/index.html'); await ready(p, 12000);
+  await p.tap('#localnote-in'); await p.tap('#signin-google'); await p.waitForTimeout(500);
+  check(await p.evaluate(() => window.__native.calls) === 1 && popups === 0, 'app: Google sign-in uses the native plugin, no popup');
+  check(await p.isHidden('#signin-msg'), 'app: cancelled → no message');
+  await p.evaluate(() => { window.__native.cancel = false; });
+  await p.tap('#signin-google');
+  await p.waitForFunction(() => /連不上網路|沒有成功/.test(document.getElementById('signin-msg').textContent), null, { timeout: 15000 }).catch(() => {});
+  check(/連不上網路/.test(await p.textContent('#signin-msg')), 'app: token sent to Firebase (offline here: ' + (await p.textContent('#signin-msg')) + ')');
+  check((await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0, 'app: no service worker');
+  await c8.close();
+
   check(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

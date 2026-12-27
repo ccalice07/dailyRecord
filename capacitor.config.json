@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.ccalice07.dailyrecord",
+  "appName": "健康日誌",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-/* Firebase 11.10.0 (Apache-2.0), copied by scripts/vendor-firebase.mjs */
+/* Firebase 13.5.1 (Apache-2.0), copied by scripts/vendor-firebase.mjs */
 /**
  * @license
  * Copyright 2025 Google LLC
@@ -403,6 +403,79 @@ const getDefaultsFromEnvVariable = () => {
         return JSON.parse(defaultsJsonString);
     }
 };
+const LOOPBACK_HOSTNAME_RE = /^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]|::1)$/i;
+const LOOPBACK_HOST_RE = /^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})$/i;
+const loggedCookieWarnings = new Set();
+function warnAboutCookieOnce(message) {
+    if (!loggedCookieWarnings.has(message)) {
+        loggedCookieWarnings.add(message);
+        console.warn(`[@firebase/util] ${message}`);
+    }
+}
+function isLoopbackHostWithPort(host) {
+    if (typeof host !== 'string') {
+        return false;
+    }
+    const match = LOOPBACK_HOST_RE.exec(host);
+    if (!match) {
+        return false;
+    }
+    const port = Number(match[1]);
+    return port >= 1 && port <= 65535;
+}
+/**
+ * Sanitize configuration loaded from the `__FIREBASE_DEFAULTS__` cookie.
+ * Cookies can be set by sibling subdomains or on non-HSTS origins, so unlike
+ * `globalThis` or environment-variable defaults they are not a trusted
+ * same-origin source. Preserve `config` (and experimental settings such as
+ * `_authTokenSyncURL`, which Auth restricts to same-origin) for deployed
+ * Firebase Web Frameworks apps, strip `forceEnvironment`, and honor
+ * `emulatorHosts` only when both the current page and each target emulator
+ * host are loopback addresses.
+ */
+function sanitizeCookieDefaults(defaults) {
+    if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
+        return undefined;
+    }
+    const sanitized = defaults;
+    if ('forceEnvironment' in sanitized) {
+        warnAboutCookieOnce('Ignoring `forceEnvironment` in the __FIREBASE_DEFAULTS__ cookie.');
+        delete sanitized.forceEnvironment;
+    }
+    if ('emulatorHosts' in sanitized) {
+        const pageHostname = typeof location !== 'undefined' && location
+            ? location.hostname
+            : document.location?.hostname;
+        if (!pageHostname || !LOOPBACK_HOSTNAME_RE.test(pageHostname)) {
+            warnAboutCookieOnce(`Ignoring \`emulatorHosts\` in the __FIREBASE_DEFAULTS__ cookie because ` +
+                `'${pageHostname || 'unknown'}' is not a loopback address, so the SDK ` +
+                `will connect to production services. Call connect*Emulator() to use ` +
+                `the emulators here.`);
+            delete sanitized.emulatorHosts;
+        }
+        else if (!sanitized.emulatorHosts ||
+            typeof sanitized.emulatorHosts !== 'object' ||
+            Array.isArray(sanitized.emulatorHosts)) {
+            delete sanitized.emulatorHosts;
+        }
+        else {
+            for (const product of Object.keys(sanitized.emulatorHosts)) {
+                const host = sanitized.emulatorHosts[product];
+                if (!isLoopbackHostWithPort(host)) {
+                    warnAboutCookieOnce(`Ignoring \`emulatorHosts.${product}\` in the __FIREBASE_DEFAULTS__ ` +
+                        `cookie because '${String(host)}' is not a loopback host, so ` +
+                        `'${product}' will connect to production. Call connect*Emulator() ` +
+                        `to use an emulator on another host.`);
+                    delete sanitized.emulatorHosts[product];
+                }
+            }
+            if (Object.keys(sanitized.emulatorHosts).length === 0) {
+                delete sanitized.emulatorHosts;
+            }
+        }
+    }
+    return Object.keys(sanitized).length > 0 ? sanitized : undefined;
+}
 const getDefaultsFromCookie = () => {
     if (typeof document === 'undefined') {
         return;
@@ -417,7 +490,7 @@ const getDefaultsFromCookie = () => {
         return;
     }
     const decoded = match && base64Decode(match[1]);
-    return decoded && JSON.parse(decoded);
+    return decoded ? sanitizeCookieDefaults(JSON.parse(decoded)) : undefined;
 };
 /**
  * Get the __FIREBASE_DEFAULTS__ object. It checks in order:
@@ -448,7 +521,7 @@ const getDefaults = () => {
  * Returns Firebase app config stored in the __FIREBASE_DEFAULTS__ object.
  * @public
  */
-const getDefaultAppConfig = () => { var _a; return (_a = getDefaults()) === null || _a === void 0 ? void 0 : _a.config; };
+const getDefaultAppConfig = () => getDefaults()?.config;
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -557,8 +630,7 @@ function validateIndexedDBOpenable() {
                 preExist = false;
             };
             request.onerror = () => {
-                var _a;
-                reject(((_a = request.error) === null || _a === void 0 ? void 0 : _a.message) || '');
+                reject(request.error?.message || '');
             };
         }
         catch (error) {
@@ -666,12 +738,34 @@ class ErrorFactory {
     }
 }
 function replaceTemplate(template, data) {
-    return template.replace(PATTERN, (_, key) => {
-        const value = data[key];
-        return value != null ? String(value) : `<${key}?>`;
-    });
+    try {
+        let ptr = 0;
+        let result = '';
+        while (ptr < template.length) {
+            const start = template.indexOf('{$', ptr);
+            if (start === -1) {
+                result += template.substring(ptr);
+                break;
+            }
+            const end = template.indexOf('}', start + 2);
+            if (end === -1) {
+                result += template.substring(ptr);
+                break;
+            }
+            const key = template.substring(start + 2, end);
+            const value = data[key];
+            result +=
+                template.substring(ptr, start) +
+                    (value != null ? String(value) : `<${key}?>`);
+            ptr = end + 1;
+        }
+        return result;
+    }
+    catch (e) {
+        // Should never happen, but fallback just in case
+        return template;
+    }
 }
-const PATTERN = /\{\$([^}]+)}/g;
 /**
  * Deep equal two objects. Support Arrays and Objects.
  */
@@ -823,10 +917,9 @@ class Provider {
         return this.instancesDeferred.get(normalizedIdentifier).promise;
     }
     getImmediate(options) {
-        var _a;
         // if multipleInstances is not supported, use the default name
-        const normalizedIdentifier = this.normalizeInstanceIdentifier(options === null || options === void 0 ? void 0 : options.identifier);
-        const optional = (_a = options === null || options === void 0 ? void 0 : options.optional) !== null && _a !== void 0 ? _a : false;
+        const normalizedIdentifier = this.normalizeInstanceIdentifier(options?.identifier);
+        const optional = options?.optional ?? false;
         if (this.isInitialized(normalizedIdentifier) ||
             this.shouldAutoInitialize()) {
             try {
@@ -958,9 +1051,9 @@ class Provider {
      * @returns a function to unregister the callback
      */
     onInit(callback, identifier) {
-        var _a;
         const normalizedIdentifier = this.normalizeInstanceIdentifier(identifier);
-        const existingCallbacks = (_a = this.onInitCallbacks.get(normalizedIdentifier)) !== null && _a !== void 0 ? _a : new Set();
+        const existingCallbacks = this.onInitCallbacks.get(normalizedIdentifier) ??
+            new Set();
         existingCallbacks.add(callback);
         this.onInitCallbacks.set(normalizedIdentifier, existingCallbacks);
         const existingInstance = this.instances.get(normalizedIdentifier);
@@ -984,7 +1077,7 @@ class Provider {
             try {
                 callback(instance, identifier);
             }
-            catch (_a) {
+            catch {
                 // ignore errors in the onInit callback
             }
         }
@@ -1013,7 +1106,7 @@ class Provider {
                 try {
                     this.component.onInstanceCreated(this.container, instanceIdentifier, instance);
                 }
-                catch (_a) {
+                catch {
                     // ignore errors in the onInstanceCreatedCallback
                 }
             }
@@ -1108,6 +1201,42 @@ class ComponentContainer {
         return Array.from(this.providers.values());
     }
 }
+/**
+ * @license
+ * Copyright 2019 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+var InstantiationMode;
+(function (InstantiationMode) {
+    InstantiationMode["LAZY"] = "LAZY";
+    InstantiationMode["EAGER"] = "EAGER";
+    InstantiationMode["EXPLICIT"] = "EXPLICIT"; // component needs to be initialized explicitly by calling Provider.initialize()
+})(InstantiationMode || (InstantiationMode = {}));
+/**
+ * PUBLIC: A public component provides a set of public APIs to customers. A service namespace will be patched
+ * onto `firebase` namespace. Assume the component name is `test`, customers will be able
+ * to get the service by calling `firebase.test()` or `app.test()` where `app` is a `FirebaseApp` instance.
+ *
+ * PRIVATE: A private component provides a set of private APIs that are used internally by other
+ * Firebase SDKs. No service namespace is created in `firebase` namespace and customers have no way to get them.
+ */
+var ComponentType;
+(function (ComponentType) {
+    ComponentType["PUBLIC"] = "PUBLIC";
+    ComponentType["PRIVATE"] = "PRIVATE";
+    ComponentType["VERSION"] = "VERSION";
+})(ComponentType || (ComponentType = {}));
 
 /**
  * @license
@@ -1313,7 +1442,7 @@ function setUserLogHandler(logCallback, options) {
                 })
                     .filter(arg => arg)
                     .join(' ');
-                if (level >= (customLogLevel !== null && customLogLevel !== void 0 ? customLogLevel : instance.logLevel)) {
+                if (level >= (customLogLevel ?? instance.logLevel)) {
                     logCallback({
                         level: LogLevel[level].toLowerCase(),
                         message,
@@ -1579,7 +1708,11 @@ function getMethod(target, prop) {
     cachedMethods.set(prop, method);
     return method;
 }
-replaceTraps((oldTraps) => (Object.assign(Object.assign({}, oldTraps), { get: (target, prop, receiver) => getMethod(target, prop) || oldTraps.get(target, prop, receiver), has: (target, prop) => !!getMethod(target, prop) || oldTraps.has(target, prop) })));
+replaceTraps((oldTraps) => ({
+    ...oldTraps,
+    get: (target, prop, receiver) => getMethod(target, prop) || oldTraps.get(target, prop, receiver),
+    has: (target, prop) => !!getMethod(target, prop) || oldTraps.has(target, prop),
+}));
 
 /**
  * @license
@@ -1631,10 +1764,10 @@ class PlatformLoggerServiceImpl {
  */
 function isVersionServiceProvider(provider) {
     const component = provider.getComponent();
-    return (component === null || component === void 0 ? void 0 : component.type) === "VERSION" /* ComponentType.VERSION */;
+    return component?.type === "VERSION" /* ComponentType.VERSION */;
 }
-const name$q = "./firebase-app.js";
-const version$1 = "0.13.2";
+const name$r = "./firebase-app.js";
+const version$1 = "0.16.8";
 /**
  * @license
  * Copyright 2019 Google LLC
@@ -1652,13 +1785,14 @@ const version$1 = "0.13.2";
  * limitations under the License.
  */
 const logger = new Logger('./firebase-app.js');
-const name$p = "@firebase/app-compat";
-const name$o = "@firebase/analytics-compat";
-const name$n = "@firebase/analytics";
-const name$m = "@firebase/app-check-compat";
-const name$l = "@firebase/app-check";
-const name$k = "@firebase/auth";
-const name$j = "@firebase/auth-compat";
+const name$q = "@firebase/app-compat";
+const name$p = "@firebase/analytics-compat";
+const name$o = "@firebase/analytics";
+const name$n = "@firebase/app-check-compat";
+const name$m = "@firebase/app-check";
+const name$l = "@firebase/auth";
+const name$k = "@firebase/auth-compat";
+const name$j = "@firebase/crashlytics";
 const name$i = "@firebase/database";
 const name$h = "@firebase/data-connect";
 const name$g = "@firebase/database-compat";
@@ -1677,8 +1811,8 @@ const name$4 = "@firebase/storage-compat";
 const name$3 = "@firebase/firestore";
 const name$2 = "@firebase/ai";
 const name$1 = "@firebase/firestore-compat";
-const name$r = "firebase";
-const version$2 = "11.10.0";
+const name$s = "firebase";
+const version$2 = "13.5.1";
 /**
  * @license
  * Copyright 2019 Google LLC
@@ -1702,14 +1836,15 @@ const version$2 = "11.10.0";
  */
 const DEFAULT_ENTRY_NAME = '[DEFAULT]';
 const PLATFORM_LOG_STRING = {
-    [name$q]: 'fire-core',
-    [name$p]: 'fire-core-compat',
-    [name$n]: 'fire-analytics',
-    [name$o]: 'fire-analytics-compat',
-    [name$l]: 'fire-app-check',
-    [name$m]: 'fire-app-check-compat',
-    [name$k]: 'fire-auth',
-    [name$j]: 'fire-auth-compat',
+    [name$r]: 'fire-core',
+    [name$q]: 'fire-core-compat',
+    [name$o]: 'fire-analytics',
+    [name$p]: 'fire-analytics-compat',
+    [name$m]: 'fire-app-check',
+    [name$n]: 'fire-app-check-compat',
+    [name$l]: 'fire-auth',
+    [name$k]: 'fire-auth-compat',
+    [name$j]: 'fire-cls',
     [name$i]: 'fire-rtdb',
     [name$h]: 'fire-data-connect',
     [name$g]: 'fire-rtdb-compat',
@@ -1729,7 +1864,7 @@ const PLATFORM_LOG_STRING = {
     [name$1]: 'fire-fst-compat',
     [name$2]: 'fire-vertex',
     'fire-js': 'fire-js', // Platform identifier for JS SDK.
-    [name$r]: 'fire-js-all'
+    [name$s]: 'fire-js-all'
 };
 /**
  * @license
@@ -1836,7 +1971,7 @@ function _removeServiceInstance(app, name, instanceIdentifier = DEFAULT_ENTRY_NA
 }
 /**
  *
- * @param obj - an object of type FirebaseApp or FirebaseOptions.
+ * @param obj - an object of type FirebaseApp, FirebaseOptions or FirebaseAppSettings.
  *
  * @returns true if the provide object is of type FirebaseApp.
  *
@@ -1844,6 +1979,23 @@ function _removeServiceInstance(app, name, instanceIdentifier = DEFAULT_ENTRY_NA
  */
 function _isFirebaseApp(obj) {
     return obj.options !== undefined;
+}
+/**
+ *
+ * @param obj - an object of type FirebaseApp, FirebaseOptions or FirebaseAppSettings.
+ *
+ * @returns true if the provided object is of type FirebaseServerAppImpl.
+ *
+ * @internal
+ */
+function _isFirebaseServerAppSettings(obj) {
+    if (_isFirebaseApp(obj)) {
+        return false;
+    }
+    return ('authIdToken' in obj ||
+        'appCheckToken' in obj ||
+        'releaseOnDeref' in obj ||
+        'automaticDataCollectionEnabled' in obj);
 }
 /**
  *
@@ -1887,7 +2039,8 @@ const ERRORS = {
     ["no-app" /* AppError.NO_APP */]: "No Firebase App '{$appName}' has been created - " +
         'call initializeApp() first',
     ["bad-app-name" /* AppError.BAD_APP_NAME */]: "Illegal App name: '{$appName}'",
-    ["duplicate-app" /* AppError.DUPLICATE_APP */]: "Firebase App named '{$appName}' already exists with different options or config",
+    ["duplicate-app" /* AppError.DUPLICATE_APP */]: "Firebase App named '{$appName}' already exists with different {$mismatchedParam}." +
+        " Existing: '{$oldValue}'. New: '{$newValue}'.",
     ["app-deleted" /* AppError.APP_DELETED */]: "Firebase App named '{$appName}' already deleted",
     ["server-app-deleted" /* AppError.SERVER_APP_DELETED */]: 'Firebase Server App has been deleted',
     ["no-options" /* AppError.NO_OPTIONS */]: 'Need to provide options, when not being deployed to hosting via source.',
@@ -1921,8 +2074,8 @@ const ERROR_FACTORY = new ErrorFactory('app', 'Firebase', ERRORS);
 class FirebaseAppImpl {
     constructor(options, config, container) {
         this._isDeleted = false;
-        this._options = Object.assign({}, options);
-        this._config = Object.assign({}, config);
+        this._options = { ...options };
+        this._config = { ...config };
         this._name = config.name;
         this._automaticDataCollectionEnabled =
             config.automaticDataCollectionEnabled;
@@ -2025,7 +2178,10 @@ class FirebaseServerAppImpl extends FirebaseAppImpl {
             super(appImpl.options, config, container);
         }
         // Now construct the data for the FirebaseServerAppImpl.
-        this._serverConfig = Object.assign({ automaticDataCollectionEnabled }, serverConfig);
+        this._serverConfig = {
+            automaticDataCollectionEnabled,
+            ...serverConfig
+        };
         // Ensure that the current time is within the `authIdtoken` window of validity.
         if (this._serverConfig.authIdToken) {
             validateTokenTTL(this._serverConfig.authIdToken, 'authIdToken');
@@ -2046,7 +2202,7 @@ class FirebaseServerAppImpl extends FirebaseAppImpl {
         // will never trigger.
         this._serverConfig.releaseOnDeref = undefined;
         serverConfig.releaseOnDeref = undefined;
-        registerVersion(name$q, version$1, 'serverapp');
+        registerVersion(name$r, version$1, 'serverapp');
     }
     toJSON() {
         return undefined;
@@ -2076,6 +2232,9 @@ class FirebaseServerAppImpl extends FirebaseAppImpl {
     // reference counts and delete itself if no reference count remain. The coordinating logic that
     // handles this is in deleteApp(...).
     automaticCleanup() {
+        if (this.isDeleted) {
+            return;
+        }
         void deleteApp(this);
     }
     get settings() {
@@ -2120,7 +2279,11 @@ function initializeApp(_options, rawConfig = {}) {
         const name = rawConfig;
         rawConfig = { name };
     }
-    const config = Object.assign({ name: DEFAULT_ENTRY_NAME, automaticDataCollectionEnabled: true }, rawConfig);
+    const config = {
+        name: DEFAULT_ENTRY_NAME,
+        automaticDataCollectionEnabled: true,
+        ...rawConfig
+    };
     const name = config.name;
     if (typeof name !== 'string' || !name) {
         throw ERROR_FACTORY.create("bad-app-name" /* AppError.BAD_APP_NAME */, {
@@ -2134,12 +2297,24 @@ function initializeApp(_options, rawConfig = {}) {
     const existingApp = _apps.get(name);
     if (existingApp) {
         // return the existing app if options and config deep equal the ones in the existing app.
-        if (deepEqual(options, existingApp.options) &&
-            deepEqual(config, existingApp.config)) {
-            return existingApp;
+        if (!deepEqual(options, existingApp.options)) {
+            throw ERROR_FACTORY.create("duplicate-app" /* AppError.DUPLICATE_APP */, {
+                appName: name,
+                mismatchedParam: 'options',
+                oldValue: JSON.stringify(existingApp.options),
+                newValue: JSON.stringify(options)
+            });
+        }
+        else if (!deepEqual(config, existingApp.config)) {
+            throw ERROR_FACTORY.create("duplicate-app" /* AppError.DUPLICATE_APP */, {
+                appName: name,
+                mismatchedParam: 'config',
+                oldValue: JSON.stringify(existingApp.config),
+                newValue: JSON.stringify(config)
+            });
         }
         else {
-            throw ERROR_FACTORY.create("duplicate-app" /* AppError.DUPLICATE_APP */, { appName: name });
+            return existingApp;
         }
     }
     const container = new ComponentContainer(name);
@@ -2150,23 +2325,36 @@ function initializeApp(_options, rawConfig = {}) {
     _apps.set(name, newApp);
     return newApp;
 }
-function initializeServerApp(_options, _serverAppConfig) {
+function initializeServerApp(_options, _serverAppConfig = {}) {
     if (isBrowser() && !isWebWorker()) {
         // FirebaseServerApp isn't designed to be run in browsers.
         throw ERROR_FACTORY.create("invalid-server-app-environment" /* AppError.INVALID_SERVER_APP_ENVIRONMENT */);
     }
-    if (_serverAppConfig.automaticDataCollectionEnabled === undefined) {
-        _serverAppConfig.automaticDataCollectionEnabled = true;
+    let firebaseOptions;
+    let serverAppSettings = _serverAppConfig || {};
+    if (_options) {
+        if (_isFirebaseApp(_options)) {
+            firebaseOptions = _options.options;
+        }
+        else if (_isFirebaseServerAppSettings(_options)) {
+            serverAppSettings = _options;
+        }
+        else {
+            firebaseOptions = _options;
+        }
     }
-    let appOptions;
-    if (_isFirebaseApp(_options)) {
-        appOptions = _options.options;
+    if (serverAppSettings.automaticDataCollectionEnabled === undefined) {
+        serverAppSettings.automaticDataCollectionEnabled = true;
     }
-    else {
-        appOptions = _options;
+    firebaseOptions || (firebaseOptions = getDefaultAppConfig());
+    if (!firebaseOptions) {
+        throw ERROR_FACTORY.create("no-options" /* AppError.NO_OPTIONS */);
     }
     // Build an app name based on a hash of the configuration options.
-    const nameObj = Object.assign(Object.assign({}, _serverAppConfig), appOptions);
+    const nameObj = {
+        ...serverAppSettings,
+        ...firebaseOptions
+    };
     // However, Do not mangle the name based on releaseOnDeref, since it will vary between the
     // construction of FirebaseServerApp instances. For example, if the object is the request headers.
     if (nameObj.releaseOnDeref !== undefined) {
@@ -2175,7 +2363,7 @@ function initializeServerApp(_options, _serverAppConfig) {
     const hashCode = (s) => {
         return [...s].reduce((hash, c) => (Math.imul(31, hash) + c.charCodeAt(0)) | 0, 0);
     };
-    if (_serverAppConfig.releaseOnDeref !== undefined) {
+    if (serverAppSettings.releaseOnDeref !== undefined) {
         if (typeof FinalizationRegistry === 'undefined') {
             throw ERROR_FACTORY.create("finalization-registry-not-supported" /* AppError.FINALIZATION_REGISTRY_NOT_SUPPORTED */, {});
         }
@@ -2183,14 +2371,14 @@ function initializeServerApp(_options, _serverAppConfig) {
     const nameString = '' + hashCode(JSON.stringify(nameObj));
     const existingApp = _serverApps.get(nameString);
     if (existingApp) {
-        existingApp.incRefCount(_serverAppConfig.releaseOnDeref);
+        existingApp.incRefCount(serverAppSettings.releaseOnDeref);
         return existingApp;
     }
     const container = new ComponentContainer(nameString);
     for (const component of _components.values()) {
         container.addComponent(component);
     }
-    const newApp = new FirebaseServerAppImpl(appOptions, _serverAppConfig, nameString, container);
+    const newApp = new FirebaseServerAppImpl(firebaseOptions, serverAppSettings, nameString, container);
     _serverApps.set(nameString, newApp);
     return newApp;
 }
@@ -2287,10 +2475,9 @@ async function deleteApp(app) {
  * @public
  */
 function registerVersion(libraryKeyOrName, version, variant) {
-    var _a;
     // TODO: We can use this check to whitelist strings when/if we set up
     // a good whitelist system.
-    let library = (_a = PLATFORM_LOG_STRING[libraryKeyOrName]) !== null && _a !== void 0 ? _a : libraryKeyOrName;
+    let library = PLATFORM_LOG_STRING[libraryKeyOrName] ?? libraryKeyOrName;
     if (variant) {
         library += `-${variant}`;
     }
@@ -2405,7 +2592,7 @@ async function readHeartbeatsFromIndexedDB(app) {
         }
         else {
             const idbGetError = ERROR_FACTORY.create("idb-get" /* AppError.IDB_GET */, {
-                originalErrorMessage: e === null || e === void 0 ? void 0 : e.message
+                originalErrorMessage: e?.message
             });
             logger.warn(idbGetError.message);
         }
@@ -2425,7 +2612,7 @@ async function writeHeartbeatsToIndexedDB(app, heartbeatObject) {
         }
         else {
             const idbGetError = ERROR_FACTORY.create("idb-set" /* AppError.IDB_WRITE */, {
-                originalErrorMessage: e === null || e === void 0 ? void 0 : e.message
+                originalErrorMessage: e?.message
             });
             logger.warn(idbGetError.message);
         }
@@ -2480,7 +2667,6 @@ class HeartbeatServiceImpl {
      * already logged, subsequent calls to this function in the same day will be ignored.
      */
     async triggerHeartbeat() {
-        var _a, _b;
         try {
             const platformLogger = this.container
                 .getProvider('platform-logger')
@@ -2489,10 +2675,10 @@ class HeartbeatServiceImpl {
             // service, not the browser user agent.
             const agent = platformLogger.getPlatformInfoString();
             const date = getUTCDateString();
-            if (((_a = this._heartbeatsCache) === null || _a === void 0 ? void 0 : _a.heartbeats) == null) {
+            if (this._heartbeatsCache?.heartbeats == null) {
                 this._heartbeatsCache = await this._heartbeatsCachePromise;
                 // If we failed to construct a heartbeats cache, then return immediately.
-                if (((_b = this._heartbeatsCache) === null || _b === void 0 ? void 0 : _b.heartbeats) == null) {
+                if (this._heartbeatsCache?.heartbeats == null) {
                     return;
                 }
             }
@@ -2526,13 +2712,12 @@ class HeartbeatServiceImpl {
      * returns an empty string.
      */
     async getHeartbeatsHeader() {
-        var _a;
         try {
             if (this._heartbeatsCache === null) {
                 await this._heartbeatsCachePromise;
             }
             // If it's still null or the array is empty, there is no data to send.
-            if (((_a = this._heartbeatsCache) === null || _a === void 0 ? void 0 : _a.heartbeats) == null ||
+            if (this._heartbeatsCache?.heartbeats == null ||
                 this._heartbeatsCache.heartbeats.length === 0) {
                 return '';
             }
@@ -2633,7 +2818,7 @@ class HeartbeatStorageImpl {
         }
         else {
             const idbHeartbeatObject = await readHeartbeatsFromIndexedDB(this.app);
-            if (idbHeartbeatObject === null || idbHeartbeatObject === void 0 ? void 0 : idbHeartbeatObject.heartbeats) {
+            if (idbHeartbeatObject?.heartbeats) {
                 return idbHeartbeatObject;
             }
             else {
@@ -2643,7 +2828,6 @@ class HeartbeatStorageImpl {
     }
     // overwrite the storage with the provided heartbeats
     async overwrite(heartbeatsObject) {
-        var _a;
         const canUseIndexedDB = await this._canUseIndexedDBPromise;
         if (!canUseIndexedDB) {
             return;
@@ -2651,14 +2835,14 @@ class HeartbeatStorageImpl {
         else {
             const existingHeartbeatsObject = await this.read();
             return writeHeartbeatsToIndexedDB(this.app, {
-                lastSentHeartbeatDate: (_a = heartbeatsObject.lastSentHeartbeatDate) !== null && _a !== void 0 ? _a : existingHeartbeatsObject.lastSentHeartbeatDate,
+                lastSentHeartbeatDate: heartbeatsObject.lastSentHeartbeatDate ??
+                    existingHeartbeatsObject.lastSentHeartbeatDate,
                 heartbeats: heartbeatsObject.heartbeats
             });
         }
     }
     // add heartbeats
     async add(heartbeatsObject) {
-        var _a;
         const canUseIndexedDB = await this._canUseIndexedDBPromise;
         if (!canUseIndexedDB) {
             return;
@@ -2666,7 +2850,8 @@ class HeartbeatStorageImpl {
         else {
             const existingHeartbeatsObject = await this.read();
             return writeHeartbeatsToIndexedDB(this.app, {
-                lastSentHeartbeatDate: (_a = heartbeatsObject.lastSentHeartbeatDate) !== null && _a !== void 0 ? _a : existingHeartbeatsObject.lastSentHeartbeatDate,
+                lastSentHeartbeatDate: heartbeatsObject.lastSentHeartbeatDate ??
+                    existingHeartbeatsObject.lastSentHeartbeatDate,
                 heartbeats: [
                     ...existingHeartbeatsObject.heartbeats,
                     ...heartbeatsObject.heartbeats
@@ -2724,11 +2909,139 @@ function registerCoreComponents(variant) {
     _registerComponent(new Component('platform-logger', container => new PlatformLoggerServiceImpl(container), "PRIVATE" /* ComponentType.PRIVATE */));
     _registerComponent(new Component('heartbeat', container => new HeartbeatServiceImpl(container), "PRIVATE" /* ComponentType.PRIVATE */));
     // Register `app` package.
-    registerVersion(name$q, version$1, variant);
-    // BUILD_TARGET will be replaced by values like esm2017, cjs2017, etc during the compilation
-    registerVersion(name$q, version$1, 'esm2017');
+    registerVersion(name$r, version$1, variant);
+    // BUILD_TARGET will be replaced by values like esm, cjs, etc during the compilation
+    registerVersion(name$r, version$1, 'esm2020');
     // Register platform SDK identifier (no version).
     registerVersion('fire-js', '');
+}
+/**
+ * @license
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/**
+ * Name of the Trusted Types policy that Firebase SDKs use to load external
+ * scripts. Apps that restrict policy names with the `trusted-types` CSP
+ * directive must allow this name.
+ *
+ * @internal
+ */
+const _TRUSTED_TYPES_POLICY_NAME = 'firebase-js-sdk-policy';
+/**
+ * External scripts that Firebase SDKs are allowed to load. A script URL is
+ * allowed if it is one of these URLs, optionally followed by a query string.
+ *
+ * - Analytics: Google tag (gtag.js)
+ * - Auth: Google API loader (gapi), reCAPTCHA v2 and reCAPTCHA Enterprise
+ * - App Check: reCAPTCHA v3 and reCAPTCHA Enterprise
+ */
+const ALLOWED_SCRIPT_URLS = [
+    'https://www.googletagmanager.com/gtag/js',
+    'https://apis.google.com/js/api.js',
+    'https://www.google.com/recaptcha/api.js',
+    'https://www.google.com/recaptcha/enterprise.js'
+];
+// `undefined` means the policy has not been created yet. `null` means Trusted
+// Types are unavailable or the policy could not be created.
+let trustedTypesPolicy;
+// True if the browser supports Trusted Types but the policy could not be
+// created, usually because the page's CSP does not allow the policy name.
+let trustedTypesPolicyBlocked = false;
+/**
+ * Returns `url` if it is one of the allowed external scripts, and throws
+ * otherwise. Used as the `createScriptURL` implementation of the Trusted Types
+ * policy.
+ *
+ * @internal
+ */
+function _createTrustedScriptURL(url) {
+    const allowed = ALLOWED_SCRIPT_URLS.some(allowedUrl => url.startsWith(allowedUrl) &&
+        // Only allow a query string after the allowed URL, so that e.g.
+        // "https://apis.google.com/js/api.js.evil.com" is rejected.
+        (url.length === allowedUrl.length ||
+            url.charAt(allowedUrl.length) === '?'));
+    if (!allowed) {
+        throw new TypeError(`Firebase: Refusing to load untrusted script URL: ${url}`);
+    }
+    return url;
+}
+/**
+ * Lazily creates the Trusted Types policy. The policy is only created the first
+ * time a script is loaded, so that pages that load more than one copy of
+ * `@firebase/app` (for example the compat and modular CDN builds) only run
+ * into a policy name collision if more than one copy loads a script.
+ */
+function getTrustedTypesPolicy() {
+    if (trustedTypesPolicy === undefined) {
+        trustedTypesPolicy = null;
+        const trustedTypes = typeof window !== 'undefined' ? window.trustedTypes : undefined;
+        if (trustedTypes?.createPolicy) {
+            try {
+                trustedTypesPolicy = trustedTypes.createPolicy(_TRUSTED_TYPES_POLICY_NAME, { createScriptURL: _createTrustedScriptURL });
+            }
+            catch {
+                // The page's CSP does not allow this policy name, or a policy with
+                // this name already exists. Fall back to assigning a plain string,
+                // which still works unless the page also requires Trusted Types for
+                // scripts. If it does, _setTrustedScriptSrc logs an error explaining
+                // how to allow the policy.
+                trustedTypesPolicyBlocked = true;
+            }
+        }
+    }
+    return trustedTypesPolicy;
+}
+/**
+ * Sets the `src` of a script element through the Firebase Trusted Types policy
+ * when Trusted Types are supported, so that Firebase SDKs can load external
+ * scripts on pages that enforce Trusted Types.
+ *
+ * Throws if `url` is not an allowed Firebase script URL, or if the browser
+ * rejects the assignment.
+ *
+ * @param script - The script element to update.
+ * @param url - The script URL. Must be an allowed Firebase script URL.
+ *
+ * @internal
+ */
+function _setTrustedScriptSrc(script, url) {
+    // Validate the URL even when Trusted Types are unavailable, so that the
+    // allowlist is enforced the same way in every browser.
+    _createTrustedScriptURL(url);
+    const policy = getTrustedTypesPolicy();
+    if (policy) {
+        // HTMLScriptElement.src is typed as a string, but accepts a
+        // TrustedScriptURL.
+        script.src = policy.createScriptURL(url);
+        return;
+    }
+    try {
+        script.src = url;
+    }
+    catch (e) {
+        if (trustedTypesPolicyBlocked) {
+            // The browser rejected the plain string because the page requires
+            // Trusted Types, and the page's CSP did not allow our policy.
+            logger.error(`Unable to load ${url} because this page requires Trusted Types ` +
+                `for scripts but does not allow the "${_TRUSTED_TYPES_POLICY_NAME}" ` +
+                `Trusted Types policy. To fix this, add ` +
+                `"${_TRUSTED_TYPES_POLICY_NAME}" to the trusted-types directive ` +
+                `of the page's Content-Security-Policy.`);
+        }
+        throw e;
+    }
 }
 /**
  * Firebase App
@@ -2736,10 +3049,26 @@ function registerCoreComponents(variant) {
  * @remarks This package coordinates the communication between the different Firebase components
  * @packageDocumentation
  */
+/**
+ * @license
+ * Copyright 2019 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 registerCoreComponents('');
 
 var name = "firebase";
-var version = "11.10.0";
+var version = "13.5.1";
 
 /**
  * @license
@@ -2759,6 +3088,6 @@ var version = "11.10.0";
  */
 registerVersion(name, version, 'cdn');
 
-export { FirebaseError, SDK_VERSION, DEFAULT_ENTRY_NAME as _DEFAULT_ENTRY_NAME, _addComponent, _addOrOverwriteComponent, _apps, _clearComponents, _components, _getProvider, _isFirebaseApp, _isFirebaseServerApp, _registerComponent, _removeServiceInstance, _serverApps, deleteApp, getApp, getApps, initializeApp, initializeServerApp, onLog, registerVersion, setLogLevel };
+export { FirebaseError, SDK_VERSION, DEFAULT_ENTRY_NAME as _DEFAULT_ENTRY_NAME, _addComponent, _addOrOverwriteComponent, _apps, _clearComponents, _components, _getProvider, _isFirebaseApp, _isFirebaseServerApp, _isFirebaseServerAppSettings, _registerComponent, _removeServiceInstance, _serverApps, _setTrustedScriptSrc, deleteApp, getApp, getApps, initializeApp, initializeServerApp, onLog, registerVersion, setLogLevel };
 
 //# sourceMappingURL=firebase-app.js.map

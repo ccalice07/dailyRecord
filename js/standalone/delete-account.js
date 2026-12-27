@@ -24,7 +24,7 @@ function paint() {
 // Runs one action with the buttons disabled; fn may return a message to show when it worked.
 async function run(fn, wait, failed) {
   const btns = document.querySelectorAll("button"); btns.forEach((b) => { b.disabled = true; }); msg(wait);
-  try { msg((await fn()) || ""); } catch (e) { msg(authErrText(e, failed)); }
+  try { msg((await fn()) || ""); } catch (e) { msg(e && e.code === "auth/native-cancelled" ? "" : authErrText(e, failed)); }
   btns.forEach((b) => { b.disabled = false; }); $("da-del").disabled = $("da-word").value.trim() !== "刪除";
 }
 

@@ -8,13 +8,20 @@
     "test": "npm run lint && npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "node tests/run.js",
-    "vendor": "node scripts/vendor-firebase.mjs"
+    "vendor": "node scripts/vendor-firebase.mjs",
+    "build:www": "node scripts/build-www.mjs",
+    "android:sync": "npm run build:www && npx cap sync android"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "globals": "^17.15.1",
     "playwright": "1.63.0",
-    "firebase": "11.10.0"
+    "firebase": "13.5.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/android": "9.2.1",
+    "@capacitor-firebase/authentication": "9.0.0",
+    "@capacitor/assets": "4.0.0"
   }
 }

@@ -37,6 +37,7 @@ const AUTH_ERR = {
   "auth/operation-not-allowed": "這種登入方式還沒在 Firebase 啟用（README 有步驟）",
   "auth/requires-recent-login": "為了安全，請先登出再登入一次，然後再刪除帳號",
   "auth/user-disabled": "這個帳號已被停用",
+  "auth/native-google-failed": "Google 登入沒有成功，請再試一次；一直這樣的話，可能是 App 的 Firebase 設定還沒完成（README「Android App」）",
 };
 export const authErrText = (e, fallback) => (e && AUTH_ERR[e.code]) || fallback || "沒有成功，請稍後再試";
 

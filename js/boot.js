@@ -31,7 +31,9 @@ readHash();
 window.__appReady = true;
 // Installable PWA on a self-hosted copy (GitHub Pages…): register the service worker. Skipped inside claude.ai
 // and other frames (the sandbox refuses it) and on file:// or http (it needs a secure origin).
-if ("serviceWorker" in navigator && window.isSecureContext && window.top === window && location.protocol !== "file:") {
+// Not in the Android app either (Capacitor): it is installed, its files are already on the phone.
+const nativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if ("serviceWorker" in navigator && window.isSecureContext && window.top === window && location.protocol !== "file:" && !nativeApp) {
   navigator.serviceWorker.register("sw.js").catch((e) => reportError("serviceWorker", e));
 }
 

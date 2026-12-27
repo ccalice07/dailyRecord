@@ -5,13 +5,30 @@
 import { initializeApp } from "../vendor/firebase/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser,
+  signInWithEmailAndPassword, signInWithCredential, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser,
   browserLocalPersistence, setPersistence,
 } from "../vendor/firebase/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, memoryLocalCache, collection, doc, getDoc, setDoc, deleteDoc,
   query, orderBy, limit, getDocs, onSnapshot,
 } from "../vendor/firebase/firebase-firestore.js";
+
+// Inside the Android app (Capacitor): Google's sign-in window can't open in the app's WebView, so Android's own
+// account picker signs in (@capacitor-firebase/authentication, skipNativeAuth in capacitor.config.json) and its
+// token signs in this SDK. window.Capacitor is put there by the app itself; no bundler needed for the plugin.
+const nativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function nativeGoogleToken() {
+  const plugin = window.Capacitor.registerPlugin("FirebaseAuthentication");
+  let r;
+  try { r = await plugin.signInWithGoogle(); }
+  catch (e) {
+    const cancelled = /cancel/i.test(String((e && (e.code || e.message)) || ""));
+    throw Object.assign(new Error(e && e.message), { code: cancelled ? "auth/native-cancelled" : "auth/native-google-failed" });
+  }
+  const token = r && r.credential && r.credential.idToken;
+  if (!token) throw Object.assign(new Error("no idToken"), { code: "auth/native-google-failed" });
+  return token;
+}
 
 const toUser = (u) => u ? { uid: u.uid, email: u.email || "" } : null;
 const snapOf = (s) => ({ metadata: { fromCache: s.metadata.fromCache }, docs: s.docs.map((d) => ({ id: d.id, exists: d.exists(), data: () => d.data() })) });
@@ -49,6 +66,7 @@ export function firebaseAccount(config) {
   return {
     onChange: (cb) => onAuthStateChanged(auth, (u) => cb(toUser(u))),
     async signInGoogle() {
+      if (nativeApp()) return toUser((await signInWithCredential(auth, GoogleAuthProvider.credential(await nativeGoogleToken()))).user);
       const provider = new GoogleAuthProvider();
       try { return toUser((await signInWithPopup(auth, provider)).user); }
       catch (e) {

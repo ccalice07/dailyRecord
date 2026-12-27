@@ -139,7 +139,10 @@ async function signinRun(fn, wait) {
   try {
     const u = await fn();
     if (u) { signinMsg("登入成功，載入你的紀錄…", true); setTimeout(() => location.reload(), 3000); return; } // the account's onChange reloads sooner
-  } catch (e) { if (!(e && e.code === "auth/cancelled-popup-request")) { reportError("signIn", e); signinMsg(authErrText(e)); } }
+  } catch (e) {
+    if (e && (e.code === "auth/cancelled-popup-request" || e.code === "auth/native-cancelled")) signinMsg(""); // they chose not to
+    else { reportError("signIn", e); signinMsg(authErrText(e)); }
+  }
   btns.forEach((b) => { b.disabled = false; });
 }
 const signinFields = () => {
