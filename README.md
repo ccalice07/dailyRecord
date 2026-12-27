@@ -170,26 +170,110 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 
 ## 帳號（Firebase）設定
 
-獨立網址（GitHub Pages、之後包成 App）的帳號用 Firebase，不綁 Claude。沒設定時 App 照舊：紀錄只存在手機、沒有試用期限。
+獨立網址（GitHub Pages、之後包成 App）的帳號用 Firebase，不綁 Claude。
+- **沒設定時 App 照舊**：紀錄只存在手機，沒有試用期限。
+- **claude.ai 版本不受影響**：沒有試用期，AI 照常。
 
-1. 到 [Firebase console](https://console.firebase.google.com/) 建立專案（不用開 Google Analytics）。
-2. **Authentication → Sign-in method**：啟用「Google」和「電子郵件/密碼」。
-3. **Authentication → 設定 → 授權網域**：加上 `ccalice07.github.io`（或你的網域）。
-4. **Firestore Database → 建立資料庫**（正式版模式），再到「規則」貼上 [`firestore.rules`](firestore.rules) 並發布。
-5. **專案設定 → 一般 → 你的應用程式 → 新增網頁應用程式**，把 `firebaseConfig` 的值貼進 [`js/firebase-config.js`](js/firebase-config.js)（`apiKey`、`authDomain`、`projectId`、`appId`）。這些值不是秘密，資料靠第 4 步的規則保護。
-6. 推上 `main`，等 Pages 更新後打開。
+主控台的按鈕名稱可能因中英介面或改版而略有不同，以畫面為準。整個設定約 15 分鐘，免費方案（Spark）就夠用，不用綁信用卡。
 
-運作方式：
-- 第一次打開是**訪客試用**，還剩幾天顯示在上方；7 天後「只能看、備份，不能新增」，登入後恢復。
-- 登入後問一次「要把試用紀錄搬進帳號嗎？」：只補上帳號沒有的天、或更新手機上比較新的天，不會蓋掉帳號裡比較新的紀錄（`planImport`，`js/lib/trial.js`）。
-- 「設定 → 隱私與資料」：登出、清除這支手機上的試用紀錄、刪除帳號（先刪全部紀錄再刪帳號）。
-- claude.ai 版本不受影響：沒有試用期，AI 照常。
+### 1. 建立專案
+1. 打開 [Firebase console](https://console.firebase.google.com/)，用 Google 帳號登入，按「建立專案」。
+2. 專案名稱填 `dailyrecord` 之類的名字，記下下面顯示的**專案 ID**（例如 `dailyrecord-a1b2c`）。
+3. Google Analytics 選**不啟用**：App 不追蹤使用者，隱私權政策也是這樣寫的。
 
-限制：
-- 試用期記在手機上，清除網站資料就會重新計算，是「軟性」限制。
-- 這個倉庫的測試用假帳號（`fakeAccount`），沒有連到真的 Firebase；設定好之後請在手機上實際登入試一次。
-- 上架 App Store 時，有 Google 登入就必須同時提供 Apple 登入；用 Capacitor 包成 App 時，登入要改用原生外掛。
-- 更新 Firebase SDK：改 `package.json` 的 `firebase` 版本，`npm install && npm run vendor`。
+### 2. 註冊網頁應用程式，拿到設定值
+1. 專案首頁按 **`</>`（網頁）**，或到「⚙️ 專案設定 → 一般 → 你的應用程式 → 新增應用程式 → 網頁」。
+2. 暱稱填「健康日誌 web」；**不要**勾 Firebase Hosting（網站放在 GitHub Pages）。
+3. 註冊後會出現 `const firebaseConfig = { ... }`，複製其中 4 個值：`apiKey`、`authDomain`、`projectId`、`appId`。
+
+> 這些值本來就會出現在網頁上，**不是密碼**，放進公開倉庫沒關係；資料靠第 5 步的安全規則保護。
+
+### 3. 開啟登入方式
+**建構（Build）→ Authentication → 開始使用 → 登入方式（Sign-in method）**：
+
+| 提供者 | 操作 |
+|---|---|
+| 電子郵件/密碼 | 啟用第一個開關；「電子郵件連結（無密碼登入）」不用開 → 儲存 |
+| Google | 啟用 →「專案的公開名稱」填「健康日誌」→「專案支援電子郵件」選你的信箱 → 儲存 |
+
+### 4. 加授權網域（沒做的話 Google 登入會失敗）
+**Authentication → 設定（Settings）→ 授權網域（Authorized domains）→ 新增網域**：`ccalice07.github.io`
+- 只填網域：不要加 `https://`，也不要加 `/dailyRecord`。
+- 原本的 `localhost`、`<專案ID>.firebaseapp.com` 保留，不要刪。
+
+### 5. 建立 Firestore 資料庫＋安全規則
+1. **建構 → Firestore Database → 建立資料庫**。
+2. 位置選 `asia-east1`（台灣），**建立後不能改**。
+3. 選**正式版模式（production mode）**：預設全部擋住，比較安全。
+4. 到「**規則**（Rules）」分頁，把內容整個換成 [`firestore.rules`](firestore.rules)，按「**發布**」。
+
+規則的意思是每個人只能讀寫 `users/自己的id/days/` 底下的資料，其他路徑全部擋掉。
+
+### 6. 把設定值填進 App
+編輯 [`js/firebase-config.js`](js/firebase-config.js)，把 `window.healthJournalFirebase = null;` 換成：
+
+```js
+window.healthJournalFirebase = {
+  apiKey: "AIza……",
+  authDomain: "dailyrecord-a1b2c.firebaseapp.com",
+  projectId: "dailyrecord-a1b2c",
+  appId: "1:123456789:web:abcdef",
+};
+```
+
+其他欄位（`storageBucket`、`messagingSenderId`）用不到，加了也沒關係。
+
+### 7. 推上去
+推上 `main`，等 1–2 分鐘 GitHub Pages 更新。之前加過主畫面的，關掉 App 重開一次，或重新整理兩次，才會拿到新版。
+
+### 8. 驗證
+| 檢查 | 預期 |
+|---|---|
+| 打開網頁 | 上方顯示「訪客試用：還剩 7 天」和「登入／註冊」 |
+| 用 Email 註冊 | 頁面重新載入；手機上有試用紀錄時，會問「搬進帳號？」 |
+| 記一杯水 | Firestore →「資料」出現 `users/<id>/days/<今天日期>` |
+| Authentication →「使用者」 | 看得到剛註冊的 Email |
+| 另一支手機登入同一個帳號 | 看得到同樣的紀錄 |
+| Google 登入 | 跳出 Google 視窗，選帳號後回到 App |
+
+### 常見問題
+| 現象 | 原因／處理 |
+|---|---|
+| 「這種登入方式還沒在 Firebase 啟用」 | 第 3 步沒開，或沒按儲存 |
+| 「這個網址還沒加進 Firebase 的授權網域」 | 第 4 步 |
+| 登入成功，但紀錄存不進去或一直「讀取中」 | 第 5 步的資料庫沒建立，或規則沒發布 |
+| 上方沒有試用提示 | `js/firebase-config.js` 沒推上去，或是舊的快取（重開 App） |
+| 刪除帳號時要求重新登入 | Firebase 規定登入約 5 分鐘內才能刪除帳號：先登出再登入，然後再刪 |
+
+### 運作方式
+- **訪客試用**：第一次打開開始計算，還剩幾天顯示在上方。7 天後「只能看、備份，不能新增」，登入後恢復。
+- **搬進帳號**：登入後問一次要不要把試用紀錄搬進帳號。
+  - 只補上帳號裡沒有的天、或更新手機上改得比較新的天，不會蓋掉帳號裡比較新的紀錄（`planImport`，`js/lib/trial.js`）。
+  - 手機上那份會保留，到「設定 → 隱私與資料 → 清除這支手機上的試用紀錄」才刪除。
+- **設定 → 隱私與資料**：登出；刪除帳號（先刪全部紀錄，再刪帳號）。
+
+### 限制
+- 試用期的開始日期記在手機上，清除網站資料就會重新計算，是「軟性」限制。
+- 這個倉庫的測試用的是假帳號（`fakeAccount`），沒有連到真的 Firebase。設定好之後請在手機上實際登入試一次。
+- iPhone Safari、加到主畫面的 App：Google 登入視窗被擋時，會改成跳轉到 Google 登入再跳回來。但 Safari 會擋跨網站儲存，這種方式可能登入失敗。
+  - 遇到時先用 Email 登入。
+  - 根本解法是讓網站和 `authDomain` 用同一個網域，例如改放 Firebase Hosting。
+- 免費額度每天約 5 萬次讀取、2 萬次寫入，個人和朋友使用綽綽有餘。
+- 更新 Firebase SDK：改 `package.json` 裡 `firebase` 的版本，再執行 `npm install && npm run vendor`。
+
+### 之後上架 Google Play（先做 Android）
+目前還沒做，到時要處理的事：
+
+| 項目 | 說明 |
+|---|---|
+| 包成 App | 用 Capacitor（或 TWA）把網頁包成 Android App |
+| Google 登入 | App 裡要改用原生登入外掛，並在 Firebase 新增 **Android 應用程式**（套件名稱＋簽署憑證的 SHA-1／SHA-256；Play 上架用的是 Play App Signing 的那組） |
+| 刪除帳號 | Play 規定 App 內要能刪除帳號（已有），**另外還要一個網頁連結**，讓沒裝 App 的人也能申請刪除 |
+| 資料安全表單 | Play Console 要填：收集健康資料、Email；只用於 App 功能；不分享；傳輸加密；可刪除 |
+| 隱私權政策網址 | 可以用 GitHub 上的 `PRIVACY.md` 或 Pages 網址 |
+| 健康類 App | Play 對健康資料有額外的政策和聲明（例如健康應用程式聲明表），上架時依 Play Console 的指示填寫 |
+
+只上 Android 不需要 Apple 登入；之後要上 App Store 時，有 Google 登入就必須同時提供「Sign in with Apple」。
 
 ## 換成自己的後端
 
