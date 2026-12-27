@@ -78,6 +78,7 @@ let saveChain = Promise.resolve();
 function saveDraft() { saveChain = saveChain.then(doSave, doSave); return saveChain; }
 async function doSave() {
   if (!dirty) return true;
+  if (trialRefuse()) { dirty = false; loadDraft(); return false; }
   clearTimeout(autoTimer);
   const date = cur, ver = editVer;
   if (isEmpty(draft)) {
@@ -178,6 +179,7 @@ $("stamp-cancel").addEventListener("click", async () => {
   catch (e) { $("savemsg").textContent = "取消失敗，請檢查網路後再按一次"; }
 });
 async function stamp(kind) {
+  if (trialRefuse()) return;
   if (!ready) { pendingStamp = kind; $("savemsg").textContent = "讀取紀錄後會記下時間…"; return; }
   const now = new Date(), at = now.toISOString();
   const tell = (msg) => { $("savemsg").textContent = msg; };
@@ -373,6 +375,7 @@ function clearHash() { try { history.replaceState(null, "", location.pathname + 
 function runLinkAction() {
   const a = linkAction; linkAction = null; if (!a) return;
   const go = async () => {
+    if (trialRefuse()) return; // not counted as done (the 15-second repeat check below)
     try { localStorage.setItem("dailyRecord.lastLink", JSON.stringify({ kind: a.kind, at: Date.now() })); } catch (e) { reportError("lastLink", e); }
     if (a.kind === "water") drinkOne();
     else if (a.kind === "hk") { try { const msg = await importHealthSleep(a.text); $("savemsg").textContent = msg; toast(msg); } catch (e) { reportError("healthImport", e, "匯入睡眠失敗，請再試一次"); } }

@@ -91,7 +91,7 @@ window.addEventListener("popstate", () => {
   } finally { backPopping = false; }
 });
 function show(p, keepScroll) {
-  if (!(p in PAGES)) p = "home";
+  if (!(p in PAGES) || (p === "ai" && document.documentElement.classList.contains("no-ai"))) p = "home";
   // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
   // so screen readers announce the page change. Not on first load.
   const byUser = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-go], #menu, .tile"));

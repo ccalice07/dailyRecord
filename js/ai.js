@@ -84,6 +84,7 @@ $("bk-csv").addEventListener("click", async () => {
 });
 $("bk-go").addEventListener("click", async () => {
   const btn = $("bk-go"), msg = $("bk-in-msg"); msg.hidden = false;
+  if (trialOver) { msg.textContent = "試用已結束，登入後才能還原備份"; return; }
   let data; try { data = JSON.parse($("bk-in").value.trim()); } catch (e) { data = null; }
   if (!data || data.app !== "health-journal" || !data.days || typeof data.days !== "object") { msg.textContent = "這不是健康日誌的備份內容，請重新貼上"; btn.textContent = "從備份還原"; delete btn.dataset.armed; return; }
   // Every day goes through cleanDay (js/lib/validate.js): types and sizes are checked before anything is written.

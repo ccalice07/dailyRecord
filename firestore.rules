@@ -1,0 +1,14 @@
+rules_version = '2';
+// 健康日誌: each signed-in person reads and writes only their own records, at users/{uid}/days/{id}
+// (days "YYYY-MM-DD" and settings "_profile" …). Everything else is closed.
+// Deploy: Firebase console → Firestore Database → 規則 (Rules) → paste this file → 發布 (Publish),
+// or with the Firebase CLI: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/days/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && id.size() <= 40 && request.resource.data.keys().size() <= 60;
+    }
+  }
+}

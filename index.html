@@ -20,6 +20,7 @@
 <body>
 <!-- Startup guard and the self-hosted CSP: js/guard.js (blocking, before everything else). -->
 <div class="fatal" id="fatal" role="alert" hidden><b>這個瀏覽器沒辦法正常執行健康日誌</b><p>請用最新版的 Chrome、Safari 或 Edge 打開。如果是從 LINE、Instagram、Facebook 點開的，請改用「用瀏覽器開啟」。</p><small id="fatal-why"></small></div>
+<script src="js/firebase-config.js"></script>
 <script src="js/guard.js"></script>
 
 <!-- Line icons for the icon home and the bottom bar (24×24, stroke = currentColor). Drawn for this app. -->
@@ -56,8 +57,8 @@
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food-hint"></small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
-      <button type="button" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
-      <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法、AI 運動建議</small></span></button>
+      <button type="button" class="ai-only" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
+      <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法<span class="ai-only">、AI 運動建議</span></small></span></button>
       <div class="themerow" role="group" aria-label="外觀">
         <span>外觀</span>
         <div class="themeseg">
@@ -134,8 +135,39 @@
       <div class="aiask-btns"><button class="btn" id="aiask-no" type="button">先不要</button><button class="btn primary" id="aiask-yes" type="button">同意並繼續</button></div>
     </div>
   </div>
+  <!-- 登入／註冊 (js/signin.js): only on the self-hosted copy with a Firebase project (js/firebase-config.js). -->
+  <div class="aiask" id="signin" role="dialog" aria-modal="true" aria-labelledby="signin-h" hidden>
+    <form class="aiask-box signin-box" id="signin-form" novalidate>
+      <h2 id="signin-h">登入／註冊</h2>
+      <p class="fieldlabel">登入後紀錄會存到你的帳號，換手機也看得到；試用期間的紀錄可以一起搬過去。</p>
+      <button class="btn google-btn" id="signin-google" type="button">用 Google 帳號登入</button>
+      <p class="signin-or"><span>或用 Email</span></p>
+      <label class="f">Email<input type="email" id="signin-email" autocomplete="email" maxlength="200"></label>
+      <label class="f">密碼（至少 6 個字）<input type="password" id="signin-pw" autocomplete="current-password" maxlength="100"></label>
+      <p class="fieldlabel bad" id="signin-msg" role="status" hidden></p>
+      <div class="aiask-btns signin-btns">
+        <button class="linkbtn" id="signin-reset" type="button">忘記密碼</button>
+        <button class="btn" id="signin-up" type="button">註冊</button>
+        <button class="btn primary" id="signin-go" type="submit">登入</button>
+      </div>
+      <button class="linkbtn signin-x" id="signin-x" type="button">先不要</button>
+    </form>
+  </div>
+  <div class="aiask" id="import" role="dialog" aria-modal="true" aria-labelledby="import-h" hidden>
+    <div class="aiask-box">
+      <h2 id="import-h">搬進帳號？</h2>
+      <p id="import-t"></p>
+      <p class="fieldlabel" id="import-msg" role="status" hidden></p>
+      <div class="aiask-btns"><button class="btn" id="import-no" type="button">不用</button><button class="btn primary" id="import-yes" type="button">搬進帳號</button></div>
+    </div>
+  </div>
   <p class="inapp" id="inapp" role="status" hidden><span id="inapp-text"></span><button class="btn" id="inapp-x" type="button" aria-label="關閉提示">知道了</button></p>
-  <p class="note-local" id="localnote" hidden><span id="localnote-t">目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</span> <button type="button" class="linkbtn" id="localnote-ok">知道了</button></p>
+  <p class="note-local" id="localnote" hidden><span id="localnote-t">目前資料只存在這支手機的瀏覽器裡。登入 claude.ai 後開啟，紀錄就會存到你的帳號、換手機也看得到。</span> <button type="button" class="linkbtn" id="localnote-ok">知道了</button> <button type="button" class="linkbtn" id="localnote-in" hidden>登入／註冊</button></p>
+  <section class="card trialover" id="trialover" role="status" hidden>
+    <h2>試用已結束</h2>
+    <p>登入後就能繼續記錄，試用期間的紀錄會一起搬進帳號。現在還是可以看過往記錄、週報，也可以用「資料備份」複製或匯出全部紀錄。</p>
+    <button class="btn primary" id="trialover-in" type="button">登入／註冊</button>
+  </section>
 
   <main id="view-day" data-show="home">
     <!-- Icon home (js/launcher.js): profile strip, then the features grouped in 4-column grids. Each icon opens an
@@ -170,7 +202,7 @@
     <section class="launch" data-page="home" aria-labelledby="lh-tool">
       <h2 class="launch-h" id="lh-tool">建議與工具</h2>
       <div class="ic-grid">
-        <button type="button" class="ic" data-go="ai"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ic-label">AI 建議</span></button>
+        <button type="button" class="ic ai-only" data-go="ai"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ic-label">AI 建議</span></button>
         <button type="button" class="ic" data-go="plan"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></span><span class="ic-label">運動計畫</span></button>
         <button type="button" class="ic" data-go="set"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-target"/></svg></span><span class="ic-label">目標與設定</span></button>
         <button type="button" class="ic" data-go="set" data-jump="#dr-copy"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-doctor"/></svg></span><span class="ic-label">醫師摘要</span></button>
@@ -373,7 +405,7 @@
       <p class="fieldlabel" id="rp-cover"></p>
       <div class="rp-table" id="rp-table"></div>
       <div class="advice" id="rp-ai" hidden></div>
-      <button class="btn primary" id="rp-btn" type="button">請 Claude 寫這週總評</button>
+      <button class="btn primary ai-only" id="rp-btn" type="button">請 Claude 寫這週總評</button>
       <p class="fieldlabel" id="rp-msg" role="status" hidden></p>
     </section>
   </main>
@@ -441,25 +473,35 @@
     </section>
     <section class="card set-card" id="privacy-card">
       <h2><span class="dot" style="background:var(--muted)"></span>隱私與資料</h2>
+      <div class="acct" id="acct" hidden>
+        <p class="acct-who" id="acct-who"></p>
+        <div class="acct-btns">
+          <button class="btn primary" id="acct-in" type="button" hidden>登入／註冊</button>
+          <button class="btn" id="acct-out" type="button" hidden>登出</button>
+          <button class="btn" id="acct-clear" type="button" hidden>清除這支手機上的試用紀錄</button>
+          <button class="btn danger" id="acct-del" type="button" hidden>刪除帳號</button>
+        </div>
+        <p class="fieldlabel" id="acct-msg" role="status" hidden></p>
+      </div>
       <details class="more" id="privacy">
         <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
         <div class="more-in privacy-text">
           <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間，都是選填）。不收集姓名、生日、位置或通訊錄。</p>
-          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。</p>
-          <p><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
-          <ul class="ai-fields">
+          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
+          <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
+          <ul class="ai-fields ai-only">
             <li>估算營養：餐別和你寫的餐點文字。</li>
             <li>拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。</li>
             <li>AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別<span class="cy-only">、經期階段</span>、最近兩次身體組成。有填的才會送。</li>
             <li>運動建議、週報：最近的運動紀錄或那一週的統計。</li>
           </ul>
-          <p>不同意也能用：全部可以手動記錄。隨時可以用下面的「允許 AI 功能」開關改。</p>
+          <p class="ai-only">不同意也能用：全部可以手動記錄。隨時可以用下面的「允許 AI 功能」開關改。</p>
           <p><b>不分享、不販售</b>：資料不會給第三方，也沒有廣告或追蹤程式。</p>
-          <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。</p>
+          <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。登入自己的帳號時，「刪除帳號」會刪除全部紀錄和帳號本身。</p>
           <p><b>健康提醒</b>：營養、週期和建議都是估計值，不能取代醫師的意見。</p>
         </div>
       </details>
-      <label class="f check ai-toggle"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
+      <label class="f check ai-toggle ai-only"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
       <div class="lockset" id="lockset" hidden>
         <h3 class="subhead">PIN 鎖</h3>
         <p class="empty">紀錄只存在這支手機時，可以用 PIN 加密，借別人用手機也看不到內容。<b>忘記 PIN 就無法復原</b>，開啟前建議先「複製全部紀錄」備份。</p>
@@ -524,7 +566,7 @@
         </ul>
       </details>
       <p class="fieldlabel" id="wk-inbody"></p>
-      <div class="wk-adv-box">
+      <div class="wk-adv-box ai-only">
         <h3 class="subhead">運動與健康建議</h3>
         <p class="empty" id="wk-adv-empty">Claude 會看你今天的睡眠、精神<span class="cy-only">、經期</span>，以及最近 4 週的訓練紀錄（動作、重量、次數），告訴你今天怎麼練、哪裡進步了、下次怎麼加量。</p>
         <div class="advice" id="wk-adv" hidden></div>
@@ -633,6 +675,7 @@
 <script defer src="js/intro.js"></script>
 <script defer src="js/launcher.js"></script>
 <script defer src="js/lock.js"></script>
+<script defer src="js/signin.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>

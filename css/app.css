@@ -536,3 +536,24 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 @media (min-width: 1200px) {
   :root { --content: 1040px; }
 }
+
+/* ---------- 訪客試用 and sign-in (js/signin.js) ---------- */
+.no-ai .ai-only { display: none !important; }
+.trialover { margin: 0 auto 12px; max-width: var(--content, 640px); border: 1px solid var(--line); }
+.trialover h2 { margin: 0 0 6px; font-size: 17px; }
+.trialover p { margin: 0 0 10px; }
+.trial-over [inert] { opacity: .55; }
+.signin-box .f { display: block; margin-bottom: 10px; }
+.signin-box .f input { width: 100%; }
+.google-btn { width: 100%; min-height: 44px; margin-bottom: 4px; }
+.signin-or { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; margin: 10px 0; }
+.signin-or::before, .signin-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.signin-btns { flex-wrap: wrap; align-items: center; }
+.signin-btns .linkbtn { margin-right: auto; }
+.signin-x { display: block; margin: 10px auto 0; }
+.signin-box .bad { color: var(--bad, #b3261e); }
+.acct { margin: 0 0 12px; }
+.acct-who { margin: 0 0 8px; }
+.acct-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct-btns .btn { min-height: 44px; }
+.trial-over #localnote { display: none !important; } /* the 試用已結束 card says it */

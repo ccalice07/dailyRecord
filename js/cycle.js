@@ -86,6 +86,7 @@ function renderCycle() {
 // ---------- past periods (bulk entry) ----------
 const recEmpty = (r) => isEmpty({ sleep: r.sleep || {}, meals: r.meals || [], water: r.water, period: r.period, health: { symptoms: [], ...(r.health || {}) } });
 async function writeDay(d, rec) {
+  if (trialRefuse()) throw Object.assign(new Error("trial over"), { code: "trial" });
   if (recEmpty(rec)) { if (mode === "db") await col.doc(d).delete(); days.delete(d); }
   else {
     rec.date = d; rec.updatedAt = new Date().toISOString();

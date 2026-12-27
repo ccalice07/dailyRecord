@@ -36,8 +36,9 @@ const rules = {
   "no-unsanitized/method": "error",
 };
 export default [
-  { ignores: ["node_modules/**", "tests/.page*.html", "coverage/**"] },
+  { ignores: ["node_modules/**", "tests/.page*.html", "coverage/**", "js/vendor/**"] },
   { files: ["js/*.js"], plugins: { "no-unsanitized": nounsanitized }, languageOptions: { sourceType: "script", globals: { ...globals.browser, ...shared } }, rules },
+  { files: ["js/firebase/*.js"], plugins: { "no-unsanitized": nounsanitized }, languageOptions: { sourceType: "module", globals: globals.browser }, rules },
   { files: ["js/lib/*.js"], plugins: { "no-unsanitized": nounsanitized }, languageOptions: { sourceType: "module", globals: { ...globals.browser, reportError: "readonly" } }, rules },
   { files: ["sw.js"], languageOptions: { sourceType: "script", globals: globals.serviceworker }, rules: { "no-undef": "error" } },
   { files: ["tests/**/*.js", "uxcheck/**/*.mjs", "tests/**/*.mjs", "eslint.config.mjs"], languageOptions: { globals: { ...globals.node, ...globals.browser } }, rules: { "no-undef": "error" } },

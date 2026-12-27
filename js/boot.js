@@ -2,6 +2,9 @@
 // Loaded by index.html as a classic script; all files share one global scope.
 // ---------- boot ----------
 applyTheme(); startI18n();
+// AI runs through claude.ai only (for now): elsewhere its buttons are hidden (.ai-only, css/app.css).
+const testAI = window.__testAI && /^(127\.0\.0\.1|localhost)$/.test(location.hostname); // tests/helpers.js
+if (!testAI && (!window.claude || !window.claude.use)) document.documentElement.classList.add("no-ai");
 paintDate(); $("m-type").value = guessMeal(); loadDraft();
 { let p = "home"; try { p = localStorage.getItem("dailyRecord.page") || (localStorage.getItem("dailyRecord.tab") === "hist" ? "hist" : "home"); } catch (e) { /* storage blocked: start on home */ } show(p, true); }
 window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave(); if (saveFailed) { e.preventDefault(); e.returnValue = ""; } });
@@ -84,7 +87,8 @@ function startSync(collection, syncedText) {
   const ext = window.healthJournalBackend;
   if (ext && isCollection(ext.collection)) { startSync(ext.collection, "已同步到" + (ext.name || "你的帳號")); return; }
   if (ext) reportError("backend", new Error("healthJournalBackend.collection is not a Collection"), "自訂後端設定不完整，改存在這支手機");
-  if (!window.claude || !window.claude.use) { useLocal("只存在本機"); return; }
+  // Off claude.ai: 訪客試用 and sign-in when a Firebase project is set up (js/signin.js), else this phone only.
+  if (!window.claude || !window.claude.use) { if (!(await startAccount())) useLocal("只存在本機"); return; }
   const [db, user, smp] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
   sample = smp; if (!dirty) paintMeals(); initPhoto();
   const uid = user ? await user.id() : null;

@@ -22,8 +22,12 @@
     var m = document.createElement("meta");
     m.httpEquiv = "Content-Security-Policy";
     // style-src keeps 'unsafe-inline' for the few style="" attributes in index.html; no inline script remains.
-    m.content = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; " +
-      "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+    // With a Firebase project (js/firebase-config.js): its sign-in and database hosts, and Google's sign-in window.
+    var fb = window.healthJournalFirebase, auth = fb && /^[a-z0-9.-]+$/i.test(fb.authDomain || "") ? " https://" + fb.authDomain : "";
+    var g = fb ? " https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com" : "";
+    m.content = "default-src 'self'; script-src 'self'" + (fb ? " https://apis.google.com" : "") +
+      "; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:" + (fb ? " https://lh3.googleusercontent.com" : "") +
+      "; connect-src 'self'" + g + "; frame-src 'self'" + auth + "; object-src 'none'; base-uri 'self'; form-action 'none'";
     document.head.appendChild(m);
   }
 })();

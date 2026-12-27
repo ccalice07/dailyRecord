@@ -89,9 +89,14 @@ flowchart LR
 | `js/intro.js` | 第一次打開時的兩步引導 |
 | `js/launcher.js` | 圖示首頁和底部導覽列（跳到頁面內的區塊、標示目前頁面）、補記昨天提示 |
 | `js/lock.js` | PIN 鎖：加密存在這支手機的紀錄、解鎖畫面 |
+| `js/signin.js` | 訪客試用 7 天、登入／註冊、搬進帳號、登出和刪除帳號（只在設定了 Firebase 的獨立網址） |
+| `js/firebase-config.js` | 你的 Firebase 專案設定，預設空的（＝沒有帳號功能） |
+| `js/firebase/account.js` | 帳號介面（`js/lib/account.js`）的 Firebase 實作：Google／Email 登入、Firestore |
+| `js/vendor/firebase/` | Firebase SDK 的瀏覽器版本，由 `npm run vendor` 從 npm 套件複製（不連 CDN） |
+| `firestore.rules` | Firestore 安全規則：每個人只能讀寫自己的 `users/{uid}/days` |
 | `js/guard.js` | 啟動檢查（瀏覽器不支援時顯示說明），並替 GitHub Pages 版加上 CSP |
 | `js/boot.js` | 啟動：選擇存在帳號、這支手機、示範模式或自訂後端 |
-| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面）；`collection.js` 是儲存介面，`vault.js` 是 PIN 加密，`csv.js` 是表格匯出 |
+| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面）；`collection.js` 是儲存介面，`account.js` 是帳號介面（含測試用的假帳號），`trial.js` 是試用天數和搬進帳號的規則，`vault.js` 是 PIN 加密，`csv.js` 是表格匯出 |
 | `eslint.config.mjs` | ESLint：跨檔的全域名稱直接從各檔案讀出來，沒宣告的名稱、HTML 字串拼接都會報錯 |
 | `manifest.webmanifest`、`sw.js`、`icons/` | PWA：加到主畫面的名稱和圖示、離線快取（只在 GitHub Pages 這類獨立網址生效） |
 | `GUIDE.html` | 使用說明 |
@@ -129,9 +134,9 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 | | claude.ai artifact | GitHub Pages |
 |---|---|---|
 | 網址 | [claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ](https://claude.ai/artifact/4Rv4KV8EJ3jpjWjC2tCnxJ) | 倉庫公開並開啟 Pages 後才能用 |
-| 資料存在哪裡 | 你的 Claude 帳號，換手機也看得到 | 只存在那支手機的瀏覽器裡 |
-| AI 營養估算、拍照、建議、週報總評 | 可以用 | 不能用，只能手動記錄 |
-| 需要登入 | 需要登入 claude.ai | 不需要 |
+| 資料存在哪裡 | 你的 Claude 帳號，換手機也看得到 | 沒設定 Firebase：只存在那支手機；設定了：訪客試用 7 天存在手機，登入後存在自己的帳號 |
+| AI 營養估算、拍照、建議、週報總評 | 可以用 | 目前沒有（按鈕會藏起來），只能手動記錄 |
+| 需要登入 | 需要登入 claude.ai | 不用；設定了 Firebase 時，試用 7 天後要登入才能新增 |
 
 兩邊的資料**不會互通**。
 
@@ -163,6 +168,29 @@ node tests/run.js daily          # 只跑 tests/daily.test.js
 
 **設定方式**：打開 iPhone 的「捷徑」→「自動化」→ ＋，選擇觸發條件，例如「專注模式：睡眠」開啟／關閉，或是指定的時間。接著新增動作「打開 URL」，填入日誌網址並加上上面的結尾代碼。
 
+## 帳號（Firebase）設定
+
+獨立網址（GitHub Pages、之後包成 App）的帳號用 Firebase，不綁 Claude。沒設定時 App 照舊：紀錄只存在手機、沒有試用期限。
+
+1. 到 [Firebase console](https://console.firebase.google.com/) 建立專案（不用開 Google Analytics）。
+2. **Authentication → Sign-in method**：啟用「Google」和「電子郵件/密碼」。
+3. **Authentication → 設定 → 授權網域**：加上 `ccalice07.github.io`（或你的網域）。
+4. **Firestore Database → 建立資料庫**（正式版模式），再到「規則」貼上 [`firestore.rules`](firestore.rules) 並發布。
+5. **專案設定 → 一般 → 你的應用程式 → 新增網頁應用程式**，把 `firebaseConfig` 的值貼進 [`js/firebase-config.js`](js/firebase-config.js)（`apiKey`、`authDomain`、`projectId`、`appId`）。這些值不是秘密，資料靠第 4 步的規則保護。
+6. 推上 `main`，等 Pages 更新後打開。
+
+運作方式：
+- 第一次打開是**訪客試用**，還剩幾天顯示在上方；7 天後「只能看、備份，不能新增」，登入後恢復。
+- 登入後問一次「要把試用紀錄搬進帳號嗎？」：只補上帳號沒有的天、或更新手機上比較新的天，不會蓋掉帳號裡比較新的紀錄（`planImport`，`js/lib/trial.js`）。
+- 「設定 → 隱私與資料」：登出、清除這支手機上的試用紀錄、刪除帳號（先刪全部紀錄再刪帳號）。
+- claude.ai 版本不受影響：沒有試用期，AI 照常。
+
+限制：
+- 試用期記在手機上，清除網站資料就會重新計算，是「軟性」限制。
+- 這個倉庫的測試用假帳號（`fakeAccount`），沒有連到真的 Firebase；設定好之後請在手機上實際登入試一次。
+- 上架 App Store 時，有 Google 登入就必須同時提供 Apple 登入；用 Capacitor 包成 App 時，登入要改用原生外掛。
+- 更新 Firebase SDK：改 `package.json` 的 `firebase` 版本，`npm install && npm run vendor`。
+
 ## 換成自己的後端
 
 GitHub Pages 版沒有帳號，紀錄只存在那支手機。要跨裝置同步，可以接自己的後端（例如 Supabase），不用改 App 本身：
@@ -189,6 +217,14 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-27（訪客試用＋自己的帳號）**
+- 獨立網址可以接自己的 Firebase 帳號（Google、Email 登入，Firestore 存資料），不綁 Claude；設定步驟見「帳號（Firebase）設定」。
+- 訪客試用 7 天：到期後過往記錄、週報、備份、匯出、刪除照常，新增要先登入；`#water` 這類網址捷徑也一樣。
+- 登入後可以把試用紀錄搬進帳號（只問一次），手機上的那份保留到你按「清除這支手機上的試用紀錄」。
+- 設定頁新增登出、刪除帳號。
+- claude.ai 以外的地方把 AI 按鈕藏起來（目前 AI 只能透過 claude.ai）。
+- Firebase SDK 放在倉庫裡（`js/vendor/firebase/`），不連 CDN，CSP 只多開 Firebase 需要的網域。
 
 **2026-12-26（平板版面）**
 - 768px 以上（平板）內容放寬到 900px，1200px 以上放寬到 1040px；首頁圖示每排 6 個、放大一點；「身體狀況」和「經期」並排，「目標與設定」分兩欄；底部導覽列和內容對齊。手機版不變。

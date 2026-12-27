@@ -217,6 +217,8 @@ function aiErrText(e, failed) {
     : failed || "產生失敗，請檢查網路後再試一次";
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("aiask").hidden) $("aiask-no").click(); });
+// 訪客試用 ended (js/signin.js): records can be read, backed up and deleted, but not added. trialRefuse() there.
+let trialOver = false;
 async function getMeta(name) {
   if (mode === "db") { const s = await col.doc("_" + name).get(); return s.exists ? s.data() : null; }
   try { return JSON.parse(store.get("dailyRecord._" + name) || "null"); } catch (e) { return null; }

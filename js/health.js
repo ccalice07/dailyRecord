@@ -92,6 +92,7 @@ function ibFill(r) {
   IB_FIELDS.forEach(([k]) => { const v = Number(r[k]); if (r[k] != null && r[k] !== "" && isFinite(v) && v > 0) $("ib-" + k).value = v; });
 }
 $("ib-add").addEventListener("click", async () => {
+  if (trialRefuse()) return;
   const date = $("ib-date").value;
   if (!date) { ibMsg("請選量測日期"); return; }
   const e = { date };

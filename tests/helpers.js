@@ -27,12 +27,13 @@ exports.page = (opts) => {
   // Two elements with one id make getElementById return the wrong one (a past bug broke adding meals).
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), seen = new Set(), dup = ids.filter((i) => seen.has(i) || !seen.add(i));
   if (dup.length) throw new Error('duplicate ids in index.html: ' + [...new Set(dup)].join(', '));
-  const out = path.join(__dirname, opts && opts.intro ? '.page-intro.html' : '.page.html');
+  const out = path.join(__dirname, opts && opts.intro ? '.page-intro.html' : opts && opts.noai ? '.page-noai.html' : '.page.html');
   // index.html is a full document: only a <base> is added so css/ and js/ resolve from tests/.
   if (!/^<!DOCTYPE html>/i.test(html) || !/<meta name="viewport"/.test(html)) throw new Error('index.html needs a doctype and a viewport meta (Android renders quirks mode at 980 px without them)');
   // __testSkipIntro: AI counts as agreed and the first-visit intro is skipped, unless a test opts in with
   // page({ intro: true }) (tests/intro.test.js). The app never sets it.
-  const flag = opts && opts.intro ? '' : '<script>window.__testSkipIntro = true;</script>';
+  // __testAI: AI buttons stay shown as on claude.ai (off it they are hidden), unless page({ noai: true }).
+  const flag = (opts && opts.intro ? '' : '<script>window.__testSkipIntro = true;</script>') + (opts && opts.noai ? '' : '<script>window.__testAI = true;</script>');
   fs.writeFileSync(out, html.replace('<head>', '<head><base href="' + exports.ORIGIN + '/">' + flag));
   serve();
   return exports.ORIGIN + '/tests/' + path.basename(out);

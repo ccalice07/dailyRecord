@@ -5,7 +5,7 @@ export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
   "健康日誌": "Health Journal", "連線中…": "Connecting…", "首頁": "Home", "今天的摘要": "Today's summary",
-  "睡眠": "Sleep", "飲食": "Meals", "身體狀況": "Body", "飲食・喝水": "Meals & water", "身體・經期": "Body & cycle", "回顧與建議": "Review & advice",
+  "睡眠": "Sleep", "飲食": "Meals", "身體狀況": "Body", "飲食・喝水": "Meals & water", "登入／註冊": "Sign in / sign up", "試用已結束": "Trial ended", "登出": "Sign out", "刪除帳號": "Delete account", "註冊": "Sign up", "登入": "Sign in", "忘記密碼": "Forgot password", "用 Google 帳號登入": "Sign in with Google", "或用 Email": "or with email", "搬進帳號": "Move into account", "搬進帳號？": "Move into your account?", "不用": "No thanks", "清除這支手機上的試用紀錄": "Clear the trial records on this phone", "身體・經期": "Body & cycle", "回顧與建議": "Review & advice",
   "AI 建議・過往記錄・週報": "AI advice · History · Weekly report", "AI 建議": "AI advice",
   "一鍵整理睡眠、飲食、身體狀況的建議": "One tap for advice on sleep, meals and body", "過往記錄": "History",
   "分別看睡眠、飲食、身體狀況的歷史": "Past sleep, meals and body records", "週報": "Weekly report",

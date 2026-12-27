@@ -322,6 +322,7 @@ $("w-minus").addEventListener("click", () => {
 });
 let pendingWater = false;
 async function drinkOne() {
+  if (trialRefuse()) return;
   if (!ready) { pendingWater = true; $("savemsg").textContent = "讀取紀錄後會記一杯水…"; return; }
   const today = ymd(new Date());
   if (cur !== today) {
