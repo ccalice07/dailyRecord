@@ -201,7 +201,6 @@ $("adv-btn").addEventListener("click", async () => {
 
 // ---------- delete all data (account deletion inside the app) ----------
 // Removes every day and every meta doc (_profile, _advice …) of this account, or the local copy.
-const META_NAMES = ["profile", "advice", "workoutAdvice", "reports", "inbody", "schema", "state"];
 $("wipe").addEventListener("click", () => { $("wipe-confirm").hidden = false; $("wipe-word").value = ""; $("wipe-go").disabled = true; $("wipe-word").focus(); });
 $("wipe-word").addEventListener("input", () => { $("wipe-go").disabled = $("wipe-word").value.trim() !== "刪除"; });
 $("wipe-go").addEventListener("click", async () => {
@@ -209,9 +208,7 @@ $("wipe-go").addEventListener("click", async () => {
   clearTimeout(autoTimer); dirty = false;
   try {
     if (mode === "db") {
-      const snap = await col.orderBy("date", "asc").get();
-      const ids = new Set([...snap.docs.map((d) => d.id), ...days.keys(), ...META_NAMES.map((n) => "_" + n)]);
-      for (const id of ids) await col.doc(id).delete();
+      await deleteAllRecords(col, [...days.keys()]);
     } else {
       Object.keys(localStorage).filter((k) => k === LKEY || (k.startsWith("dailyRecord.") && k !== ERR_KEY)).forEach((k) => localStorage.removeItem(k));
       lockForget(); // the PIN lock header went with them (js/lock.js)

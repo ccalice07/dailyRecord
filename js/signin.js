@@ -14,11 +14,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { report
 async function loadAccount() {
   // End-to-end tests (tests/account.test.js): an account kept in localStorage, never on a real host.
   if (window.__testAccount && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
-    const P = "hjTestAccount.";
-    return fakeAccount({
-      get: (k) => localStorage.getItem(P + k), set: (k, v) => localStorage.setItem(P + k, v), remove: (k) => localStorage.removeItem(P + k),
-      keys: () => Object.keys(localStorage).filter((k) => k.startsWith(P)).map((k) => k.slice(P.length)),
-    });
+    return fakeAccount(storageKV(localStorage, "hjTestAccount."));
   }
   const cfg = window.healthJournalFirebase;
   if (!cfg || !cfg.apiKey || !cfg.projectId) return null;
@@ -116,9 +112,7 @@ $("acct-del").addEventListener("click", async () => {
   btn.disabled = true; acctMsg("刪除中…");
   try {
     clearTimeout(autoTimer); dirty = false;
-    const snap = await col.orderBy("date", "asc").get();
-    const ids = new Set([...snap.docs.map((d) => d.id), ...days.keys(), ...META_NAMES.map((n) => "_" + n)]);
-    for (const id of ids) await col.doc(id).delete();
+    await deleteAllRecords(col, [...days.keys()]);
     const uid = acctUser.uid;
     await acct.deleteAccount();
     try { localStorage.removeItem(IMPORTED + uid); } catch (e) { /* nothing to forget */ }
@@ -127,19 +121,6 @@ $("acct-del").addEventListener("click", async () => {
 });
 
 // ---------- 登入／註冊 ----------
-const AUTH_ERR = {
-  "auth/invalid-email": "Email 格式不對", "auth/missing-email": "請輸入 Email",
-  "auth/user-not-found": "找不到這個帳號，第一次用請按「註冊」", "auth/wrong-password": "密碼不對",
-  "auth/invalid-credential": "Email 或密碼不對", "auth/invalid-login-credentials": "Email 或密碼不對",
-  "auth/email-already-in-use": "這個 Email 已經註冊過，請直接登入", "auth/weak-password": "密碼至少要 6 個字",
-  "auth/missing-password": "請輸入密碼", "auth/too-many-requests": "嘗試太多次，請稍後再試",
-  "auth/network-request-failed": "連不上網路，請檢查網路後再試", "auth/popup-closed-by-user": "登入視窗被關掉了，請再試一次",
-  "auth/unauthorized-domain": "這個網址還沒加進 Firebase 的授權網域（README 有步驟）",
-  "auth/operation-not-allowed": "這種登入方式還沒在 Firebase 啟用（README 有步驟）",
-  "auth/requires-recent-login": "為了安全，請先登出再登入一次，然後再刪除帳號",
-  "auth/user-disabled": "這個帳號已被停用",
-};
-function authErrText(e, fallback) { return (e && AUTH_ERR[e.code]) || fallback || "沒有成功，請稍後再試"; }
 let signinBack = null;
 function openSignin() {
   if (!acct) return;

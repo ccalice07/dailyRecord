@@ -557,3 +557,9 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .acct-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .acct-btns .btn { min-height: 44px; }
 .trial-over #localnote { display: none !important; } /* the 試用已結束 card says it */
+/* delete-account.html */
+.delpage { padding-top: 16px; padding-bottom: 32px; }
+.delpage h1 { font-size: 22px; margin: 4px 0 14px; }
+.delpage .card { margin-bottom: 14px; }
+.delpage .card p { margin: 0 0 10px; }
+.delpage .f input { width: 100%; }

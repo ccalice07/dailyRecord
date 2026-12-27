@@ -93,6 +93,7 @@ flowchart LR
 | `js/firebase-config.js` | 你的 Firebase 專案設定，預設空的（＝沒有帳號功能） |
 | `js/firebase/account.js` | 帳號介面（`js/lib/account.js`）的 Firebase 實作：Google／Email 登入、Firestore |
 | `js/vendor/firebase/` | Firebase SDK 的瀏覽器版本，由 `npm run vendor` 從 npm 套件複製（不連 CDN） |
+| `delete-account.html`、`js/standalone/delete-account.js` | 刪除帳號網頁（Google Play 要求的刪除連結）：不用 App，登入後確認就刪除帳號和全部紀錄 |
 | `firestore.rules` | Firestore 安全規則：每個人只能讀寫自己的 `users/{uid}/days` |
 | `js/guard.js` | 啟動檢查（瀏覽器不支援時顯示說明），並替 GitHub Pages 版加上 CSP |
 | `js/boot.js` | 啟動：選擇存在帳號、這支手機、示範模式或自訂後端 |
@@ -268,7 +269,7 @@ window.healthJournalFirebase = {
 |---|---|
 | 包成 App | 用 Capacitor（或 TWA）把網頁包成 Android App |
 | Google 登入 | App 裡要改用原生登入外掛，並在 Firebase 新增 **Android 應用程式**（套件名稱＋簽署憑證的 SHA-1／SHA-256；Play 上架用的是 Play App Signing 的那組） |
-| 刪除帳號 | Play 規定 App 內要能刪除帳號（已有），**另外還要一個網頁連結**，讓沒裝 App 的人也能申請刪除 |
+| 刪除帳號 | App 內「設定 → 隱私與資料 → 刪除帳號」；Play Console 要填的網頁連結：`https://ccalice07.github.io/dailyRecord/delete-account.html`（[`delete-account.html`](delete-account.html)，登入後確認就立即刪除帳號和全部紀錄） |
 | 資料安全表單 | Play Console 要填：收集健康資料、Email；只用於 App 功能；不分享；傳輸加密；可刪除 |
 | 隱私權政策網址 | 可以用 GitHub 上的 `PRIVACY.md` 或 Pages 網址 |
 | 健康類 App | Play 對健康資料有額外的政策和聲明（例如健康應用程式聲明表），上架時依 Play Console 的指示填寫 |
@@ -309,6 +310,7 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 - 設定頁新增登出、刪除帳號。
 - claude.ai 以外的地方把 AI 按鈕藏起來（目前 AI 只能透過 claude.ai）。
 - Firebase SDK 放在倉庫裡（`js/vendor/firebase/`），不連 CDN，CSP 只多開 Firebase 需要的網域。
+- 新增刪除帳號網頁 `delete-account.html`（Google Play 上架要的刪除連結），不用 App 也能刪除帳號和全部紀錄。
 
 **2026-12-26（平板版面）**
 - 768px 以上（平板）內容放寬到 900px，1200px 以上放寬到 1040px；首頁圖示每排 6 個、放大一點；「身體狀況」和「經期」並排，「目標與設定」分兩欄；底部導覽列和內容對齊。手機版不變。

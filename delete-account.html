@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>刪除帳號｜健康日誌</title>
+<meta name="description" content="健康日誌：刪除帳號和全部紀錄 / Delete your 健康日誌 account and data">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/firebase-config.js"></script>
+<script src="js/guard.js"></script>
+</head>
+<!-- Account deletion page (Google Play asks for one reachable without the app): sign in, confirm, and the account
+     and every record are deleted at once. js/standalone/delete-account.js. -->
+<body class="ready">
+<main class="wrap delpage">
+  <h1>刪除帳號</h1>
+  <section class="card">
+    <h2>健康日誌（開發者：ccalice07）</h2>
+    <p>在這裡可以刪除你的健康日誌帳號和全部紀錄，不用安裝 App。也可以在 App 裡「設定 → 隱私與資料 → 刪除帳號」。</p>
+    <p><b>會刪除</b>：帳號（登入用的 Email 或 Google 帳號連結），以及帳號裡的全部紀錄：睡眠、飲食、喝水、心情、體重、身體組成、經期、運動、備註、目標與設定、AI 建議和週報。</p>
+    <p><b>什麼時候</b>：按下確認後立即刪除，無法復原，不會另外保留。想留一份的話，先在 App 裡用「資料備份」匯出。</p>
+    <p><b>不會刪除</b>：沒登入時存在手機上的紀錄（試用期間的紀錄）不在帳號裡，請在 App 裡用「刪除全部資料」，或清除瀏覽器的網站資料。</p>
+    <p class="fieldlabel" lang="en">Delete your 健康日誌 account: sign in below and confirm. Your account and all of its records are deleted immediately and permanently. Records kept only on a phone without signing in are not in the account; delete them in the app (設定 → 刪除全部資料).</p>
+  </section>
+
+  <section class="card" id="da-none" hidden>
+    <p>這個網站沒有開啟帳號功能，紀錄只存在各自的手機裡。請在 App 裡用「設定 → 隱私與資料 → 刪除全部資料」刪除。</p>
+  </section>
+
+  <section class="card" id="da-in" hidden><form id="da-form" novalidate>
+    <h2>先登入要刪除的帳號</h2>
+    <button class="btn google-btn" id="da-google" type="button">用 Google 帳號登入</button>
+    <p class="signin-or"><span>或用 Email</span></p>
+    <label class="f">Email<input type="email" id="da-email" autocomplete="email" maxlength="200"></label>
+    <label class="f">密碼<input type="password" id="da-pw" autocomplete="current-password" maxlength="100"></label>
+    <div class="acct-btns"><button class="btn primary" id="da-go" type="submit">登入</button><button class="linkbtn" id="da-reset" type="button">忘記密碼</button></div>
+  </form></section>
+
+  <section class="card" id="da-who" hidden>
+    <h2>確認刪除</h2>
+    <p id="da-email-t"></p>
+    <label class="f">請輸入「刪除」兩個字確認<input type="text" id="da-word" autocomplete="off" maxlength="10"></label>
+    <div class="acct-btns"><button class="btn danger" id="da-del" type="button" disabled>刪除帳號和全部紀錄</button><button class="btn" id="da-out" type="button">不是這個帳號，登出</button></div>
+  </section>
+
+  <section class="card" id="da-done" hidden>
+    <h2>已刪除</h2>
+    <p>你的帳號和全部紀錄都已經刪除。手機上如果還開著 App，請重新整理。</p>
+  </section>
+
+  <p class="fieldlabel" id="da-msg" role="status" hidden></p>
+  <p class="fieldlabel"><a href="./">回到健康日誌</a>　<a href="https://github.com/ccalice07/dailyRecord/blob/main/PRIVACY.md">隱私權政策</a></p>
+</main>
+<script type="module" src="js/standalone/delete-account.js"></script>
+</body>
+</html>

@@ -27,3 +27,15 @@ test("fakeAccount: each user has their own collection; delete removes the sign-i
   await a.deleteAccount(); assert.equal(await nextUser(a), null);
   await assert.rejects(a.signInEmail("a@b.co", "123456"), { code: "auth/user-not-found" });
 });
+test("deleteAllRecords: every day and settings document, nothing of another account", async () => {
+  const { deleteAllRecords, storageKV } = await import("../../js/lib/account.js");
+  const m = new Map(), storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  Object.defineProperty(storage, "keysForTest", { value: () => [...m.keys()] });
+  const kv = { ...storageKV(storage, "t."), keys: () => [...m.keys()].filter((k) => k.startsWith("t.")).map((k) => k.slice(2)) };
+  const a = fakeAccount(kv), mine = a.collection("u1"), other = a.collection("u2");
+  await mine.doc("2026-12-20").set({ date: "2026-12-20" }); await mine.doc("_profile").set({ sex: "f" }); await mine.doc("_inbody").set({ entries: [] });
+  await other.doc("2026-12-20").set({ date: "2026-12-20" });
+  await deleteAllRecords(mine);
+  for (const id of ["2026-12-20", "_profile", "_inbody"]) assert.equal((await mine.doc(id).get()).exists, false, id);
+  assert.equal((await other.doc("2026-12-20").get()).exists, true);
+});
