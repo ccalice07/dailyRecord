@@ -24,6 +24,58 @@ function paintProfile() {
 }
 paintProfile();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintProfile(); });
+// Profile picture: tap it for a small menu (pick / remove / go to settings). The photo is cropped to the
+// middle square, drawn at 192×192 and kept in profile.avatar as a JPEG data URL (~10–20 KB), so it syncs
+// with the account and goes into backups. It is never sent to AI (goalInfo picks its own fields).
+const AV_SIZE = 192;
+function paintAvatar() {
+  const ok = isAvatar(profile.avatar), img = $("av-img");
+  if (ok) { if (img.getAttribute("src") !== profile.avatar) img.src = profile.avatar; } else img.removeAttribute("src");
+  img.hidden = !ok;
+  $("av-btn").classList.toggle("has-img", ok);
+  $("av-pick").textContent = ok ? "更換照片" : "選擇照片";
+  $("av-del").hidden = !ok;
+}
+function avMenu(open) {
+  $("av-menu").hidden = !open;
+  $("av-btn").setAttribute("aria-expanded", String(open));
+  if (open) $("av-pick").focus();
+}
+function avMsg(t) { $("av-msg").textContent = t; }
+async function saveAvatar(avatar) {
+  const next = { ...profile };
+  if (avatar) next.avatar = avatar; else delete next.avatar;
+  try { await setMeta("profile", next); profile = next; paintAvatar(); avMsg(""); return true; }
+  catch (e) { reportError("avatar", e); avMsg("頭像沒存成功，請檢查網路後再試一次"); return false; }
+}
+async function avatarFrom(file) {
+  const { img, w, h } = await decodeImage(file);
+  const side = Math.min(w, h);
+  const c = document.createElement("canvas");
+  c.width = c.height = AV_SIZE;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, AV_SIZE, AV_SIZE); // a transparent PNG would turn black as JPEG
+  g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, AV_SIZE, AV_SIZE);
+  if (img.close) img.close();
+  return c.toDataURL("image/jpeg", 0.8);
+}
+$("av-btn").addEventListener("click", (e) => { e.stopPropagation(); avMenu($("av-menu").hidden); });
+$("av-pick").addEventListener("click", () => { avMenu(false); $("av-file").click(); });
+$("av-del").addEventListener("click", async () => { avMenu(false); await saveAvatar(null); $("av-btn").focus(); });
+$("av-set").addEventListener("click", () => { avMenu(false); show("set"); });
+$("av-file").addEventListener("change", async () => {
+  const file = $("av-file").files && $("av-file").files[0];
+  $("av-file").value = "";
+  if (!file) return;
+  avMsg("處理照片中…");
+  let url;
+  try { url = await avatarFrom(file); }
+  catch (e) { avMsg("這張照片的格式無法讀取，請換一張"); return; }
+  if (!isAvatar(url)) { avMsg("這張照片處理後太大，請換一張"); return; }
+  await saveAvatar(url);
+});
+document.addEventListener("click", (e) => { if (!$("av-menu").hidden && !e.target.closest(".av-wrap")) avMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("av-menu").hidden) { avMenu(false); $("av-btn").focus(); } });
 // 補記昨天: before 11:00, if yesterday has no sleep and no meal, offer to fill it in. ✕ hides it for today.
 const YDAY_KEY = "dailyRecord.ydaySeen";
 function paintYday() {

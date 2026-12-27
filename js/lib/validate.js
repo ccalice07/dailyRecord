@@ -52,3 +52,10 @@ export function cleanDay(rec) {
   if (out && out.health && Array.isArray(out.health.extra)) out.health.extra = out.health.extra.filter((e) => e.name);
   return out && Object.keys(out).some((k) => k !== "date" && k !== "updatedAt") ? { rec: out, dropped } : null;
 }
+
+// Profile picture: a small data URL the app made itself (192×192 JPEG, ~10–20 KB). Anything else — another
+// scheme, another type, or too big — is refused, so a pasted backup can't put a script URL or a huge blob there.
+export const AVATAR_MAX = 100 * 1024;
+export function isAvatar(s) {
+  return typeof s === "string" && s.length <= AVATAR_MAX && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(s);
+}

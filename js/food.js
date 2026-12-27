@@ -229,19 +229,23 @@ const PHOTO_PROMPT = "這張照片是使用者的一餐。你是台灣的營養�
   "{\"is_food\":true,\"food\":\"繁體中文，列出每樣食物和估計份量，例如：黑胡椒牛柳炒洋蔥（牛肉約120g）、白飯約1碗、燙菠菜約100g\"," +
   "\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明份量和烹調方式的假設，30 字內\"}" +
   "。如果照片裡不是食物，回 {\"is_food\":false}。";
-async function shrink(file) {
+// Decodes a picked photo. createImageBitmap first: on some Android phones Image.decode() fails on large
+// camera photos. Also used for the profile picture (launcher.js).
+async function decodeImage(file) {
+  if (typeof createImageBitmap === "function") { try { const b = await createImageBitmap(file, { imageOrientation: "from-image" }); return { img: b, w: b.width, h: b.height }; } catch (e) { /* fall back */ } }
   const url = URL.createObjectURL(file);
-  try {
-    // createImageBitmap first: on some Android phones Image.decode() fails on large camera photos.
-    let img = null, w = 0, h = 0;
-    if (typeof createImageBitmap === "function") { try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); w = img.width; h = img.height; } catch (e) { img = null; } }
-    if (!img) { img = new Image(); img.src = url; await img.decode(); w = img.naturalWidth; h = img.naturalHeight; }
+  try { const img = new Image(); img.src = url; await img.decode(); return { img, w: img.naturalWidth, h: img.naturalHeight }; }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+}
+async function shrink(file) {
+  {
+    const { img, w, h } = await decodeImage(file);
     const scale = Math.min(1, 1280 / Math.max(w, h));
     const c = document.createElement("canvas");
     c.width = Math.round(w * scale); c.height = Math.round(h * scale);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.85));
-  } finally { URL.revokeObjectURL(url); }
+  }
 }
 let photoBusy = false;
 $("m-photo").addEventListener("change", async () => {

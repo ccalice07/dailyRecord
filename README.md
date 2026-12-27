@@ -354,6 +354,10 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 
 ## 更新紀錄
 
+**2026-12-28（頭像）**
+- 首頁頭像可以點：跳出選單，可以選擇／更換照片、移除照片、前往「目標與設定」。
+- 照片在手機上先從中間裁成正方形、縮成 192×192 的 JPEG（約 10–20 KB），存在設定裡，跟著帳號同步，也會進備份；不會送給 AI。還原備份時只接受這種小圖。
+
 **2026-12-27（Android App）**
 - 用 Capacitor 包成 Android App（`io.github.ccalice07.dailyrecord`），GitHub Actions 每次推送都產生測試用 APK；設定 release 金鑰後再產生上架用 AAB。
 - App 裡的 Google 登入改用 Android 原生的帳號選擇；取消登入不顯示錯誤。
