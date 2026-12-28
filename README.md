@@ -90,6 +90,7 @@ flowchart LR
 | `js/launcher.js` | 圖示首頁和底部導覽列（跳到頁面內的區塊、標示目前頁面）、補記昨天提示 |
 | `js/lock.js` | PIN 鎖：加密存在這支手機的紀錄、解鎖畫面 |
 | `js/signin.js` | 訪客試用 7 天、登入／註冊、搬進帳號、登出和刪除帳號（只在設定了 Firebase 的獨立網址） |
+| `js/remind.js` | Android App 的每日提醒（睡前、喝水、晚上記錄），用手機本機通知 |
 | `js/firebase-config.js` | 你的 Firebase 專案設定，預設空的（＝沒有帳號功能） |
 | `js/firebase/account.js` | 帳號介面（`js/lib/account.js`）的 Firebase 實作：Google／Email 登入、Firestore |
 | `js/vendor/firebase/` | Firebase SDK 的瀏覽器版本，由 `npm run vendor` 從 npm 套件複製（不連 CDN） |
@@ -100,7 +101,7 @@ flowchart LR
 | `firestore.rules` | Firestore 安全規則：每個人只能讀寫自己的 `users/{uid}/days` |
 | `js/guard.js` | 啟動檢查（瀏覽器不支援時顯示說明），並替 GitHub Pages 版加上 CSP |
 | `js/boot.js` | 啟動：選擇存在帳號、這支手機、示範模式或自訂後端 |
-| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面）；`collection.js` 是儲存介面，`account.js` 是帳號介面（含測試用的假帳號），`trial.js` 是試用天數和搬進帳號的規則，`vault.js` 是 PIN 加密，`csv.js` 是表格匯出 |
+| `js/lib/*.js` | 純邏輯模組（`index.js` 把它們提供給頁面）；`foods.js` 是內建營養參考表；`collection.js` 是儲存介面，`account.js` 是帳號介面（含測試用的假帳號），`trial.js` 是試用天數和搬進帳號的規則，`vault.js` 是 PIN 加密，`csv.js` 是表格匯出 |
 | `eslint.config.mjs` | ESLint：跨檔的全域名稱直接從各檔案讀出來，沒宣告的名稱、HTML 字串拼接都會報錯 |
 | `manifest.webmanifest`、`sw.js`、`icons/` | PWA：加到主畫面的名稱和圖示、離線快取（只在 GitHub Pages 這類獨立網址生效） |
 | `GUIDE.html` | 使用說明 |
@@ -353,6 +354,11 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2026-12-28（內建營養表、首頁、每日提醒）**
+- 沒有 AI 的版本（App、GitHub Pages）也有營養數字：內建約 200 項台灣常見外食和家常菜的一般份量參考值（`js/lib/foods.js`）。輸入時會跳出建議；「、」分開的多樣食物會加總；「2 顆茶葉蛋」「半碗白飯」會換算份量；找不到的餐點可以按「自己填」。數值是人工整理的估計值，僅供參考。
+- 首頁：「今天」的睡眠、飲食、身體卡片移到問候卡下面；底部導覽列已有的入口不再重複，其餘放在「更多」。
+- Android App 的每日提醒：睡前、喝水、晚上還沒記飲食時；在「設定」開關、選時間，只排在手機上。
 
 **2026-12-28（頭像）**
 - 首頁頭像可以點：跳出選單，可以選擇／更換照片、移除照片、前往「目標與設定」。

@@ -13,15 +13,16 @@
     "android:sync": "npm run build:www && npx cap sync android"
   },
   "devDependencies": {
+    "@capacitor-firebase/authentication": "9.0.0",
+    "@capacitor/android": "9.2.1",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1",
     "eslint": "^9.39.5",
     "eslint-plugin-no-unsanitized": "^4.1.5",
-    "globals": "^17.15.1",
-    "playwright": "1.63.0",
     "firebase": "13.5.1",
-    "@capacitor/core": "9.2.1",
-    "@capacitor/cli": "9.2.1",
-    "@capacitor/android": "9.2.1",
-    "@capacitor-firebase/authentication": "9.0.0",
-    "@capacitor/assets": "4.0.0"
+    "globals": "^17.15.1",
+    "playwright": "1.63.0"
   }
 }

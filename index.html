@@ -440,6 +440,15 @@
       <button class="btn primary" id="pf-save" type="button">儲存目標</button>
       <p class="fieldlabel" id="pf-msg" role="status" hidden></p>
     </section>
+    <!-- 每日提醒: only in the Android app (js/remind.js); notifications are scheduled on the phone itself -->
+    <section class="card set-card" id="remind-card" hidden>
+      <h2><span class="dot" style="background:var(--night)"></span>每日提醒</h2>
+      <p class="empty">提醒只排在這支手機上，不會傳送任何資料。</p>
+      <div class="rm-row"><label class="f check"><input type="checkbox" id="rm-bed-on">睡前提醒</label><input type="time" id="rm-bed-t" value="23:00" aria-label="睡前提醒時間"></div>
+      <div class="rm-row"><label class="f check"><input type="checkbox" id="rm-water-on">喝水提醒</label><span class="fieldlabel">10:00、14:00、17:00</span></div>
+      <div class="rm-row"><label class="f check"><input type="checkbox" id="rm-log-on">晚上還沒記飲食時提醒</label><input type="time" id="rm-log-t" value="21:00" aria-label="記錄提醒時間"></div>
+      <p class="fieldlabel" id="rm-msg" role="status"></p>
+    </section>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--rose)"></span>給醫師看的摘要</h2>
       <p class="empty">把最近 3 個月的<span class="cy-only">經期、</span>體重、睡眠、心情和症狀整理成一段文字。看<span class="cy-only">婦產科或</span>家醫科時，可以直接給醫生看。</p>
@@ -480,7 +489,7 @@
       <details class="more" id="privacy">
         <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
         <div class="more-in privacy-text">
-          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。</p>
+          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
           <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
           <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields ai-only">
@@ -670,6 +679,7 @@
 <script defer src="js/launcher.js"></script>
 <script defer src="js/lock.js"></script>
 <script defer src="js/signin.js"></script>
+<script defer src="js/remind.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>
