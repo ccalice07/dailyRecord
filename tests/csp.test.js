@@ -6,7 +6,7 @@ const { check, local, ORIGIN, page } = require('./helpers');
 (async () => {
   page(); // starts the test server
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctx.addInitScript(() => { window.__testSkipTerms = true; });
   await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());

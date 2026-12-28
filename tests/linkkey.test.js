@@ -15,7 +15,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.goto(PAGE + '#water'); await require('./helpers').ready(p);
   check(await water() === 1, 'repeat within 15 s ignored');
   // set a key
-  await p.click('#menubtn'); await menuGo(p, 'set'); await p.click('#linkkey summary'); await p.click('#lk-make'); await p.waitForTimeout(200);
+  await p.click('#menubtn'); await menuGo(p, 'set'); await require('./helpers').openData(p); await p.click('#linkkey summary'); await p.click('#lk-make'); await p.waitForTimeout(200);
   const key = await p.evaluate(() => profile.linkKey);
   check(/^[a-z0-9]{6}$/.test(key) && (await p.inputValue('#lk-urls')).includes('#sleep-' + key), 'key made and URLs shown');
   await p.evaluate(() => localStorage.removeItem('dailyRecord.lastLink'));

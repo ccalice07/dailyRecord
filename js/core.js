@@ -30,7 +30,7 @@ let draftBase = null;
 
 // ---------- errors ----------
 // reportError(where, e, msg): every caught error goes through here. It keeps the last 30 in localStorage
-// (shown under 目標與設定 → 隱私與資料 → 錯誤紀錄) and, when msg is given, tells the user in a toast.
+// (shown under 目標與設定 → 隱私與資料管理 → 錯誤紀錄) and, when msg is given, tells the user in a toast.
 // Errors that don't affect the user's data (a theme preference that can't be stored) pass no msg.
 const APP_VERSION = "2026-12-26"; // shown in error reports; bump with sw.js VERSION
 const ERR_KEY = "dailyRecord.errors";
@@ -210,7 +210,7 @@ async function askAI(prompt, opts, what, auto) {
 function aiErrText(e, failed) {
   const c = e && e.code;
   return c === "unavailable" ? "目前無法使用 Claude（需要在 claude.ai 登入並允許），請稍後再試"
-    : c === "declined" ? "沒有同意使用 AI，可以手動記錄。要使用的話，到「設定 → 隱私與資料」打勾"
+    : c === "declined" ? "沒有同意使用 AI，可以手動記錄。要使用的話，到「設定 → 隱私與資料管理」打勾"
     : c === "not_granted" ? "未允許使用 Claude，可以手動記錄"
     : c === "rate_limited" ? "目前使用量已達上限，請稍後再試"
     : c === "image_rejected" ? "這張照片的格式無法讀取，請換一張"
@@ -252,5 +252,5 @@ async function loadMeta() {
   try { const ib = await getMeta("inbody"); inbody = ib && Array.isArray(ib.entries) ? ib.entries.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) : []; } catch (e) { metaErr(e); }
   metaLoaded = true;
   renderWeight(); renderAdvice(); renderCycle(); renderInbody(); paintLastWeight(); renderPlan(); paintWorkout(); paintCycleMode(); paintHome();
-  maybeIntro(); // first visit only (js/intro.js)
+  maybeTerms(); // 使用者條款 once, then the first-visit intro (js/terms.js, js/intro.js)
 }

@@ -8,3 +8,4 @@ tests/.page-noai.html
 /*.png
 tests/.frame.html
 www/
+tests/.page-terms*.html

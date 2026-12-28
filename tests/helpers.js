@@ -27,13 +27,14 @@ exports.page = (opts) => {
   // Two elements with one id make getElementById return the wrong one (a past bug broke adding meals).
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), seen = new Set(), dup = ids.filter((i) => seen.has(i) || !seen.add(i));
   if (dup.length) throw new Error('duplicate ids in index.html: ' + [...new Set(dup)].join(', '));
-  const out = path.join(__dirname, opts && opts.intro ? '.page-intro.html' : opts && opts.noai ? '.page-noai.html' : '.page.html');
+  const out = path.join(__dirname, opts && opts.terms ? '.page-terms' + (opts.noai ? '-noai' : '') + '.html' : opts && opts.intro ? '.page-intro.html' : opts && opts.noai ? '.page-noai.html' : '.page.html');
   // index.html is a full document: only a <base> is added so css/ and js/ resolve from tests/.
   if (!/^<!DOCTYPE html>/i.test(html) || !/<meta name="viewport"/.test(html)) throw new Error('index.html needs a doctype and a viewport meta (Android renders quirks mode at 980 px without them)');
   // __testSkipIntro: AI counts as agreed and the first-visit intro is skipped, unless a test opts in with
   // page({ intro: true }) (tests/intro.test.js). The app never sets it.
   // __testAI: AI buttons stay shown as on claude.ai (off it they are hidden), unless page({ noai: true }).
-  const flag = (opts && opts.intro ? '' : '<script>window.__testSkipIntro = true;</script>') + (opts && opts.noai ? '' : '<script>window.__testAI = true;</script>');
+  // __testSkipTerms: the first-open 使用者條款 is skipped, unless page({ terms: true }) (tests/terms.test.js).
+  const flag = (opts && opts.intro ? '' : '<script>window.__testSkipIntro = true;</script>') + (opts && opts.terms ? '' : '<script>window.__testSkipTerms = true;</script>') + (opts && opts.noai ? '' : '<script>window.__testAI = true;</script>');
   fs.writeFileSync(out, html.replace('<head>', '<head><base href="' + exports.ORIGIN + '/">' + flag));
   serve();
   return exports.ORIGIN + '/tests/' + path.basename(out);
@@ -55,4 +56,6 @@ exports.ready = async (p, timeout = 8000) => {
 // waitSaved(p): wait until the autosave has written everything (no pending edit, no save running).
 exports.waitSaved = (p, timeout = 8000) => p.waitForFunction(() => !dirty && !saving, null, { timeout });
 // check(ok, what): print ok/FAIL; a FAIL makes tests/run.js report the check as failed.
+// 隱私與資料管理 is folded away in settings: open it before using what's inside.
+exports.openData = (p) => p.evaluate(() => { show('set'); document.getElementById('datamgmt').open = true; });
 exports.check = (ok, what) => { console.log((ok ? 'ok ' : 'FAIL ') + what); if (!ok) process.exitCode = 1; };

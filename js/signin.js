@@ -75,7 +75,7 @@ function trialRefuse() {
 const localDayKeys = () => { try { return Object.keys(localStorage).filter((k) => k === LKEY || k.startsWith(DKEY)); } catch (e) { return []; } };
 function paintAccount() {
   if (!acct) return;
-  $("acct").hidden = false;
+  $("acct").hidden = false; $("acct-card").hidden = false;
   const u = acctUser;
   $("acct-who").textContent = u ? "已登入：" + (u.email || "你的帳號") + "。紀錄存在你的帳號，只有你自己讀得到。"
     : trialOver ? "試用已結束。登入後就能繼續記錄，試用期間的紀錄會一起搬進帳號。"

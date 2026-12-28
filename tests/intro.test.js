@@ -91,6 +91,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.click('#menubtn'); await menuGo(p, 'food'); await p.fill('#m-food', '便當'); await p.click('#m-add'); await p.waitForTimeout(400);
   check(await p.isHidden('#aiask') && await p.evaluate(() => window.__calls) === 1, 'after reload: estimates without asking');
   await p.click('#menubtn'); await menuGo(p, 'set');
+  await require('./helpers').openData(p); 
   check(await p.isChecked('#pf-ai'), 'settings: AI allowed is checked');
   await p.uncheck('#pf-ai'); await p.waitForTimeout(200);
   check((await prof(p)).aiConsent === false, 'turned off in settings');

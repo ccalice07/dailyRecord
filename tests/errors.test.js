@@ -13,7 +13,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.locator('#sex-ask [data-sex="f"]').click(); await p.waitForTimeout(300);
   check(await p.isVisible('#toast') && (await p.textContent('#toast')).includes('沒存起來'), 'toast tells the user');
   await p.click('#menubtn'); await menuGo(p, 'set');
-  await p.click('#errlog summary'); await p.waitForTimeout(100);
+  await require('./helpers').openData(p); await p.click('#errlog summary'); await p.waitForTimeout(100);
   const log = await p.inputValue('#errlog-out');
   check(log.includes('setSex：QuotaExceededError'), 'error is in the log');
   await p.click('#errlog-clear');

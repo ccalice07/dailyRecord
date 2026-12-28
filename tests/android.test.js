@@ -6,7 +6,7 @@ const { page, check, menuGo, local, ORIGIN } = require('./helpers');
   const URL = ORIGIN + '/index.html';
   const b = await chromium.launch();
   const route = (p, block) => p.route('**/*', (r) => { const u = r.request().url(); return local(u) && !(block && u.includes(block)) ? r.continue() : r.abort(); });
-  const ctx = await b.newContext({ ...devices['Pixel 7'] });
+  const ctx = await b.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(() => { window.__testSkipTerms = true; });
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('dailyRecord._profile', JSON.stringify({ sex: 'f' })); } });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await route(p); await p.goto(URL); await require('./helpers').ready(p);
@@ -56,14 +56,14 @@ const { page, check, menuGo, local, ORIGIN } = require('./helpers');
   console.log('errs', errs); check(!errs.length, 'no page errors');
 
   // LINE's in-app browser: a notice explains how to open Chrome
-  const line = await b.newContext({ ...devices['Pixel 7'], userAgent: devices['Pixel 7'].userAgent + ' Line/13.1.0' });
+  const line = await b.newContext({ ...devices['Pixel 7'], userAgent: devices['Pixel 7'].userAgent + ' Line/13.1.0' }); await line.addInitScript(() => { window.__testSkipTerms = true; });
   const q = await line.newPage(); await route(q); await q.goto(URL); await q.waitForTimeout(600);
   check(await q.isVisible('#intro'), 'new journal: first-visit intro'); await q.locator('#intro-skip').tap(); await q.waitForTimeout(200);
   check(await q.isVisible('#inapp') && (await q.textContent('#inapp-text')).includes('LINE'), 'in-app browser notice');
   await q.click('#inapp-x'); check(!(await q.isVisible('#inapp')), 'notice can be dismissed');
 
   // the module can't load (old browser, blocked file): a clear message instead of dead buttons
-  const broken = await b.newContext({ ...devices['Pixel 7'] });
+  const broken = await b.newContext({ ...devices['Pixel 7'] }); await broken.addInitScript(() => { window.__testSkipTerms = true; });
   const r = await broken.newPage(); await route(r, 'js/lib/'); await r.goto(URL); await r.waitForTimeout(800);
   check(await r.isVisible('#fatal'), 'startup failure shows a message');
   await b.close();

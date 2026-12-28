@@ -8,7 +8,7 @@ const { page, check, local, ready, ORIGIN, menuGo } = require('./helpers');
   const PAGE = page({ noai: true }); const b = await chromium.launch();
   const errs = [];
   const open = async (init, hash = '') => {
-    const ctx = await b.newContext({ ...devices['Pixel 7'] });
+    const ctx = await b.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(() => { window.__testSkipTerms = true; });
     await ctx.addInitScript(init.script, init.arg);
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
     await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
@@ -27,7 +27,7 @@ const { page, check, local, ready, ORIGIN, menuGo } = require('./helpers');
   await p.context().close();
 
   // The stand-in account; localStorage persists per context, so one context covers the sign-in story.
-  const ctx = await b.newContext({ ...devices['Pixel 7'] });
+  const ctx = await b.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(() => { window.__testSkipTerms = true; });
   const seed = { profile, start: day(0), newer: day(2), remote: day(2) };
   await ctx.addInitScript((s) => {
     window.__testAccount = true;
@@ -97,7 +97,7 @@ const { page, check, local, ready, ORIGIN, menuGo } = require('./helpers');
   await p.context().close();
 
   // 7. The real Firebase module, a made-up project, no network: starts as a guest, CSP lets its hosts through.
-  const c7 = await b.newContext({ ...devices['Pixel 7'] });
+  const c7 = await b.newContext({ ...devices['Pixel 7'] }); await c7.addInitScript(() => { window.__testSkipTerms = true; });
   await c7.addInitScript((pr) => { localStorage.setItem('dailyRecord._profile', pr); }, profile);
   p = await c7.newPage(); p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => {
@@ -114,7 +114,7 @@ const { page, check, local, ready, ORIGIN, menuGo } = require('./helpers');
   // 8. Inside the Android app (a stand-in window.Capacitor): Google sign-in goes through the native plugin, not a
   // popup; cancelling says nothing; then the token reaches Firebase (no network here: a Chinese network message).
   // No service worker in the app.
-  const c8 = await b.newContext({ ...devices['Pixel 7'] });
+  const c8 = await b.newContext({ ...devices['Pixel 7'] }); await c8.addInitScript(() => { window.__testSkipTerms = true; });
   await c8.addInitScript((pr) => {
     localStorage.setItem('dailyRecord._profile', pr);
     window.__native = { calls: 0, cancel: true };

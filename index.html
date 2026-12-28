@@ -85,6 +85,34 @@
 
   <p class="demobar" id="demobar" hidden>👀 示範模式：這些是假資料，可以隨意操作，不會儲存。<button class="btn" id="demo-exit" type="button">離開示範</button></p>
   <div class="linkask" id="linkask" role="alertdialog" aria-labelledby="linkask-what" hidden><p id="linkask-what"></p><div><button class="btn primary" id="linkask-yes" type="button">記錄</button><button class="btn" id="linkask-no" type="button">不要</button></div></div>
+  <!-- 使用者條款 (js/terms.js): shown once before anything else; reopened read-only from 隱私與資料管理 -->
+  <div class="intro terms" id="terms" role="dialog" aria-modal="true" aria-labelledby="terms-h" hidden>
+    <div class="intro-box">
+      <h2 id="terms-h">使用前請閱讀</h2>
+      <div class="terms-body" tabindex="0">
+        <p><b>健康聲明</b>：健康日誌幫你記錄睡眠、飲食和身體狀況。營養、週期和各種建議都是估計值，<b>不是醫療建議</b>，不能取代醫師的診斷或治療；身體不舒服請就醫。</p>
+        <h3 class="subhead">隱私權政策</h3>
+        <div class="privacy-text">
+          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
+          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
+          <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
+          <ul class="ai-fields ai-only">
+          <li>估算營養：餐別和你寫的餐點文字。</li>
+          <li>拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。</li>
+          <li>AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別<span class="cy-only">、經期階段</span>、最近兩次身體組成。有填的才會送。</li>
+          <li>運動建議、週報：最近的運動紀錄或那一週的統計。</li>
+          </ul>
+          <p class="ai-only">不同意也能用：全部可以手動記錄。之後可以在「設定 → 隱私與資料管理」的「允許 AI 功能」改。</p>
+          <p><b>不分享、不販售</b>：資料不會給第三方，也沒有廣告或追蹤程式。</p>
+          <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或在「設定 → 隱私與資料管理 → 刪除全部資料」永久刪除。登入自己的帳號時，「刪除帳號」會刪除全部紀錄和帳號本身。</p>
+          <p><b>健康提醒</b>：營養、週期和建議都是估計值，不能取代醫師的意見。</p>
+
+        </div>
+      </div>
+      <label class="f check ai-only" id="terms-ai-row"><input type="checkbox" id="terms-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面；之後可以改）</label>
+      <div class="intro-btns"><button class="btn primary" id="terms-ok" type="button">同意並開始</button></div>
+    </div>
+  </div>
   <!-- First visit (js/intro.js): two short, skippable steps. Only for a new journal: no days, no 生理性別, not done before. -->
   <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
     <div class="intro-box">
@@ -131,7 +159,7 @@
     <div class="aiask-box">
       <h2 id="aiask-h">要使用 AI 功能嗎？</h2>
       <p>這個功能會把 <b id="aiask-what"></b> 送給 Claude（Anthropic 的 AI）來產生結果。資料不會給其他第三方，照片不會存進紀錄。</p>
-      <p class="fieldlabel">同意一次就好，之後可以在「設定 → 隱私與資料」取消。不同意也能全部手動記錄。</p>
+      <p class="fieldlabel">同意一次就好，之後可以在「設定 → 隱私與資料管理」取消。不同意也能全部手動記錄。</p>
       <div class="aiask-btns"><button class="btn" id="aiask-no" type="button">先不要</button><button class="btn primary" id="aiask-yes" type="button">同意並繼續</button></div>
     </div>
   </div>
@@ -458,23 +486,15 @@
     </section>
     <section class="card set-card">
       <h2><span class="dot" style="background:var(--night)"></span>資料備份</h2>
-      <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。換帳號或資料出問題時，再貼回來還原。</p>
+      <p class="empty">把全部紀錄複製起來，貼到「備忘錄」或寄給自己保存。</p>
       <button class="btn primary" id="bk-copy" type="button">📋 複製全部紀錄</button>
       <button class="btn" id="bk-csv" type="button">📊 匯出表格（CSV，Excel 可開）</button>
       <p class="fieldlabel" id="bk-msg" role="status" hidden></p>
       <textarea id="bk-out" readonly hidden aria-label="備份內容"></textarea>
-      <details class="more" id="bk-restore">
-        <summary><span>從備份還原</span><small>貼上之前複製的內容</small></summary>
-        <div class="more-in">
-          <textarea id="bk-in" placeholder="把備份內容貼在這裡" aria-label="貼上備份"></textarea>
-          <button class="btn" id="bk-go" type="button">從備份還原</button>
-          <p class="fieldlabel" id="bk-in-msg" role="status" hidden></p>
-          <p class="fieldlabel">只會補上沒有的日子，或用比較新的備份更新，不會刪掉現有的紀錄。</p>
-        </div>
-      </details>
     </section>
-    <section class="card set-card" id="privacy-card">
-      <h2><span class="dot" style="background:var(--muted)"></span>隱私與資料</h2>
+    <!-- 帳號: only when sign-in is set up (js/signin.js shows #acct) -->
+    <section class="card set-card" id="acct-card" hidden>
+      <h2><span class="dot" style="background:var(--muted)"></span>帳號</h2>
       <div class="acct" id="acct" hidden>
         <p class="acct-who" id="acct-who"></p>
         <div class="acct-btns">
@@ -486,62 +506,60 @@
         <p class="fieldlabel" id="acct-msg" role="status" hidden></p>
         <p class="fieldlabel">沒有這支手機也能刪除：<a href="delete-account.html">刪除帳號頁面</a></p>
       </div>
-      <details class="more" id="privacy">
-        <summary><span>隱私權政策</span><small>收集什麼、存在哪裡、怎麼刪除</small></summary>
-        <div class="more-in privacy-text">
-          <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
-          <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
-          <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
-          <ul class="ai-fields ai-only">
-            <li>估算營養：餐別和你寫的餐點文字。</li>
-            <li>拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。</li>
-            <li>AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別<span class="cy-only">、經期階段</span>、最近兩次身體組成。有填的才會送。</li>
-            <li>運動建議、週報：最近的運動紀錄或那一週的統計。</li>
-          </ul>
-          <p class="ai-only">不同意也能用：全部可以手動記錄。隨時可以用下面的「允許 AI 功能」開關改。</p>
-          <p><b>不分享、不販售</b>：資料不會給第三方，也沒有廣告或追蹤程式。</p>
-          <p><b>你的權利</b>：隨時可以用「資料備份」匯出全部紀錄，或用下面的「刪除全部資料」永久刪除。登入自己的帳號時，「刪除帳號」會刪除全部紀錄和帳號本身。</p>
-          <p><b>健康提醒</b>：營養、週期和建議都是估計值，不能取代醫師的意見。</p>
-        </div>
-      </details>
-      <label class="f check ai-toggle ai-only"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
-      <div class="lockset" id="lockset" hidden>
+    </section>
+    <!-- 隱私與資料管理: kept out of the way; the policy itself is in the first-open terms (js/terms.js) -->
+    <details class="more datamgmt" id="datamgmt">
+      <summary><span>隱私與資料管理</span><small>條款、AI、PIN 鎖、還原、刪除、錯誤紀錄</small></summary>
+      <div class="more-in">
+        <button class="btn" id="terms-view" type="button">查看使用者條款與隱私權政策</button>
+        <label class="f check ai-toggle ai-only"><input type="checkbox" id="pf-ai">允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面的隱私權政策）</label>
+        <div class="lockset" id="lockset" hidden>
         <h3 class="subhead">PIN 鎖</h3>
         <p class="empty">紀錄只存在這支手機時，可以用 PIN 加密，借別人用手機也看不到內容。<b>忘記 PIN 就無法復原</b>，開啟前建議先「複製全部紀錄」備份。</p>
         <p class="fieldlabel" id="lockset-state"></p>
         <button class="btn" id="lockset-on" type="button">🔒 開啟 PIN 鎖</button>
         <button class="btn" id="lockset-off" type="button" hidden>關閉 PIN 鎖</button>
         <div id="lockset-form" hidden>
-          <label class="f">新的 PIN（4–12 位數字）<input type="password" id="lockset-pin" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
-          <label class="f">再輸入一次<input type="password" id="lockset-pin2" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
-          <label class="f check"><input type="checkbox" id="lockset-ok">我知道忘記 PIN 就無法復原</label>
-          <button class="btn primary" id="lockset-save" type="button">開啟</button>
+        <label class="f">新的 PIN（4–12 位數字）<input type="password" id="lockset-pin" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
+        <label class="f">再輸入一次<input type="password" id="lockset-pin2" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
+        <label class="f check"><input type="checkbox" id="lockset-ok">我知道忘記 PIN 就無法復原</label>
+        <button class="btn primary" id="lockset-save" type="button">開啟</button>
         </div>
         <p class="fieldlabel" id="lockset-msg" role="status" hidden></p>
-      </div>
-      <p class="empty">刪除這個帳號在健康日誌裡的全部紀錄、設定、AI 建議和身體組成資料。刪除後無法復原，建議先「複製全部紀錄」備份。</p>
-      <button class="btn danger" id="wipe" type="button">🗑 刪除全部資料</button>
-      <div id="wipe-confirm" hidden>
+        </div>
+        <details class="more" id="bk-restore">
+        <summary><span>從備份還原</span><small>貼上之前複製的內容</small></summary>
+        <div class="more-in">
+        <textarea id="bk-in" placeholder="把備份內容貼在這裡" aria-label="貼上備份"></textarea>
+        <button class="btn" id="bk-go" type="button">從備份還原</button>
+        <p class="fieldlabel" id="bk-in-msg" role="status" hidden></p>
+        <p class="fieldlabel">只會補上沒有的日子，或用比較新的備份更新，不會刪掉現有的紀錄。</p>
+        </div>
+        </details>
+        <p class="empty">刪除這個帳號在健康日誌裡的全部紀錄、設定、AI 建議和身體組成資料。刪除後無法復原，建議先「複製全部紀錄」備份。</p>
+        <button class="btn danger" id="wipe" type="button">🗑 刪除全部資料</button>
+        <div id="wipe-confirm" hidden>
         <p class="fieldlabel">請輸入「刪除」兩個字確認：</p>
         <input type="text" id="wipe-word" autocomplete="off" aria-label="輸入刪除確認">
         <button class="btn danger" id="wipe-go" type="button" disabled>永久刪除</button>
-      </div>
-      <p class="fieldlabel" id="wipe-msg" role="status" hidden></p>
-      <details class="more" id="linkkey">
+        </div>
+        <p class="fieldlabel" id="wipe-msg" role="status" hidden></p>
+        <details class="more" id="linkkey">
         <summary><span>捷徑安全碼</span><small>只讓你自己的捷徑能記錄</small></summary>
         <div class="more-in">
-          <p class="fieldlabel" id="lk-state">還沒設定。打開帶 #sleep、#wake、#water 的連結就會直接記錄，別人傳給你的連結也一樣。</p>
-          <button class="btn" id="lk-make" type="button">產生安全碼</button>
-          <button class="btn" id="lk-off" type="button" hidden>取消安全碼</button>
-          <textarea id="lk-urls" readonly hidden aria-label="帶安全碼的捷徑網址"></textarea>
-          <p class="fieldlabel">設定後，把捷徑裡的網址換成上面這些。沒有帶安全碼的連結會先問你要不要記錄。</p>
+        <p class="fieldlabel" id="lk-state">還沒設定。打開帶 #sleep、#wake、#water 的連結就會直接記錄，別人傳給你的連結也一樣。</p>
+        <button class="btn" id="lk-make" type="button">產生安全碼</button>
+        <button class="btn" id="lk-off" type="button" hidden>取消安全碼</button>
+        <textarea id="lk-urls" readonly hidden aria-label="帶安全碼的捷徑網址"></textarea>
+        <p class="fieldlabel">設定後，把捷徑裡的網址換成上面這些。沒有帶安全碼的連結會先問你要不要記錄。</p>
         </div>
-      </details>
-      <details class="more" id="errlog">
+        </details>
+        <details class="more" id="errlog">
         <summary><span>錯誤紀錄</span><small>出問題時，複製給開發者看</small></summary>
         <div class="more-in"><textarea id="errlog-out" readonly aria-label="錯誤紀錄"></textarea><p class="fieldlabel">回報問題時按「複製錯誤紀錄」再貼給開發者。內容只有錯誤訊息、瀏覽器版本和時間，沒有你的紀錄。</p><button class="btn primary" id="errlog-copy" type="button">📋 複製錯誤紀錄</button><p class="fieldlabel" id="errlog-msg" role="status" hidden></p><button class="btn" id="errlog-clear" type="button">清除紀錄</button></div>
-      </details>
-    </section>
+        </details>
+      </div>
+    </details>
   </main>
 
   <main id="view-plan" hidden>
@@ -675,6 +693,7 @@
 <script defer src="js/health.js"></script>
 <script defer src="js/report.js"></script>
 <script defer src="js/ai.js"></script>
+<script defer src="js/terms.js"></script>
 <script defer src="js/intro.js"></script>
 <script defer src="js/launcher.js"></script>
 <script defer src="js/lock.js"></script>

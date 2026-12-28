@@ -68,7 +68,7 @@ const { check } = H;
   for (const [what, avatar, keep] of [['valid', av, true], ['javascript:', 'javascript:alert(1)', false], ['svg', 'data:image/svg+xml;base64,PHN2Zz4=', false]]) {
     const { ctx, p } = await open();
     await p.evaluate(() => show('set'));
-    await p.click('#bk-restore summary');
+    await require('./helpers').openData(p); await p.click('#bk-restore summary');
     await p.fill('#bk-in', JSON.stringify({ app: 'health-journal', v: 1, days: { '2026-01-05': { date: '2026-01-05', water: 3, updatedAt: '2026-01-05T10:00:00Z' } }, profile: { height: 160, avatar } }));
     await p.click('#bk-go'); await p.click('#bk-go'); await p.waitForTimeout(400);
     const got = await p.evaluate(() => profile.avatar);

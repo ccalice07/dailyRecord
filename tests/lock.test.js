@@ -14,6 +14,7 @@ const { page, check, local, ready, waitSaved } = require('./helpers');
   await p.goto(PAGE); await ready(p);
   await require('./helpers').menuGo(p, 'body'); await p.fill('#weight', '43.2'); await waitSaved(p);
   await p.click('#tabbar [data-go="set"]');
+  await require('./helpers').openData(p); 
   check(await p.isVisible('#lockset') && (await p.textContent('#lockset-state')) === '未開啟', 'local mode: PIN lock offered, off');
   await p.click('#lockset-on'); await p.fill('#lockset-pin', '2468'); await p.fill('#lockset-pin2', '2468');
   await p.click('#lockset-save');
@@ -43,7 +44,7 @@ const { page, check, local, ready, waitSaved } = require('./helpers');
   check(await p.inputValue('#weight') === '43.8', 'edit survives reload');
 
   // 複製錯誤紀錄
-  await p.click('#tabbar [data-go="set"]'); await p.evaluate(() => { document.getElementById('privacy').open = true; reportError('testWhere', new Error('boom')); });
+  await p.click('#tabbar [data-go="set"]'); await p.evaluate(() => { document.getElementById('datamgmt').open = true; reportError('testWhere', new Error('boom')); });
   await p.evaluate(() => { document.getElementById('errlog').open = true; }); await p.click('#errlog-copy');
   const clip = await p.evaluate(() => navigator.clipboard.readText());
   let rep = null; try { rep = JSON.parse(clip); } catch (e) { /* not JSON */ }
@@ -57,7 +58,7 @@ const { page, check, local, ready, waitSaved } = require('./helpers');
   check(await p.isHidden('#lock'), 'no lock screen after turning off');
 
   // 忘記 PIN: wipe and start over
-  await p.click('#tabbar [data-go="set"]'); await p.click('#lockset-on');
+  await p.click('#tabbar [data-go="set"]'); await require('./helpers').openData(p); await p.click('#lockset-on');
   await p.fill('#lockset-pin', '9999'); await p.fill('#lockset-pin2', '9999'); await p.check('#lockset-ok'); await p.click('#lockset-save');
   await p.waitForFunction(() => document.getElementById('lockset-msg').textContent.includes('已開啟'));
   await p.reload(); await p.click('#lock-forgot'); await p.fill('#lock-word', '刪除'); await p.click('#lock-wipe');

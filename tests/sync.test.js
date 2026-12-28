@@ -32,7 +32,7 @@ const { page, check, menuGo, local } = require('./helpers');
   // 刪除全部資料 in account mode removes the days and the meta docs
   await p.evaluate(() => window.__store.set('_profile', { sex: 'f' }));
   await p.click('#menubtn'); await menuGo(p, 'set');
-  await p.click('#wipe'); await p.fill('#wipe-word', '刪除'); await p.click('#wipe-go'); await p.waitForTimeout(400);
+  await require('./helpers').openData(p); await p.click('#wipe'); await p.fill('#wipe-word', '刪除'); await p.click('#wipe-go'); await p.waitForTimeout(400);
   check(await p.evaluate(() => window.__store.size) === 0, 'account data all deleted');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
 })();

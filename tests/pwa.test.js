@@ -17,7 +17,7 @@ const { page, check, ORIGIN } = require('./helpers');
   check(!missing.length, 'sw.js caches every script: missing ' + missing.join(', '));
 
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['Pixel 7'] }); // localhost is a secure context, like GitHub Pages
+  const ctx = await b.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(() => { window.__testSkipTerms = true; }); // localhost is a secure context, like GitHub Pages
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(ORIGIN + '/index.html');
   await p.click('#intro-skip'); // new journal: skip the first-visit intro

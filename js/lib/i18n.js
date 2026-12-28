@@ -4,6 +4,8 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "使用前請閱讀": "Please read before you start", "同意並開始": "Agree and start", "關閉": "Close", "帳號": "Account",
+  "隱私與資料管理": "Privacy & data", "條款、AI、PIN 鎖、還原、刪除、錯誤紀錄": "Terms, AI, PIN lock, restore, delete, error log", "查看使用者條款與隱私權政策": "View terms & privacy policy",
   "每日提醒": "Daily reminders", "提醒只排在這支手機上，不會傳送任何資料。": "Reminders are scheduled on this phone only; nothing is sent anywhere.", "睡前提醒": "Bedtime reminder", "喝水提醒": "Water reminder", "晚上還沒記飲食時提醒": "Remind me in the evening if no meal is logged",
   "查內建資料": "Look up built-in data", "找不到營養資料・自己填": "No data found · fill in yourself",
   "頭像選項": "Profile picture options", "選擇照片": "Choose photo", "更換照片": "Change photo", "移除照片": "Remove photo", "前往目標與設定": "Go to goals & settings",

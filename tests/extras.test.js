@@ -57,7 +57,7 @@ const { check } = require('./helpers');
     const keys = Object.keys(data.days).sort(); const keep = keys[keys.length - 2];
     await p.evaluate(([keep]) => { const o = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))); const n = { [keep]: { ...o[keep], updatedAt: '2099-01-01T00:00:00Z', water: 9 } }; localStorage.setItem('dailyRecord.days', JSON.stringify(n)); localStorage.removeItem('dailyRecord._profile'); }, [keep]);
     await p.reload(); await require('./helpers').ready(p); await go('set');
-    await p.click('#bk-restore summary'); await p.fill('#bk-in', 'not json'); await p.click('#bk-go'); console.log('bad input:', await p.textContent('#bk-in-msg'));
+    await require('./helpers').openData(p); await p.click('#bk-restore summary'); await p.fill('#bk-in', 'not json'); await p.click('#bk-go'); console.log('bad input:', await p.textContent('#bk-in-msg'));
     await p.fill('#bk-in', clip); await p.click('#bk-go'); console.log('arm:', await p.textContent('#bk-go')); await p.click('#bk-go'); await p.waitForTimeout(300);
     const after = JSON.parse(await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.')).map((k) => [k.slice(16), JSON.parse(localStorage.getItem(k))])))));
     console.log('restore msg:', await p.textContent('#bk-in-msg'), '| days now:', Object.keys(after).length, '| newer kept water:', after[keep].water, '| profile restored:', await p.evaluate(() => localStorage.getItem('dailyRecord._profile')));

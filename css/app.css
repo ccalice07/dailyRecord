@@ -441,6 +441,15 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .t-bar.wk i { background: var(--body); }
 .intro { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); overflow-y: auto; }
 .intro[hidden] { display: none; }
+.terms { z-index: 36; }
+.terms .intro-box { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.terms-body { overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.7; padding-right: 4px; }
+.terms-body p { margin: 0 0 10px; }
+.terms .intro-btns { justify-content: flex-end; }
+.terms .intro-btns .btn { flex: 1; }
+.datamgmt { margin: 18px 4px 8px; }
+.datamgmt > summary { font-size: 14px; color: var(--muted); }
+.datamgmt .more-in { display: grid; gap: 12px; padding-top: 10px; }
 .intro-box { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 12px; }
 .intro-box h2 { margin: 0; font-size: 20px; }
 .intro-box section { display: grid; gap: 12px; }

@@ -37,7 +37,7 @@
 | 健康應用程式 | Play 要求健康類 App 填「健康應用程式」聲明：選「健康與健身追蹤」這類（選項依當下畫面），**不是**醫療器材、不提供診斷 |
 | 新聞、政府、金融等 | 不適用 |
 | 通知權限 | 每日提醒用 `@capacitor/local-notifications`：Android 13 以上的 `POST_NOTIFICATIONS` 權限由外掛加進 manifest，第一次打開提醒時才詢問。用的是不精準的每日提醒（`allowWhileIdle`），**不需要**「精確鬧鐘」權限，也不用填它的聲明 |
-| 帳戶刪除 | App 內：設定 → 隱私與資料 → 刪除帳號；網頁：`https://ccalice07.github.io/dailyRecord/delete-account.html` |
+| 帳戶刪除 | App 內：設定 → 帳號 → 刪除帳號（只用這支手機時：設定 → 隱私與資料管理 → 刪除全部資料）；網頁：`https://ccalice07.github.io/dailyRecord/delete-account.html` |
 
 ## 3. 資料安全表單
 依照 App 實際收集和傳送的資料填。「收集」指傳到開發者的伺服器（Firebase）；只存在手機上的不算收集。
