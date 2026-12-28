@@ -173,16 +173,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .wk { display: grid; gap: 6px; }
 .wk-hint { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--body-soft); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
 .wk-sets { display: grid; gap: 8px; }
-.wk-set { display: grid; grid-template-columns: 1fr 7.5em; gap: 8px; align-items: center; }
+.wk-set { display: grid; grid-template-columns: 1fr 7.5em auto; gap: 6px; align-items: center; }
 .wk-set > div { min-width: 0; }
 .wk-set b { font-size: 14px; font-weight: 500; }
 .wk-set small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .wk-set input { padding: 6px 8px; font-size: 16px; }
 .wk-extra { display: grid; gap: 8px; }
 .wk-extra .lbl { font-size: 13px; color: var(--muted); }
-.wk-x { display: grid; grid-template-columns: 1fr 7.5em auto; gap: 6px; align-items: center; }
+.wk-x { display: grid; grid-template-columns: 1fr 7.5em auto auto; gap: 6px; align-items: center; }
 .wk-x input { padding: 6px 8px; font-size: 16px; min-width: 0; }
-.wk-x button { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
+.wk-set > button, .wk-x button { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
 .wk-x small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: -4px; }
 .wk-extra .add { justify-self: start; font-size: 13px; padding: 6px 12px; border-color: var(--body); color: var(--body); }
 .wk-adv-box { display: grid; gap: 10px; border-top: 1px dashed var(--line); padding-top: 12px; }
@@ -606,3 +606,8 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .wk-tcard small.fieldlabel { margin: 0; }
 .wk-erow + .wk-erow { border-top: 1px dashed var(--line); padding-top: 6px; }
 .wk-erow .note { min-height: 36px; font-size: 14px; }
+.wk-set > button { min-width: 36px; min-height: 40px; }
+.wk-x button.tocal { font-size: 13px; color: var(--body, var(--accent)); font-weight: 600; white-space: nowrap; padding: 2px 4px; min-height: 40px; }
+.wk-x button.tocal[hidden] { display: none; }
+.wk-set-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--muted); }
+.wk-set-undo button { border: 0; background: transparent; color: var(--ink); font-weight: 600; text-decoration: underline; min-height: 36px; padding: 0 6px; cursor: pointer; }

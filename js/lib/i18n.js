@@ -4,6 +4,7 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "＋課表": "+ Plan",
   "自訂訓練項目": "Custom workouts", "新增、刪除、改名，或調整每個課表的動作": "Add, delete, rename, or change each workout's exercises",
   "＋ 新增訓練項目": "+ Add workout", "＋ 新增動作": "+ Add exercise", "取消修改": "Discard changes", "還沒儲存": "Not saved yet",
   "已儲存訓練項目 ✓": "Workouts saved ✓", "已恢復預設的訓練項目": "Default workouts restored", "已取消修改": "Changes discarded",

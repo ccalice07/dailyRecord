@@ -52,14 +52,58 @@ function lastSet(name, before) {
   for (const k of keys) { const s = (days.get(k).health || {}).sets; if (s && s[name]) return { d: k, v: s[name] }; }
   return null;
 }
+// Removing a plan exercise from the record page, and putting a custom one into the plan, edit profile.workouts
+// (the same list as 運動計畫 → 自訂訓練項目). Today's logged values stay in the record either way.
+let wkSetUndo = null;
+async function storeWorkouts(next) {
+  const p = { ...profile }; if (next) p.workouts = next; else delete p.workouts;
+  await setMeta("profile", p); profile = p;
+  if (!wkEditDirty) wkEdit = null;
+  if ($("wk-types-edit").open && !wkEditDirty) paintTypesEditor();
+  renderPlan(); paintPlanEditor();
+}
+async function changePlanExercises(k, change) {
+  if (trialRefuse()) return false;
+  const list = wkCopy(), t = list.find((x) => x.id === k); if (!t) return false;
+  const res = change(t);
+  if (res === false) return false;
+  const next = cleanWorkouts(list); if (!next) return false;
+  try { await storeWorkouts(next); return true; }
+  catch (e) { reportError("changePlanExercises", e); toast("儲存失敗，請再試一次"); return false; }
+}
+async function dropFromPlan(k, i) {
+  const ex = wk(k).ex[i]; if (!ex) return;
+  const v = draft.health.sets && draft.health.sets[ex.name];
+  if (v && !confirm("今天已記錄「" + ex.name + " " + v + "」。從課表刪除後，這筆紀錄仍會保留。要刪除嗎？")) return;
+  if (await changePlanExercises(k, (t) => { t.ex.splice(i, 1); })) { wkSetUndo = { k, i, ex, d: cur }; paintWorkout(); }
+}
+async function undoDropFromPlan() {
+  const u = wkSetUndo; if (!u) return;
+  const ok = await changePlanExercises(u.k, (t) => { if (t.ex.some((e) => e.name === u.ex.name)) return false; t.ex.splice(Math.min(u.i, t.ex.length), 0, { ...u.ex }); });
+  wkSetUndo = null; paintWorkout(); if (ok) toast("已復原「" + u.ex.name + "」");
+}
+async function addToPlan(k, e) {
+  const name = (e.name || "").trim(), t = wk(k);
+  if (!name) return;
+  if (t.ex.some((x) => x.name === name)) { toast("「" + t.name + "」的課表裡已經有「" + name + "」"); return; }
+  if (t.ex.length >= WK_LIMITS.ex) { toast("一個課表最多 " + WK_LIMITS.ex + " 個動作"); return; }
+  if (!(await changePlanExercises(k, (x) => { x.ex.push({ name: name.slice(0, WK_LIMITS.exName), target: "", note: "" }); }))) return;
+  const h = draft.health;
+  if (e.detail) { h.sets = h.sets || {}; h.sets[name] = e.detail.slice(0, 40); }
+  h.extra = (h.extra || []).filter((x) => x !== e);
+  markDirty(); paintWorkout();
+  toast("已把「" + name + "」加入" + t.name + "的課表");
+}
 function paintWorkout() {
   const h = draft.health, k = h.workout;
   paintTypeButtons();
+  if (wkSetUndo && wkSetUndo.d !== cur) wkSetUndo = null; // another day: the undo line goes away
   [...$("wk-type").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"));
   const planned = planOn(cur), tip = phaseWorkoutTip(cur);
   $("wk-hint").textContent = "計畫：" + WEEK[parse(cur).getDay()] + "排的是「" + wk(planned).full + "」" + (tip ? "。" + tip : "");
   const box = $("wk-sets"); box.innerHTML = "";
   const ex = k && isStrength(k) ? wk(k).ex : [];
+  if (wkSetUndo && wkSetUndo.k !== k) wkSetUndo = null;
   box.hidden = !ex.length;
   ex.forEach(({ name, target, note }, i) => {
     const row = document.createElement("div"); row.className = "wk-set";
@@ -76,8 +120,18 @@ function paintWorkout() {
       const v = inp.value.trim(); if (v) h.sets[name] = v; else delete h.sets[name];
       markDirty();
     });
-    row.append(info, inp); box.appendChild(row);
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.id = "wk-set-del-" + i;
+    x.setAttribute("aria-label", "從課表刪除 " + name);
+    x.addEventListener("click", () => dropFromPlan(k, i));
+    row.append(info, inp, x); box.appendChild(row);
   });
+  if (wkSetUndo && wkSetUndo.k === k) {
+    const u = document.createElement("p"); u.className = "wk-set-undo"; u.id = "wk-set-undo";
+    const t = document.createElement("span"); t.textContent = "已從「" + wk(k).name + "」刪除「" + wkSetUndo.ex.name + "」";
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "復原"; b.id = "wk-set-undo-btn";
+    b.addEventListener("click", undoDropFromPlan);
+    u.append(t, b); box.appendChild(u); box.hidden = false;
+  }
   paintExtra();
 }
 // user-defined exercises: health.extra = [{ name, detail }]
@@ -119,7 +173,12 @@ function paintExtra() {
     d.addEventListener("input", () => { e.detail = d.value.trim(); markDirty(); });
     x.addEventListener("click", () => undoable("已刪除動作" + (e.name ? "：" + e.name : ""), () => { h.extra.splice(i, 1); paintExtra(); }));
     paintHint();
-    row.append(n, d, x, hint); box.appendChild(row);
+    const tocal = document.createElement("button"); tocal.type = "button"; tocal.className = "tocal"; tocal.textContent = "＋課表";
+    const paintToCal = () => { tocal.hidden = !strong || !n.value.trim(); tocal.setAttribute("aria-label", "把 " + n.value.trim() + " 加入" + wk(k).name + "的課表"); };
+    n.addEventListener("input", paintToCal); paintToCal();
+    tocal.id = "wk-x-cal-" + i;
+    tocal.addEventListener("click", () => addToPlan(k, e));
+    row.append(n, d, tocal, x, hint); box.appendChild(row);
   });
   const add = document.createElement("button"); add.type = "button"; add.className = "btn add"; add.textContent = "＋ 新增其他動作";
   add.addEventListener("click", () => {
