@@ -189,34 +189,6 @@
       <button class="btn" id="yday-go" type="button">補記昨天</button>
       <button class="linkbtn" id="yday-x" type="button" aria-label="今天不再提醒">✕</button>
     </div>
-    <section class="launch" data-page="home" aria-labelledby="lh-rec">
-      <h2 class="launch-h" id="lh-rec">每日紀錄</h2>
-      <div class="ic-grid">
-        <button type="button" class="ic" data-go="sleep"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-sleep"/></svg></span><span class="ic-label">睡眠</span></button>
-        <!-- One icon per page: 飲食 holds 喝水 at the top; 身體狀況 holds 經期 (only shown when cycle tracking is on) -->
-        <button type="button" class="ic" data-go="food"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-food"/></svg></span><span class="ic-label">飲食・喝水</span></button>
-        <button type="button" class="ic" data-go="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-body"/></svg></span><span class="ic-label"><span class="cy-only">身體・經期</span><span class="cy-not">身體狀況</span></span></button>
-      </div>
-    </section>
-    <section class="launch" data-page="home" aria-labelledby="lh-data">
-      <h2 class="launch-h" id="lh-data">數據回顧</h2>
-      <div class="ic-grid">
-        <button type="button" class="ic" data-go="past"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ic-label">過往記錄</span></button>
-        <button type="button" class="ic" data-go="hist"><span class="ic-box c-s"><svg aria-hidden="true"><use href="#i-report"/></svg></span><span class="ic-label">週報</span></button>
-        <button type="button" class="ic" data-go="past" data-jump=".weight-card" data-pastcat="body"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-scale"/></svg></span><span class="ic-label">體重</span></button>
-        <button type="button" class="ic" data-go="past" data-jump=".card.inbody" data-pastcat="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-inbody"/></svg></span><span class="ic-label">InBody</span></button>
-      </div>
-    </section>
-    <section class="launch" data-page="home" aria-labelledby="lh-tool">
-      <h2 class="launch-h" id="lh-tool">建議與工具</h2>
-      <div class="ic-grid">
-        <button type="button" class="ic ai-only" data-go="ai"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ic-label">AI 建議</span></button>
-        <button type="button" class="ic" data-go="plan"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></span><span class="ic-label">運動計畫</span></button>
-        <button type="button" class="ic" data-go="set"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-target"/></svg></span><span class="ic-label">目標與設定</span></button>
-        <button type="button" class="ic" data-go="set" data-jump="#dr-copy"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-doctor"/></svg></span><span class="ic-label">醫師摘要</span></button>
-        <button type="button" class="ic" data-go="set" data-jump="#bk-copy"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-backup"/></svg></span><span class="ic-label">資料備份</span></button>
-      </div>
-    </section>
     <div class="water-nudge" id="water-nudge" data-page="home" hidden>
       <span id="water-nudge-t"></span>
       <button class="btn" id="water-nudge-b" type="button">喝了一杯</button>
@@ -262,6 +234,18 @@
         <span class="t-sub" id="h-cycle" hidden></span>
       </button>
     </div>
+    <!-- 更多: what the bottom bar doesn't already have (過往記錄, 週報 and 設定 are there; the 今天 tiles open the daily pages) -->
+    <section class="launch" data-page="home" aria-labelledby="lh-more">
+      <h2 class="launch-h" id="lh-more">更多</h2>
+      <div class="ic-grid">
+        <button type="button" class="ic" data-go="past" data-jump=".weight-card" data-pastcat="body"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-scale"/></svg></span><span class="ic-label">體重</span></button>
+        <button type="button" class="ic" data-go="past" data-jump=".card.inbody" data-pastcat="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-inbody"/></svg></span><span class="ic-label">InBody</span></button>
+        <button type="button" class="ic" data-go="plan"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></span><span class="ic-label">運動計畫</span></button>
+        <button type="button" class="ic" data-go="set" data-jump="#dr-copy"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-doctor"/></svg></span><span class="ic-label">醫師摘要</span></button>
+        <button type="button" class="ic" data-go="set" data-jump="#bk-copy"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-backup"/></svg></span><span class="ic-label">資料備份</span></button>
+        <button type="button" class="ic ai-only" data-go="ai"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-spark"/></svg></span><span class="ic-label">AI 建議</span></button>
+      </div>
+    </section>
     <section class="card sleep" data-page="sleep">
       <h2><span class="dot"></span>睡眠 <small class="fieldlabel">（昨晚 → 今早）</small></h2>
       <div class="row">
@@ -327,7 +311,8 @@
           <label class="f">餐別<select id="m-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option><option>飲料</option><option>宵夜</option></select></label>
           <label class="f">時間<input type="time" id="m-time"></label>
         </div>
-        <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300"></label>
+        <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300" autocomplete="off" aria-controls="m-sug"></label>
+        <div class="chips favchips foodsug" id="m-sug" role="group" aria-label="內建資料的建議" hidden></div>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
         <button class="btn meal-add" id="m-add">加入這一餐</button>
       </div>

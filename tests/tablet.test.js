@@ -13,7 +13,7 @@ const { page, check, local, ready, menuGo } = require('./helpers');
     const [box, vw, sb] = await p.evaluate(() => [Math.round(document.querySelector('.wrap').getBoundingClientRect().width), document.documentElement.clientWidth, innerWidth - document.documentElement.clientWidth]);
     check(Math.abs(box - Math.min(wrap, vw)) <= 1, name + ': content ' + box + 'px wide');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': no sideways scroll');
-    const perRow = await p.evaluate(() => { const g = document.querySelectorAll('.ic-grid')[2]; return getComputedStyle(g).gridTemplateColumns.split(' ').length; });
+    const perRow = await p.evaluate(() => { const g = document.querySelectorAll('.ic-grid')[0]; return getComputedStyle(g).gridTemplateColumns.split(' ').length; });
     check(perRow === (w >= 768 ? 6 : 4), name + ': ' + perRow + ' icons a row');
     // the bottom bar's buttons sit under the content, not spread over the whole screen
     const [tl, tr, cl, cr] = await p.evaluate(() => { const bs = [...document.querySelectorAll('#tabbar button')], c = document.querySelector('.wrap').getBoundingClientRect();

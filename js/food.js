@@ -152,6 +152,11 @@ function paintMeals() {
       nb.textContent = m._err ? m._err + "，再試一次" : "估算營養";
       nb.addEventListener("click", () => estimate(m));
       what.appendChild(nb);
+    } else {
+      const nb = document.createElement("button"); nb.type = "button"; nb.className = "nutbtn";
+      nb.textContent = m._miss ? "找不到營養資料・自己填" : "查內建資料";
+      nb.addEventListener("click", () => { if (m._miss) { editingMeal = m; paintMeals(); } else estimate(m); });
+      what.appendChild(nb);
     }
     const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "刪除這一餐");
     x.addEventListener("click", () => undoable("已刪除：" + m.type + " " + m.food, () => { draft.meals = draft.meals.filter((q) => q !== m); paintMeals(); }));
@@ -181,7 +186,7 @@ function paintNutTotal() {
     c.append(n, l); box.appendChild(c);
   });
   const f = document.createElement("div"); f.className = "foot";
-  f.textContent = "今天合計（" + s.n + " 餐）· 纖維 " + Math.round(s.fiber) + "g · 鈉 " + Math.round(s.sodium) + "mg · Claude 依描述估算，僅供參考";
+  f.textContent = "今天合計（" + s.n + " 餐）· 纖維 " + Math.round(s.fiber) + "g · 鈉 " + Math.round(s.sodium) + "mg" + (sample ? " · Claude 依描述估算，僅供參考" : " · 內建參考值估算，僅供參考");
   box.appendChild(f);
 }
 
@@ -191,8 +196,16 @@ const NUT_PROMPT = "你是台灣的營養師。請依照下面這一餐的描述
   "只回 JSON，不要任何其他文字，格式：" +
   "{\"kcal\":數字,\"protein_g\":數字,\"carbs_g\":數字,\"fat_g\":數字,\"fiber_g\":數字,\"sodium_mg\":數字,\"assumption\":\"一句話說明你假設的份量，30 字內，繁體中文\"}\n\n餐點：";
 const toNum = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? Math.round(n) : 0; };
+// Without AI (the App, GitHub Pages) the built-in table in js/lib/foods.js fills the numbers; a meal it
+// doesn't know gets a 「自己填」 button that opens the editor.
+function localNut(m) {
+  const n = nutFromText(m.food);
+  if (n) { m.nut = n; delete m._miss; } else m._miss = true;
+  return !!n;
+}
 async function estimate(m) {
-  if (!sample || m._busy) return;
+  if (!sample) { if (!m.nut || !m.nut.manual) { if (localNut(m)) markDirty(); paintMeals(); } return; }
+  if (m._busy) return;
   m._busy = true; delete m._err; paintMeals();
   try {
     const r = await askAI([{ role: "user", content: NUT_PROMPT + m.type + "：" + m.food + aiLangNote(uiLang) }], { modelTier: "quick" }, "餐別和你寫的餐點內容", true);
@@ -214,12 +227,30 @@ function guessMeal() {
   const h = new Date().getHours();
   return h < 10 ? "早餐" : h < 14 ? "午餐" : h < 17 ? "點心" : h < 21 ? "晚餐" : "宵夜";
 }
+// Suggestions from the built-in table while typing (only without AI: with AI the numbers come from Claude).
+function paintFoodSug() {
+  const box = $("m-sug"), text = $("m-food").value;
+  const list = sample || !text.trim() ? [] : matchFoods(text, 5);
+  box.innerHTML = ""; box.hidden = !list.length;
+  list.forEach((f) => {
+    const b = document.createElement("button"); b.type = "button";
+    const t = document.createElement("b"); t.textContent = f.name;
+    const sm = document.createElement("small"); sm.textContent = f.serving + "・約 " + f.nut.kcal + " 大卡";
+    b.append(t, sm);
+    b.addEventListener("click", () => {
+      const parts = splitFoods($("m-food").value); parts[Math.max(0, parts.length - 1)] = f.name;
+      $("m-food").value = parts.join("、"); box.hidden = true; $("m-food").focus();
+    });
+    box.appendChild(b);
+  });
+}
+$("m-food").addEventListener("input", paintFoodSug);
 $("m-add").addEventListener("click", () => {
   const food = $("m-food").value.trim();
   if (!food) { $("m-food").focus(); $("m-food").placeholder = "請先寫下吃了什麼"; return; }
   const meal = { type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() };
   (draft.meals || (draft.meals = [])).push(meal);
-  $("m-food").value = ""; $("m-feel").value = "";
+  $("m-food").value = ""; $("m-feel").value = ""; $("m-sug").hidden = true;
   fillNut(meal); markDirty(); paintMeals();
 });
 

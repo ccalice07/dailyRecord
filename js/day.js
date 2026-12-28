@@ -92,7 +92,7 @@ async function doSave() {
     } catch (e) { reportError("deleteEmptyDay", e); saveFailed = true; paintSave(); autoTimer = setTimeout(() => saveDraft(), 5000); return false; }
   }
   const body = { ...clone(draft), date, updatedAt: new Date().toISOString() };
-  body.meals = body.meals.map(({ _busy, _err, ...m }) => m);
+  body.meals = body.meals.map(({ _busy, _err, _miss, ...m }) => m);
   if (body.health && Array.isArray(body.health.extra)) {
     body.health.extra = body.health.extra.filter((e) => e && e.name);
     if (!body.health.extra.length) delete body.health.extra;

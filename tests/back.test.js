@@ -20,7 +20,7 @@ const { page, check, local, ready, ORIGIN } = require('./helpers');
   await back(); check(left(), 'on 首頁, back leaves');
 
   await start();
-  await p.tap('.ic[data-go="sleep"]'); await p.tap('#tabbar [data-go="past"]'); await p.tap('#tabbar [data-go="hist"]'); await back();
+  await p.tap('.tile[data-go="sleep"]'); await p.tap('#tabbar [data-go="past"]'); await p.tap('#tabbar [data-go="hist"]'); await back();
   check(!left() && await at() === 'home', 'three pages deep: one back → 首頁');
   await back(); check(left(), 'then back leaves');
 

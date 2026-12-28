@@ -342,6 +342,8 @@ details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap
 .day .lines .k { color: var(--muted); }
 .waterbox { padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
 .favs { display: grid; gap: 6px; }
+.foodsug { margin: -4px 0 10px; }
+.foodsug[hidden] { display: none; }
 .favchips button { display: grid; text-align: left; gap: 0; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: var(--meal-soft); color: var(--ink); border: 1px solid transparent; font: inherit; cursor: pointer; max-width: 100%; }
 .favchips button b { font-weight: 500; max-width: 14em; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .favchips button small { font-size: 12px; color: var(--meal); }
@@ -468,6 +470,7 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .launch { margin: 0 0 16px; padding: 14px 10px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .launch-h { margin: 0 4px 10px; font-size: 15px; font-weight: 600; }
 .today-h { margin: 4px 4px 10px; }
+.tiles + .launch { margin-top: 16px; }
 .ic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
 .ic { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ic:active .ic-box { transform: scale(.94); }

@@ -42,7 +42,10 @@ const { check } = require('./helpers');
     console.log('prompt has goals/bed/mood:', await p.evaluate(() => ['sleep_goal_h', 'protein_goal_g', 'bed_time', '工作壓力大'].map(x => window.__prompt.includes(x))));
     await go('past'); await p.click('[data-past="sleep"]'); console.log('regularity:', (await p.innerText('#past-stats')).replace(/\n/g, ' '));
     await p.click('[data-past="body"]'); console.log('mood note in history:', (await p.innerText('#pastlist .day >> nth=0')).includes('心情小記'));
-    await go('hist'); console.log('report row:', await p.evaluate(() => document.getElementById('report-card').innerText.includes('睡眠達標')));
+    await go('hist');
+    // the seeded nights are 1–6 days ago: on a Monday they are all in last week
+    if (new Date().getDay() === 1) { await p.click('#rp-prev'); await p.waitForTimeout(150); }
+    console.log('report row:', await p.evaluate(() => document.getElementById('report-card').innerText.includes('睡眠達標')));
     check(await p.evaluate(() => document.getElementById('report-card').innerText.includes('睡眠達標')), 'report shows sleep goal row');
     // backup
     await go('set'); await p.click('#bk-copy'); await p.waitForTimeout(100);

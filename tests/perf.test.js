@@ -7,7 +7,7 @@ const { page, check, local } = require('./helpers');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
   await p.goto(PAGE); await require('./helpers').ready(p);
-  await p.click('.ic[data-go="sleep"]');
+  await p.click('.tile[data-go="sleep"]');
   await p.evaluate(() => {
     window.__n = { home: 0, chart: 0 };
     const ph = window.paintHome; window.paintHome = function () { window.__n.home++; return ph.apply(this, arguments); };

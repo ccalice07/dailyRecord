@@ -14,7 +14,7 @@ const { check, local, ORIGIN, page } = require('./helpers');
   check(await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')), 'top level: CSP meta added');
   if (await p.isVisible('#intro')) await p.click('#intro-skip');
   // use the app a bit: icons, a meal, the charts, settings
-  await p.click('.ic[data-go="food"]'); await p.fill('#m-food', '燕麥牛奶'); await p.click('#m-add');
+  await p.click('.tile[data-go="food"]'); await p.fill('#m-food', '燕麥牛奶'); await p.click('#m-add');
   await p.click('#tabbar [data-go="past"]'); await p.click('#tabbar [data-go="set"]'); await p.click('#tabbar [data-go="home"]');
   await p.waitForTimeout(300);
   check(await p.isVisible('.ic-grid') && await p.isHidden('#fatal'), 'app works under the policy');
