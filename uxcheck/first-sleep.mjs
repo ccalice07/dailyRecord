@@ -1,7 +1,11 @@
 export default {
   name: '第一次使用，記下昨晚的睡眠',
-  maxActions: 9,
+  maxActions: 10,
   async run({ user, step }) {
+    await step('閱讀使用者條款後按「同意並開始」', async () => {
+      await user.see('#terms');
+      await user.click('#terms-ok');
+    });
     await step('在第一次的引導裡選生理性別，目標先略過', async () => {
       await user.see('#intro');
       await user.click('#intro [data-isex="f"]');

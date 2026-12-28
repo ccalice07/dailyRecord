@@ -1,7 +1,11 @@
 export default {
   name: '記喝水和心情，再看週報',
-  maxActions: 9,
+  maxActions: 10,
   async run({ user, step }) {
+    await step('閱讀使用者條款後按「同意並開始」', async () => {
+      await user.see('#terms');
+      await user.click('#terms-ok');
+    });
     await step('略過第一次的引導', () => user.click('#intro-skip'));
     await step('記一杯水', async () => {
       await user.click('.tile.m');
