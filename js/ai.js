@@ -108,7 +108,7 @@ $("bk-go").addEventListener("click", async () => {
     }
     if (mode !== "db") saveLocal();
     const flat = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => k !== "__proto__" && (typeof v === "string" ? v.length <= 200 : typeof v === "number" ? Number.isFinite(v) : typeof v === "boolean") || (Array.isArray(v) && v.length <= 50 && v.every((x) => (x && typeof x === "object") || (typeof x === "string" && x.length <= 300)))));
-    if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile) && !Object.keys(profile).length) { profile = flat(data.profile); delete profile.avatar; if (isAvatar(data.profile.avatar)) profile.avatar = data.profile.avatar; const nr = data.profile.nutRef; if (nr && typeof nr === "object" && !Array.isArray(nr)) { const c = {}; Object.entries(nr).slice(-300).forEach(([f, n]) => { if (f.length <= 300 && n && typeof n === "object") c[f] = Object.fromEntries(Object.entries(n).filter(([, v]) => typeof v === "number" || typeof v === "boolean")); }); profile.nutRef = c; } await setMeta("profile", profile); }
+    if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile) && !Object.keys(profile).length) { profile = flat(data.profile); delete profile.avatar; if (isAvatar(data.profile.avatar)) profile.avatar = data.profile.avatar; const wkr = cleanWorkouts(data.profile.workouts); if (wkr) profile.workouts = wkr; if (Array.isArray(data.profile.weekPlan)) profile.weekPlan = cleanWeekPlan(data.profile.weekPlan.slice(0, 7), wkr || DEFAULT_WORKOUTS, DEFAULT_PLAN); const nr = data.profile.nutRef; if (nr && typeof nr === "object" && !Array.isArray(nr)) { const c = {}; Object.entries(nr).slice(-300).forEach(([f, n]) => { if (f.length <= 300 && n && typeof n === "object") c[f] = Object.fromEntries(Object.entries(n).filter(([, v]) => typeof v === "number" || typeof v === "boolean")); }); profile.nutRef = c; } await setMeta("profile", profile); }
     if (Array.isArray(data.inbody) && data.inbody.length && !inbody.length) { inbody = data.inbody.slice(0, 200).filter((e) => e && typeof e === "object" && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(flat); await setMeta("inbody", { entries: inbody }); }
     msg.textContent = "已還原 " + added + " 天" + (skipped ? "（略過 " + skipped + " 天，這裡的紀錄比較新）" : "") + (bad.length ? "；" + bad.length + " 天格式不正確已略過" : "");
     $("bk-in").value = ""; loadDraft(); renderHistory(); renderInbody(); paintSettings();
@@ -139,7 +139,7 @@ function weekSummary(endDay) {
       kcal: n ? Math.round(n.kcal) : undefined, protein_g: n ? Math.round(n.protein) : undefined,
       carbs_g: n ? Math.round(n.carbs) : undefined, fat_g: n ? Math.round(n.fat) : undefined, sodium_mg: n ? Math.round(n.sodium) : undefined,
       water_cups: r.water || undefined, mood_1to5: h.mood, energy_1to5: h.energy, exercise_min: h.exercise,
-      workout: h.workout && WORKOUTS[h.workout] ? WORKOUTS[h.workout].full : undefined, workout_sets: h.sets && Object.keys(h.sets).length ? h.sets : undefined,
+      workout: h.workout ? wk(h.workout).full : undefined, workout_sets: h.sets && Object.keys(h.sets).length ? h.sets : undefined,
       workout_extra: (h.extra || []).filter((e) => e && e.name).length ? h.extra.filter((e) => e && e.name).map((e) => e.name + (e.detail ? " " + e.detail : "")) : undefined,
       period_flow: r.period && r.period.flow > 0 ? FLOW[r.period.flow] : undefined,
       period_pain: r.period && r.period.pain > 0 ? PAIN[r.period.pain] : undefined,

@@ -17,8 +17,9 @@ import * as collection from "./collection.js";
 import * as trial from "./trial.js";
 import * as account from "./account.js";
 import * as foods from "./foods.js";
+import * as workouts from "./workouts.js";
 
-Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo, vault, csv, collection, trial, account, foods);
+Object.assign(globalThis, merge, validate, date, cycle, stats, sync, daymap, migrate, healthimport, demo, vault, csv, collection, trial, account, foods, workouts);
 
 // The English dictionary (js/lib/i18n.js, ~25 KB) is fetched only when English is chosen. Until it arrives, and
 // always in Chinese, the stand-ins below answer "no translation". Deferred classic scripts do not wait for a

@@ -577,6 +577,16 @@
           <p class="fieldlabel" id="wk-plan-msg" role="status" hidden></p>
         </div>
       </details>
+      <details class="more" id="wk-types-edit">
+        <summary><span>自訂訓練項目</span><small>新增、刪除、改名，或調整每個課表的動作</small></summary>
+        <div class="more-in">
+          <p class="fieldlabel">改完按「儲存」，之後記錄時就會用新的項目和動作；以前的紀錄不會變。刪掉的項目，課表裡那天會改成休息。</p>
+          <div class="wk-types" id="wk-types"></div>
+          <button class="btn add" id="wk-t-add" type="button">＋ 新增訓練項目</button>
+          <div class="wk-plan-btns"><button class="btn primary" id="wk-t-save" type="button">儲存</button><button class="btn" id="wk-t-undo" type="button">取消修改</button><button class="btn" id="wk-t-reset" type="button">恢復預設</button></div>
+          <p class="fieldlabel" id="wk-types-msg" role="status" hidden></p>
+        </div>
+      </details>
       <details class="wk-detail">
         <summary>肌力 A／B 的動作和做法</summary>
         <div id="wk-plans"></div>

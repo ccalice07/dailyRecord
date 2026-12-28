@@ -4,6 +4,10 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "自訂訓練項目": "Custom workouts", "新增、刪除、改名，或調整每個課表的動作": "Add, delete, rename, or change each workout's exercises",
+  "＋ 新增訓練項目": "+ Add workout", "＋ 新增動作": "+ Add exercise", "取消修改": "Discard changes", "還沒儲存": "Not saved yet",
+  "已儲存訓練項目 ✓": "Workouts saved ✓", "已恢復預設的訓練項目": "Default workouts restored", "已取消修改": "Changes discarded",
+  "肌力訓練（列出動作，記錄重量和次數）": "Strength (list exercises, log weight and reps)", "休息日不能刪除，可以改名": "Rest can't be deleted, but can be renamed",
   "使用前請閱讀": "Please read before you start", "同意並開始": "Agree and start", "關閉": "Close", "帳號": "Account",
   "隱私與資料管理": "Privacy & data", "條款、AI、PIN 鎖、還原、刪除、錯誤紀錄": "Terms, AI, PIN lock, restore, delete, error log", "查看使用者條款與隱私權政策": "View terms & privacy policy",
   "每日提醒": "Daily reminders", "提醒只排在這支手機上，不會傳送任何資料。": "Reminders are scheduled on this phone only; nothing is sent anywhere.", "睡前提醒": "Bedtime reminder", "喝水提醒": "Water reminder", "晚上還沒記飲食時提醒": "Remind me in the evening if no meal is logged",

@@ -20,7 +20,7 @@ function weekStats(mon) {
     sleep7: sl.length ? sl.filter((m) => m >= sleepGoal() * 60).length : null,
     kcal: nuts.length ? mean(nuts.map((n) => n.kcal)) : null, protein: nuts.length ? mean(nuts.map((n) => n.protein)) : null,
     water: wat.length ? mean(wat) : null, waterMet: wat.length ? wat.filter((v) => v >= goal).length : null,
-    strength: recs.filter((r) => ["A", "B"].includes((r.health || {}).workout)).length,
+    strength: recs.filter((r) => { const w = (r.health || {}).workout; return !!w && isStrength(w); }).length,
     active: activeDaysOfWeek(days, mon), // against weeklyGoal(); shown in the row label
     exMin: recs.reduce((a, r) => a + ((r.health || {}).exercise || 0), 0),
     mood: mean(hv("mood")), energy: mean(hv("energy")),

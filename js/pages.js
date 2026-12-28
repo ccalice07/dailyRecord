@@ -196,7 +196,7 @@ function paintHome() {
     const h = draft.health || {}, bits = [];
     if (h.energy) bits.push("精神" + ENERGY[h.energy - 1]);
     if (h.weight) bits.push(h.weight + " kg");
-    if (h.workout && WORKOUTS[h.workout]) bits.push(WORKOUTS[h.workout].name);
+    if (h.workout) bits.push(wk(h.workout).name);
     if (h.exercise) bits.push("運動 " + h.exercise + " 分");
     if ((h.symptoms || []).length) bits.push(h.symptoms.join("、"));
     $("h-body-big").textContent = h.mood ? "心情" + MOOD[h.mood - 1] : "—";
@@ -379,8 +379,8 @@ function renderPast() {
       if (h.mood) add("心情 " + MOOD[h.mood - 1]);
       if (h.energy) add("精神 " + ENERGY[h.energy - 1]);
       if (h.weight) add(h.weight + " kg");
-      const wk = h.workout && h.workout !== "rest" ? (WORKOUTS[h.workout] ? WORKOUTS[h.workout].name : "運動") : "";
-      if (wk || h.exercise) line("運動", [wk, h.exercise ? h.exercise + " 分鐘" : ""].filter(Boolean).join("・"));
+      const wkName = h.workout && h.workout !== "rest" ? wk(h.workout).name : "";
+      if (wkName || h.exercise) line("運動", [wkName, h.exercise ? h.exercise + " 分鐘" : ""].filter(Boolean).join("・"));
       if (h.sets && Object.keys(h.sets).length) line("訓練", Object.entries(h.sets).map(([n, v]) => n + " " + v).join("、"));
       if (h.moodNote) line("心情小記", h.moodNote);
       if ((h.symptoms || []).length) line("症狀", h.symptoms.join("、"));
