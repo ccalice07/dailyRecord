@@ -224,14 +224,21 @@ function paintHome() {
 function paintTotop() { $("totop").hidden = Object.values(VIEWS).every((id) => $(id).hidden) || window.scrollY < 400; }
 
 // ---------- 過往記錄: one category at a time ----------
-let pastCat = "sleep", pastN = 30;
+// The list shows the latest PAST_RECENT days; 「查看更早的記錄」 expands every older one in place (pastAll).
+const PAST_RECENT = 7;
+let pastCat = "sleep", pastAll = false;
 try { pastCat = localStorage.getItem("dailyRecord.pastCat") || "sleep"; } catch (e) { reportError("readPastCat", e); }
 document.querySelectorAll("[data-past]").forEach((b) => b.addEventListener("click", () => {
-  pastCat = b.dataset.past; pastN = 30;
+  pastCat = b.dataset.past; pastAll = false;
   try { localStorage.setItem("dailyRecord.pastCat", pastCat); } catch (e) { reportError("savePastCat", e); }
   renderPast();
 }));
-$("past-more").addEventListener("click", () => { pastN += 30; renderPast(); });
+$("past-more").addEventListener("click", () => {
+  pastAll = !pastAll; renderPast();
+  // expanding: move focus to the first older day; collapsing: back to the button, which stays below the 7 recent days
+  const t = pastAll ? document.querySelector("#pastlist .day.older") : $("past-more");
+  if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
+});
 function pastHas(r, cat) {
   if (cat === "sleep") { const s = r.sleep || {}; return sleepMin(s) != null || !!s.nap || !!s.quality || !!s.note || s.wakeups != null; }
   if (cat === "food") return (r.meals || []).length > 0 || !!r.water;
@@ -350,9 +357,11 @@ function renderPast() {
     p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫後（會自動儲存），就會出現在這裡。";
     list.appendChild(p); $("past-more").hidden = true; return;
   }
-  all.slice(0, pastN).forEach((k) => {
+  const older = all.length - PAST_RECENT;
+  all.slice(0, pastAll ? all.length : PAST_RECENT).forEach((k, i) => {
+    if (i === PAST_RECENT) list.appendChild(elt("h3", { className: "past-older-h", id: "past-older-h" }, "更早的記錄（" + older + " 天）"));
     const r = days.get(k), d = parse(k);
-    const b = document.createElement("button"); b.type = "button"; b.className = "day";
+    const b = document.createElement("button"); b.type = "button"; b.className = "day" + (i >= PAST_RECENT ? " older" : "");
     const top = document.createElement("div"); top.className = "top";
     const l = document.createElement("span"); l.textContent = (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + WEEK[d.getDay()];
     const rr = document.createElement("span"); rr.className = "fieldlabel"; rr.textContent = "查看 ›";
@@ -396,7 +405,9 @@ function renderPast() {
     b.addEventListener("click", () => { goto(k); show(pastCat); });
     list.appendChild(b);
   });
-  $("past-more").hidden = all.length <= pastN;
+  const more = $("past-more"); more.hidden = older <= 0;
+  more.textContent = pastAll ? "收起，只看最近 " + PAST_RECENT + " 天" : "查看更早的記錄（還有 " + older + " 天）";
+  more.setAttribute("aria-expanded", String(pastAll));
 }
 window.addEventListener("scroll", paintTotop, { passive: true });
 $("totop").addEventListener("click", () => {

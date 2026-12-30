@@ -642,3 +642,4 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .cycle-body .tip.mine { grid-template-columns: 1fr; gap: 2px; }
 .cycle-body .tip.mine b { white-space: normal; font-size: 13px; }
 .cy-back { justify-self: start; min-height: 40px; }
+.past-older-h { margin: 18px 2px 2px; font-size: 14px; color: var(--muted); font-weight: 600; }
