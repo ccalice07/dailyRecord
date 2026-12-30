@@ -1,7 +1,7 @@
 // Icon home: 今天 tiles first, then one 4-column 更多 grid, no sideways scrolling, every icon opens its page, the bottom bar goes home.
 const { chromium } = require('playwright');
 const { page, check, local } = require('./helpers');
-const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'view-day', past: 'view-past', hist: 'view-hist', ai: 'view-ai', plan: 'view-plan', set: 'view-set' };
+const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'view-day', past: 'view-past', hist: 'view-hist', ai: 'view-ai', plan: 'view-plan', nb: 'view-nb', set: 'view-set' };
 (async () => {
   const PAGE = page();
   const b = await chromium.launch();
@@ -29,7 +29,7 @@ const VIEW = { sleep: 'view-day', food: 'view-day', body: 'view-day', home: 'vie
 
     check(await p.isVisible('.profile') && (await p.textContent('#profile-sub')).includes('月'), 'profile strip with today');
     const icons = await p.$$eval('.ic', (bs) => bs.map((x, i) => ({ i, go: x.dataset.go, jump: x.dataset.jump || '', cat: x.dataset.pastcat || '', label: x.textContent.trim() })));
-    check(icons.length === 6 && !icons.some((x) => ['hist', 'sleep', 'food', 'body'].includes(x.go) || (x.go === 'past' && !x.jump) || (x.go === 'set' && !x.jump)), '6 icons, none that the bottom bar or the tiles already have: ' + icons.map((x) => x.label).join(' '));
+    check(icons.length === 7 && !icons.some((x) => ['hist', 'sleep', 'food', 'body'].includes(x.go) || (x.go === 'past' && !x.jump) || (x.go === 'set' && !x.jump)), '7 icons, none that the bottom bar or the tiles already have: ' + icons.map((x) => x.label).join(' '));
     for (const ic of icons) {
       await p.locator('.ic').nth(ic.i).tap(); await p.waitForTimeout(500);
       const page = await p.evaluate(() => document.body.dataset.page);

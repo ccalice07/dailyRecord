@@ -71,10 +71,10 @@ document.querySelectorAll("[data-lang-set]").forEach((b) => b.addEventListener("
 }));
 
 // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", older: "更早的記錄", hist: "週報", set: "目標與設定" };
-const VIEWS = { hist: "view-hist", past: "view-past", older: "view-older", ai: "view-ai", plan: "view-plan", set: "view-set" };
+const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", older: "更早的記錄", nb: "美食手帳", hist: "週報", set: "目標與設定" };
+const VIEWS = { hist: "view-hist", past: "view-past", older: "view-older", nb: "view-nb", ai: "view-ai", plan: "view-plan", set: "view-set" };
 let page = "home";
-const HISTORY_PAGES = ["past", "older", "hist", "plan", "body"];
+const HISTORY_PAGES = ["past", "older", "nb", "hist", "plan", "body"];
 let historyStale = false, homeQueued = false;
 // Phone back button (Android 返回鍵, iPhone swipe back): pages here are sections of one document, so without this
 // "back" leaves the app. One guard entry in the browser history (same address, so no hashchange) turns it into
@@ -88,6 +88,7 @@ window.addEventListener("popstate", () => {
   try {
     if (!$("menu").hidden) { closeMenu(); if (page !== "home") armBack(); }
     else if (!$("wkday").hidden) { closeWkDay(); if (page !== "home") armBack(); }
+    else if (!$("nbbig").hidden) { closeNbBig(); if (page !== "home") armBack(); }
     else if (page === "body" && wkReturn === "plan") { wkReturn = null; goto(ymd(new Date())); show("plan"); }
     else if (pastReturn && page === pastCat) backToOlder();
     else if (page === "older") show("past");
@@ -115,6 +116,7 @@ function show(p, keepScroll) {
   if (p === "home") paintHome();
   if (past) renderPast();
   if (p === "older") renderOlder();
+  if (p === "nb") { nbDay = cur; renderNotebook(); }
   if (p === "set") paintSettings();
   if (p === "body") renderPattern();
   closeMenu();
@@ -446,6 +448,7 @@ function renderHistory() {
   historyStale = false;
   if (page === "past") renderPast();
   if (page === "older") renderOlder();
+  if (page === "nb") renderNotebook();
   // These two live on single pages; show() draws them when that page opens.
   if (page === "plan") renderProgress();
   if (page === "body") renderPattern();

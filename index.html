@@ -40,6 +40,7 @@
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
   <symbol id="i-doctor" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3h5v3h-5zM12 10v6M9 13h6"/></symbol>
   <symbol id="i-backup" viewBox="0 0 24 24"><path d="M7 17.5h-.5a4 4 0 0 1-.6-8 6 6 0 0 1 11.7 1.5 3.3 3.3 0 0 1-.6 6.5H17"/><path d="M12 11v8M9 16l3 3 3-3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8 3.5v17M11.5 8h4.5M11.5 11.5h4.5"/><circle cx="14" cy="16" r="1.6"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/></symbol>
   <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
 </svg>
@@ -56,6 +57,7 @@
       <!-- 首頁、過往記錄、週報、設定 are in the bottom bar (#tabbar); the menu holds the other pages. -->
       <button type="button" data-go="sleep"><i class="md s"></i><span><b>睡眠</b><small id="m-sleep"></small></span></button>
       <button type="button" data-go="food"><i class="md m"></i><span><b>飲食</b><small id="m-food-hint"></small></span></button>
+      <button type="button" data-go="nb"><i class="md m nbk"></i><span><b>美食手帳</b><small>把每一餐的照片貼成手帳</small></span></button>
       <button type="button" data-go="body"><i class="md h"></i><span><b>身體狀況</b><small id="m-body"></small></span></button>
       <button type="button" class="ai-only" data-go="ai"><i class="md ai"></i><span><b>AI 建議</b><small id="m-ai">一鍵整理睡眠、飲食、身體狀況的建議</small></span></button>
       <button type="button" data-go="plan"><i class="md plan"></i><span><b>運動計畫</b><small>每週課表、動作做法<span class="ai-only">、AI 運動建議</span></small></span></button>
@@ -95,6 +97,7 @@
         <div class="privacy-text">
           <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
           <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
+          <p><b>美食手帳的照片</b>：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。</p>
           <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields ai-only">
           <li>估算營養：餐別和你寫的餐點文字。</li>
@@ -174,6 +177,15 @@
         <p class="fieldlabel" id="wkday-msg" role="status" hidden></p>
       </div>
       <div class="aiask-btns"><button class="btn" id="wkday-close" type="button">關閉</button><button class="btn primary" id="wkday-edit" type="button">修改</button><button class="btn primary" id="wkday-save" type="button" hidden>儲存課表</button></div>
+    </div>
+  </div>
+  <div class="aiask" id="nbbig" role="dialog" aria-modal="true" aria-labelledby="nbbig-h" hidden>
+    <div class="aiask-box nbbig-box">
+      <div class="nbbig-pic" id="nbbig-pic"></div>
+      <h2 id="nbbig-h"></h2>
+      <p class="fieldlabel" id="nbbig-meta"></p>
+      <p class="fieldlabel" id="nbbig-away" hidden>照片在拍攝的那台手機上</p>
+      <div class="aiask-btns"><button class="btn" id="nbbig-close" type="button">關閉</button><button class="btn primary" id="nbbig-edit" type="button">到飲食頁修改</button></div>
     </div>
   </div>
   <!-- 登入／註冊 (js/signin.js): only on the self-hosted copy with a Firebase project (js/firebase-config.js). -->
@@ -282,6 +294,7 @@
       <div class="ic-grid">
         <button type="button" class="ic" data-go="past" data-jump=".weight-card" data-pastcat="body"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-scale"/></svg></span><span class="ic-label">體重</span></button>
         <button type="button" class="ic" data-go="past" data-jump=".card.inbody" data-pastcat="body"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-inbody"/></svg></span><span class="ic-label">InBody</span></button>
+        <button type="button" class="ic" data-go="nb"><span class="ic-box c-m"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span class="ic-label">美食手帳</span></button>
         <button type="button" class="ic" data-go="plan"><span class="ic-box c-h"><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></span><span class="ic-label">運動計畫</span></button>
         <button type="button" class="ic" data-go="set" data-jump="#dr-copy"><span class="ic-box c-r"><svg aria-hidden="true"><use href="#i-doctor"/></svg></span><span class="ic-label">醫師摘要</span></button>
         <button type="button" class="ic" data-go="set" data-jump="#bk-copy"><span class="ic-box c-n"><svg aria-hidden="true"><use href="#i-backup"/></svg></span><span class="ic-label">資料備份</span></button>
@@ -338,6 +351,7 @@
       </div>
       <div class="meals" id="meals"></div>
       <div class="nuttotal" id="nuttotal" hidden></div>
+      <button type="button" class="linkbtn nb-link" data-go="nb">📒 看美食手帳 ›</button>
       <div class="addmeal">
         <div class="favs" id="favs" hidden>
           <div class="favhead"><span class="fieldlabel">常吃的（點一下就加入）</span><button type="button" class="linkbtn" id="fav-edit">編輯</button></div>
@@ -356,6 +370,12 @@
         <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300" autocomplete="off" aria-controls="m-sug"></label>
         <div class="chips favchips foodsug" id="m-sug" role="group" aria-label="內建資料的建議" hidden></div>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
+        <div class="m-pic-row">
+          <label class="btn ghost m-pic-l" for="m-pic-in" id="m-pic-l">📷 加照片<small>貼進美食手帳（照片只存在這支手機）</small></label>
+          <input type="file" id="m-pic-in" accept="image/*" class="sr-only">
+          <div class="m-pic" id="m-pic" hidden><img id="m-pic-img" alt="這一餐的照片"><span>加入時會一起貼進手帳</span><button type="button" class="linkbtn" id="m-pic-x">不要這張</button></div>
+          <p class="fieldlabel" id="m-pic-msg" role="status" hidden></p>
+        </div>
         <button class="btn meal-add" id="m-add">加入這一餐</button>
       </div>
     </section>
@@ -469,6 +489,9 @@
       <div class="row">
         <label class="f">每日蛋白質（g）<input type="number" id="pf-protein" min="20" max="200" step="1" inputmode="numeric"><small id="pf-protein-hint"></small></label>
         <label class="f">目標體重（kg）<input type="number" id="pf-goal" min="20" max="300" step="0.1" inputmode="decimal"></label>
+      </div>
+      <div class="row">
+        <label class="f">每日熱量（大卡，選填）<input type="number" id="pf-kcal" min="800" max="5000" step="10" inputmode="numeric"><small>美食手帳的日期圈會顯示達成比例</small></label>
       </div>
       <div class="row">
         <label class="f">身高（cm）<input type="number" id="pf-height" min="100" max="250" step="0.5" inputmode="decimal"></label>
@@ -692,6 +715,22 @@
     <button type="button" class="btn ghost past-more" id="past-more" hidden>查看更早的記錄</button>
   </main>
 
+  <!-- 美食手帳 (js/photos.js renderNotebook): a week of rings, then the day as a lined notebook page of meal stickers -->
+  <main id="view-nb" hidden>
+    <div class="nb-weekbar">
+      <button class="btn nb-arrow" id="nb-prev" type="button" aria-label="上一週">‹</button>
+      <div class="nb-week" id="nb-week" role="group" aria-label="這一週"></div>
+      <button class="btn nb-arrow" id="nb-next" type="button" aria-label="下一週">›</button>
+    </div>
+    <section class="nb-paper" aria-labelledby="nb-date">
+      <h2 class="nb-date" id="nb-date"></h2>
+      <p class="nb-kcal num" id="nb-kcal"></p>
+      <div class="nb-items" id="nb-items"></div>
+      <p class="nb-count" id="nb-count"></p>
+    </section>
+    <p class="fieldlabel nb-note">照片只存在這支手機，不會上傳，也不會放進備份；換手機或清除瀏覽器資料就會不見。</p>
+  </main>
+
   <!-- 更早的記錄: days older than the 7 on 過往記錄, same category, grouped by month (js/pages.js renderOlder) -->
   <main id="view-older" hidden>
     <button class="btn wk-return" id="older-back" type="button">← 回過往記錄</button>
@@ -719,6 +758,7 @@
 <script type="module" src="js/lib/index.js"></script>
 <script defer src="js/core.js"></script>
 <script defer src="js/food.js"></script>
+<script defer src="js/photos.js"></script>
 <script defer src="js/day.js"></script>
 <script defer src="js/pages.js"></script>
 <script defer src="js/cycle.js"></script>

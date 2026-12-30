@@ -189,7 +189,7 @@ function paintLastWeight() {
 // [profile key, input id, min, max, whole number, unit]
 const PF_FIELDS = [["sleepGoal", "pf-sleep", 5, 10, false, "小時"], ["waterGoal", "pf-water", 4, 20, true, "杯"],
   ["proteinGoal", "pf-protein", 20, 200, true, "g"], ["goal", "pf-goal", 20, 300, false, "kg"],
-  ["height", "pf-height", 100, 250, false, "cm"], ["weeklyWorkouts", "pf-weekly", 1, 7, true, "天"]];
+  ["height", "pf-height", 100, 250, false, "cm"], ["weeklyWorkouts", "pf-weekly", 1, 7, true, "天"], ["kcalGoal", "pf-kcal", 800, 5000, true, "大卡"]];
 // One field's message under the input; empty text clears it.
 function fieldErr(id, text) {
   const inp = $(id); let el = $(id + "-err");
@@ -214,7 +214,7 @@ function paintSettings() {
   $("pf-weekly").value = profile.weeklyWorkouts || "";
   $("pf-type").value = profile.goalType || ""; $("pf-age").value = profile.ageBand || "";
   PF_FIELDS.forEach(([, id]) => fieldErr(id, ""));
-  $("pf-water").value = profile.waterGoal || ""; $("pf-sleep").value = profile.sleepGoal || ""; $("pf-protein").value = profile.proteinGoal || "";
+  $("pf-water").value = profile.waterGoal || ""; $("pf-sleep").value = profile.sleepGoal || ""; $("pf-protein").value = profile.proteinGoal || ""; $("pf-kcal").value = profile.kcalGoal || "";
   const w = weights().pop();
   $("pf-protein-hint").textContent = w ? "建議約 " + Math.round(w.w * 1.2) + " g（體重 × 1.2）" : "建議約 體重 × 1.2 g";
 }

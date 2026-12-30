@@ -11,7 +11,7 @@ const { page, check, local } = require('./helpers');
     await p.goto(PAGE); await require('./helpers').ready(p);
     await p.click('#menubtn');
     const items = await p.$$eval('#menu [data-go]', (bs) => bs.map((x) => x.dataset.go));
-    check(items.join() === 'sleep,food,body,ai,plan', 'menu items: ' + items);
+    check(items.join() === 'sleep,food,nb,body,ai,plan', 'menu items: ' + items);
     const tabs = await p.$$eval('#tabbar [data-go]', (bs) => bs.map((x) => x.dataset.go));
     check(tabs.join() === 'home,past,hist,set', 'bottom bar: ' + tabs);
     await p.locator('#menu').screenshot({ path: 'menu-' + scheme + '.png' });

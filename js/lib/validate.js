@@ -13,7 +13,7 @@ const SPEC = obj({
   date: str, updatedAt: str,
   sleep: obj({ bed: hhmm, wake: hhmm, quality: num(1, 5), wakeups: num(0, 50), nap: num(0, 1440), note: str,
     naps: arr(obj({ start: hhmm, end: hhmm, min: num(0, 1440) }, prim)) }, prim),
-  meals: arr(obj({ type: str, time: (v) => v === "" || hhmm(v), food: str, feel: str, nut: obj({}, prim) }, prim)),
+  meals: arr(obj({ type: str, time: (v) => v === "" || hhmm(v), food: str, feel: str, nut: obj({}, prim), photo: (v) => typeof v === "string" && /^p[0-9a-z]{6,30}$/.test(v) }, prim)),
   water: num(0, 50), waterTimes: arr(hhmm),
   period: obj({ flow: num(0, 4), pain: num(0, 4) }, prim),
   health: obj({ mood: num(1, 5), energy: num(1, 5), weight: num(20, 300), exercise: num(0, 1440),

@@ -393,6 +393,7 @@ function runLinkAction() {
 window.addEventListener("hashchange", readHash);
 function markReady() {
   if (ready) return; ready = true;
+  setTimeout(photoSweep, 3000); // 美食手帳: drop photos no meal points to (js/photos.js)
   readState().then((st) => { paintOpen(st.open); paintLast(st.last); }, () => {});
   loadMeta().then(() => {
     paintAvatar();

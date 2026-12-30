@@ -105,6 +105,18 @@ function mealEditor(m) {
   const nutStr = () => NUT_IN.map((i) => i.value).join(","), nutBefore = nutStr();
   const pl = document.createElement("label"); pl.className = "f check";
   const pc = document.createElement("input"); pc.type = "checkbox"; pc.checked = favPins().some((x) => x.food === m.food); pl.append(pc, document.createTextNode("釘選到「常吃的」"));
+  // photo: 換照片 / 拿掉照片, applied on 儲存修改 (the picture itself is in js/photos.js)
+  let pic = m.photo || null;
+  const pr = elt("div", { className: "mealedit-pic" });
+  const paintPic = () => {
+    const kids = [];
+    if (pic) { const t = mealThumb({ photo: pic }); const rm = elt("button", { type: "button", className: "linkbtn" }, "拿掉照片"); rm.addEventListener("click", () => { pic = null; paintPic(); }); kids.push(t, rm); }
+    const inp = elt("input", { type: "file", accept: "image/*", className: "sr-only", id: "me-pic-in" });
+    const lb = elt("label", { className: "linkbtn", htmlFor: "me-pic-in" }, pic ? "📷 換照片" : "📷 加照片");
+    inp.addEventListener("change", async () => { const f = inp.files && inp.files[0]; const p = await pickMealPhoto(f); if (p) { pic = p.id; paintPic(); } });
+    kids.push(lb, inp); pr.replaceChildren(...kids);
+  };
+  paintPic();
   const acts = document.createElement("div"); acts.className = "acts";
   const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn primary"; ok.textContent = "儲存修改";
   const no = document.createElement("button"); no.type = "button"; no.className = "btn"; no.textContent = "取消";
@@ -113,6 +125,7 @@ function mealEditor(m) {
     const food = fd.value.trim(); if (!food) { fd.focus(); return; }
     const changed = food !== m.food, nutEdited = nutStr() !== nutBefore && NUT_IN.some((i) => i.value !== "");
     m.type = ty.value; m.time = tm.value || ""; m.food = food; m.feel = fe.value.trim();
+    if (pic) m.photo = pic; else delete m.photo;
     if (nutEdited) {
       const n = { ...(m.nut || {}) }; NUT_IN.forEach((i) => { n[i.dataset.k] = toNum(i.value); });
       delete n.basis; n.manual = true; m.nut = n; delete m._err; saveNutRef(food, n);
@@ -124,7 +137,7 @@ function mealEditor(m) {
   });
   no.addEventListener("click", () => { editingMeal = null; paintMeals(); });
   const nh = document.createElement("div"); nh.className = "fieldlabel"; nh.textContent = "營養（改了數字就會鎖定，之後同樣的餐點都用這組數字）";
-  f.append(row, fl, el, nh, nl, pl, acts);
+  f.append(row, fl, el, pr, nh, nl, pl, acts);
   return f;
 }
 function paintMeals() {
@@ -164,6 +177,7 @@ function paintMeals() {
     ed.addEventListener("click", () => { editingMeal = m; paintMeals(); });
     const acts = document.createElement("div"); acts.className = "acts2"; acts.append(ed, x);
     row.append(tag, what, acts);
+    if (m.photo) { row.classList.add("haspic"); row.prepend(mealThumb(m)); }
     if (editingMeal === m) row.replaceChildren(mealEditor(m));
     box.appendChild(row);
   });
@@ -249,6 +263,7 @@ $("m-add").addEventListener("click", () => {
   const food = $("m-food").value.trim();
   if (!food) { $("m-food").focus(); $("m-food").placeholder = "請先寫下吃了什麼"; return; }
   const meal = { type: $("m-type").value, time: $("m-time").value || "", food, feel: $("m-feel").value.trim() };
+  takePendingPhoto(meal); // 「📷 加照片」 (js/photos.js)
   (draft.meals || (draft.meals = [])).push(meal);
   $("m-food").value = ""; $("m-feel").value = ""; $("m-sug").hidden = true;
   fillNut(meal); markDirty(); paintMeals();

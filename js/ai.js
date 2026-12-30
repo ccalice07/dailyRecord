@@ -213,6 +213,7 @@ $("wipe-go").addEventListener("click", async () => {
       Object.keys(localStorage).filter((k) => k === LKEY || (k.startsWith("dailyRecord.") && k !== ERR_KEY)).forEach((k) => localStorage.removeItem(k));
       lockForget(); // the PIN lock header went with them (js/lock.js)
     }
+    await photoClear(); // 美食手帳 photos on this phone (js/photos.js)
     days.clear(); profile = {}; advice = null; wkAdvice = null; reports = { weeks: {} }; inbody = [];
     $("wipe-confirm").hidden = true; msg.textContent = "已刪除全部資料";
     loadDraft(); renderHistory(); renderInbody(); renderReport(); renderAdvice(); renderWkAdvice(); paintSettings(); paintCycleMode(); paintHome(); paintLock();
