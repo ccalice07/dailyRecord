@@ -622,3 +622,23 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .wkday-plan select { width: 100%; }
 .wk-return { justify-self: start; min-height: 36px; padding: 4px 12px; font-size: 14px; margin-bottom: 8px; }
 .wk-return[hidden] { display: none; }
+/* 經期週期: the four phases of this cycle */
+.cy-phases { display: grid; gap: 4px; margin: 4px 0 12px; }
+.cy-phases[hidden] { display: none; }
+.cy-seg { font: inherit; display: grid; gap: 2px; align-content: start; justify-items: start; text-align: left; min-width: 0; padding: 8px 6px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
+.cy-seg b { font-size: 13px; white-space: nowrap; }
+.cy-seg small { font-size: 11px; overflow-wrap: anywhere; color: var(--ink); }
+.cy-seg.cy-rose { background: var(--rose-soft); } .cy-seg.cy-rose b { color: var(--rose); }
+.cy-seg.cy-body { background: var(--body-soft); } .cy-seg.cy-body b { color: var(--body); }
+.cy-seg.cy-meal { background: var(--meal-soft); } .cy-seg.cy-meal b { color: var(--meal); }
+.cy-seg.cy-night { background: var(--night-soft); } .cy-seg.cy-night b { color: var(--night); }
+.cy-seg.cy-late { background: var(--bg); border: 1px dashed var(--line); cursor: default; } .cy-seg.cy-late b { color: var(--muted); }
+.cy-seg[aria-pressed="true"] { border-color: var(--ink); }
+.cy-seg.now::before { content: "今天"; position: absolute; top: -9px; right: 6px; font-size: 10px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: var(--ink); color: var(--surface); }
+.cy-seg:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cycle-body .cy-preview { margin: 0; font-size: 14px; }
+.cy-today { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rose-soft); }
+.cy-today .fieldlabel { margin: 0; }
+.cycle-body .tip.mine { grid-template-columns: 1fr; gap: 2px; }
+.cycle-body .tip.mine b { white-space: normal; font-size: 13px; }
+.cy-back { justify-self: start; min-height: 40px; }

@@ -4,6 +4,9 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "今天的提醒": "Today's reminders",
+  "← 回到今天": "← Back to today",
+  " 會怎樣、可以怎麼做": ": what happens and what helps",
   "膳食纖維 g": "Fiber g",
   "← 回運動計畫": "← Back to workout plan",
   "這天的訓練": "That day's workout",

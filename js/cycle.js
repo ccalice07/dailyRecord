@@ -67,6 +67,7 @@ function renderCycle() {
   if (off) return;
   const ci = cycleInfo(ymd(new Date())), body = $("cy-body"); body.innerHTML = "";
   renderPastList(ci);
+  $("cy-phases").hidden = !ci;
   if (!ci) {
     $("cy-day").textContent = "—"; $("cy-phase").textContent = "週期第幾天";
     $("cy-next").textContent = "—"; $("cy-avg").textContent = "—";
@@ -78,9 +79,54 @@ function renderCycle() {
   $("cy-next").textContent = md(ci.next);
   $("cy-next-l").textContent = ci.untilNext >= 0 ? "預計下次（還有 " + ci.untilNext + " 天）" : "預計日已過 " + (-ci.untilNext) + " 天";
   $("cy-avg").textContent = ci.cycleLen; $("cy-avg-l").textContent = ci.measured ? "平均週期 · 經期約 " + ci.periodLen + " 天" : "暫以 28 天估算";
-  const t = PHASE_TIPS[ci.phase];
-  const h = document.createElement("p"); h.className = "hormone"; h.textContent = ci.phase + "：" + t.hormone; body.appendChild(h);
-  t.tips.forEach(([k, v]) => { const d = document.createElement("div"); d.className = "tip"; const b = document.createElement("b"); b.textContent = k; const s = document.createElement("span"); s.textContent = v; d.append(b, s); body.appendChild(d); });
+  paintPhaseBar(ci);
+  paintCycleBody(ci);
+}
+
+// The four phases of this cycle as a bar (js/lib/cycle.js cyclePhases). Tapping one previews that phase's tips;
+// the default view is today's phase with reminders from today's record (cycleDayTips).
+let cyView = null;
+const CY_COLOR = { "月經期": "rose", "濾泡期": "body", "排卵期": "meal", "黃體期": "night" };
+function paintPhaseBar(ci) {
+  const bar = $("cy-phases"), phases = cyclePhases(ci), today = ymd(new Date());
+  if (cyView && !phases.some((p) => p.phase === cyView)) cyView = null;
+  const late = ci.phase === "延遲";
+  bar.style.gridTemplateColumns = phases.map((p) => "minmax(64px, " + p.days + "fr)").join(" ") + (late ? " minmax(56px, 2fr)" : "");
+  bar.replaceChildren(...phases.map((p) => {
+    const now = p.from <= today && today <= p.to && !late, shown = cyView ? cyView === p.phase : now;
+    const b = elt("button", { type: "button", className: "cy-seg cy-" + CY_COLOR[p.phase] + (now ? " now" : "") });
+    b.dataset.phase = p.phase; b.setAttribute("aria-pressed", shown ? "true" : "false");
+    b.append(elt("b", {}, p.phase), elt("small", {}, md(p.from) + (p.days > 1 ? "–" + md(p.to) : "")));
+    if (now) b.append(elt("span", { className: "sr-only" }, "，今天在這個時期"));
+    b.addEventListener("click", () => { cyView = now ? null : (cyView === p.phase ? null : p.phase); renderCycle(); });
+    return b;
+  }), ...(late ? [elt("span", { className: "cy-seg cy-late now" }, elt("b", {}, "延遲"), elt("small", {}, (-ci.untilNext) + " 天"))] : []));
+}
+function cycleTodayCtx() {
+  const today = ymd(new Date()), r = (cur === today && draft) ? draft : (days.get(today) || {}), h = r.health || {}, m = sleepMin(r.sleep);
+  const nut = sumNut(r.meals || []);
+  return { sleepH: m != null ? m / 60 : null, symptoms: h.symptoms || [], pain: (r.period || {}).pain, energy: h.energy, mood: h.mood,
+    water: r.water || 0, waterGoal: waterGoal(), hour: new Date().getHours(), nut: nut ? { sodium: nut.sodium, fiber: nut.fiber, n: nut.n } : {} };
+}
+function paintCycleBody(ci) {
+  const body = $("cy-body"); body.replaceChildren();
+  const phase = cyView || ci.phase, t = PHASE_TIPS[phase];
+  if (cyView) {
+    const ph = cyclePhases(ci).find((p) => p.phase === cyView);
+    body.append(elt("p", { className: "cy-preview" }, elt("b", {}, cyView + "（" + md(ph.from) + "–" + md(ph.to) + "）"), " 會怎樣、可以怎麼做"));
+  }
+  body.append(elt("p", { className: "hormone" }, phase + "：" + t.hormone));
+  if (!cyView) {
+    const mine = cycleDayTips(ci.phase, cycleTodayCtx());
+    if (mine.length) body.append(elt("div", { className: "cy-today", id: "cy-today" }, elt("div", { className: "fieldlabel" }, "今天的提醒"),
+      ...mine.map((x) => elt("div", { className: "tip mine" }, elt("b", {}, x.why), elt("span", {}, x.text)))));
+  }
+  t.tips.forEach(([k, v]) => body.append(elt("div", { className: "tip" }, elt("b", {}, k), elt("span", {}, v))));
+  if (cyView) {
+    const back = elt("button", { type: "button", className: "btn cy-back", id: "cy-back" }, "← 回到今天");
+    back.addEventListener("click", () => { cyView = null; renderCycle(); const n = document.querySelector("#cy-phases .now"); if (n && n.focus) n.focus(); });
+    body.append(back);
+  }
 }
 
 // ---------- past periods (bulk entry) ----------

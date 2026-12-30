@@ -1,6 +1,6 @@
 // Service worker for the self-hosted copy (GitHub Pages etc.): the app opens offline, and updates arrive on the
 // next visit. Not used inside claude.ai, whose sandbox refuses service workers. Bump VERSION when files change.
-const VERSION = "v23";
+const VERSION = "v24";
 // One missing file fails the whole install, so list only real files (no "./"; a navigation offline gets index.html).
 // Not listed: js/firebase/ and js/vendor/firebase/ (~700 KB, only with a Firebase project); the fetch handler below
 // keeps a copy the first time they load, so a signed-in app opens offline after that.
