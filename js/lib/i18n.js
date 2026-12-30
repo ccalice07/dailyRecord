@@ -4,6 +4,7 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "膳食纖維 g": "Fiber g",
   "← 回運動計畫": "← Back to workout plan",
   "這天的訓練": "That day's workout",
   "改這天的課表": "Change this day's plan",

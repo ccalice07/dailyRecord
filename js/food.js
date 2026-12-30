@@ -179,14 +179,14 @@ const sumNut = (meals) => {
 function paintNutTotal() {
   const box = $("nuttotal"), s = sumNut(draft.meals);
   box.innerHTML = ""; box.hidden = !s; if (!s) return;
-  [["kcal", "大卡"], ["protein", "蛋白質 g"], ["carbs", "碳水 g"], ["fat", "脂肪 g"]].forEach(([k, label]) => {
+  [["kcal", "大卡"], ["protein", "蛋白質 g"], ["carbs", "碳水 g"], ["fat", "脂肪 g"], ["fiber", "膳食纖維 g"]].forEach(([k, label]) => {
     const c = document.createElement("div"); c.className = "cell";
     const n = document.createElement("span"); n.className = "num"; n.textContent = Math.round(s[k]);
     const l = document.createElement("span"); l.textContent = label;
     c.append(n, l); box.appendChild(c);
   });
   const f = document.createElement("div"); f.className = "foot";
-  f.textContent = "今天合計（" + s.n + " 餐）· 纖維 " + Math.round(s.fiber) + "g · 鈉 " + Math.round(s.sodium) + "mg" + (sample ? " · Claude 依描述估算，僅供參考" : " · 內建參考值估算，僅供參考");
+  f.textContent = "今天合計（" + s.n + " 餐）· 鈉 " + Math.round(s.sodium) + "mg" + (sample ? " · Claude 依描述估算，僅供參考" : " · 內建參考值估算，僅供參考");
   box.appendChild(f);
 }
 
