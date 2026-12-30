@@ -18,7 +18,8 @@ const { check, ready } = H;
   const toPlan = async () => { await p.evaluate(() => show('plan')); await p.waitForTimeout(150); };
   await toPlan();
   check(await p.locator('#wk-week button.wk-day').count() === 7, '7 day buttons');
-  check((await p.getAttribute('#wk-week [data-d="2026-12-28"]', 'aria-label')).includes('完成：肌力 A'), 'cell label says what was done');
+  check((await p.textContent('#wk-week [data-d="2026-12-28"]')).includes('完成：肌力 A') && await p.getAttribute('#wk-week [data-d="2026-12-28"]', 'aria-label') === null, 'cell name: visible text plus what was done, no aria-label');
+  check((await p.textContent('#wk-week [data-d="2026-12-28"] .p')) === 'A', 'visible text unchanged')
 
   // a past day with a record
   await p.click('#wk-week [data-d="2026-12-28"]');

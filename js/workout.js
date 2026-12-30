@@ -286,9 +286,10 @@ function renderPlan() {
     const p = document.createElement("span"); p.className = "p"; p.textContent = plan.name.replace(/^肌力 /, "");
     const m = document.createElement("span"); m.className = "m"; m.textContent = did ? "✓" : (d < today && planOn(d) !== "rest" ? "·" : "");
     c.title = did ? "完成：" + did.name : "計畫：" + plan.full;
-    c.setAttribute("aria-label", WEEK[dow] + " " + md(d) + "，" + (did ? "完成：" + did.name : "計畫：" + plan.full));
     c.addEventListener("click", () => openWkDay(d, c));
-    c.append(a, p, m); weekBox.appendChild(c);
+    // the accessible name starts with what is on screen (一 A ✓), then the date and plan for screen readers
+    const sr = document.createElement("span"); sr.className = "sr-only"; sr.textContent = " " + md(d) + "，" + (did ? "完成：" + did.name : "計畫：" + plan.full);
+    c.append(a, p, m, sr); weekBox.appendChild(c);
   }
   const wg = weeklyGoal();
   $("wk-count").textContent = "本週已完成 " + strength + "／3 次肌力訓練，運動 " + active + "／" + wg + " 天" + (active >= wg ? "，達成每週目標 🎉" : "，還差 " + (wg - active) + " 天") + "。";

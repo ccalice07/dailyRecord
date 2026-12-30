@@ -611,6 +611,8 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .wk-x button.tocal[hidden] { display: none; }
 .wk-set-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--muted); }
 .wk-set-undo button { border: 0; background: transparent; color: var(--ink); font-weight: 600; text-decoration: underline; min-height: 36px; padding: 0 6px; cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.wk-day { position: relative; }
 .wk-day:active { transform: scale(.97); }
 .wk-day:focus-visible { outline: 2px solid var(--body); outline-offset: 2px; }
 .wkday-box { max-height: 80dvh; overflow-y: auto; display: grid; gap: 8px; }
