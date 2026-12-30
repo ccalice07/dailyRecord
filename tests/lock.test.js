@@ -7,7 +7,7 @@ const { page, check, local, ready, waitSaved } = require('./helpers');
   const PAGE = page(); const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: require('./helpers').ORIGIN });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ')));
   await p.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
   const raw = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('dailyRecord.day.') || k.startsWith('dailyRecord._')).map((k) => [k, localStorage.getItem(k)])));
   const today = () => p.evaluate(() => 'dailyRecord.day.' + ymd(new Date()));

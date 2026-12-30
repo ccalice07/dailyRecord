@@ -106,7 +106,7 @@ function show(p, keepScroll) {
   if (p !== "body") wkReturn = null; // 運動計畫 → 修改 → 身體狀況 shows a way back only until you go elsewhere
   page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
   $("view-day").dataset.show = p;
-  document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
+  if (document.body) document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
   $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off || p === "home"; // 首頁 always shows today
   if (p === "home" && cur !== ymd(new Date())) goto(ymd(new Date()));
   if (off && p !== "nb") $("savebar").hidden = true; else paintQuiet(); // 美食手帳 edits the day too: keep save/undo // js/core.js: routine save texts stay hidden
