@@ -6,12 +6,12 @@ import { ymd, shift } from "./date.js";
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hm = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const MEALS = [
-  ["早餐", "08:10", "鮪魚蛋餅、無糖豆漿", { kcal: 420, protein: 22, carbs: 45, fat: 16 }],
-  ["早餐", "08:30", "地瓜、水煮蛋兩顆、拿鐵", { kcal: 380, protein: 20, carbs: 42, fat: 13 }],
-  ["午餐", "12:20", "雞腿便當（飯半碗）", { kcal: 650, protein: 38, carbs: 62, fat: 26 }],
-  ["午餐", "12:40", "牛肉麵", { kcal: 720, protein: 35, carbs: 85, fat: 24 }],
-  ["晚餐", "18:40", "鮭魚、燙青菜、糙米飯", { kcal: 560, protein: 34, carbs: 50, fat: 22 }],
-  ["晚餐", "19:00", "滷味（豆干、海帶、青菜、雞肉）", { kcal: 480, protein: 30, carbs: 40, fat: 18 }],
+  ["早餐", "08:10", "鮪魚蛋餅、無糖豆漿", { kcal: 420, protein: 22, carbs: 45, fat: 16, fiber: 3, sodium: 780 }],
+  ["早餐", "08:30", "地瓜、水煮蛋兩顆、拿鐵", { kcal: 380, protein: 20, carbs: 42, fat: 13, fiber: 4, sodium: 260 }],
+  ["午餐", "12:20", "雞腿便當（飯半碗）", { kcal: 650, protein: 38, carbs: 62, fat: 26, fiber: 4, sodium: 1100 }],
+  ["午餐", "12:40", "牛肉麵", { kcal: 720, protein: 35, carbs: 85, fat: 24, fiber: 4, sodium: 1900 }],
+  ["晚餐", "18:40", "鮭魚、燙青菜、糙米飯", { kcal: 560, protein: 34, carbs: 50, fat: 22, fiber: 5, sodium: 520 }],
+  ["晚餐", "19:00", "滷味（豆干、海帶、青菜、雞肉）", { kcal: 480, protein: 30, carbs: 40, fat: 18, fiber: 6, sodium: 1350 }],
 ];
 const PLAN = ["rest", "A", "stretch", "B", "rest", "A", "cardio"];
 
@@ -42,10 +42,10 @@ export function demoDays(today, female) {
 
 export function demoMeta(female) {
   return {
-    _profile: { sex: female ? "f" : "m", sleepGoal: 7.5, waterGoal: 8, proteinGoal: 90, weightGoal: 56 },
+    _profile: { sex: female ? "f" : "m", sleepGoal: 7.5, waterGoal: 8, proteinGoal: 90, goal: 56 },
     _inbody: { entries: [
-      { date: "2026-09-20", weight: 59.4, muscle: 22.1, fat: 17.8, fatPct: 30.0, visceral: 5 },
-      { date: "2026-11-01", weight: 58.6, muscle: 22.5, fat: 16.7, fatPct: 28.5, visceral: 4 },
+      { date: "2026-09-20", weight: 59.4, smm: 22.1, fatMass: 17.8, pbf: 30.0, visceral: 5 },
+      { date: "2026-11-01", weight: 58.6, smm: 22.5, fatMass: 16.7, pbf: 28.5, visceral: 4 },
     ] },
     _schema: { v: 1 },
   };
