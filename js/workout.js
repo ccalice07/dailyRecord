@@ -100,6 +100,8 @@ function paintWorkout() {
   if (wkSetUndo && wkSetUndo.d !== cur) wkSetUndo = null; // another day: the undo line goes away
   [...$("wk-type").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"));
   const planned = planOn(cur), tip = phaseWorkoutTip(cur);
+  $("wk-label").textContent = cur === ymd(new Date()) ? "今天的訓練" : "這天的訓練";
+  $("wk-return").hidden = wkReturn !== "plan";
   $("wk-hint").textContent = "計畫：" + WEEK[parse(cur).getDay()] + "排的是「" + wk(planned).full + "」" + (tip ? "。" + tip : "");
   const box = $("wk-sets"); box.innerHTML = "";
   const ex = k && isStrength(k) ? wk(k).ex : [];
@@ -279,11 +281,13 @@ function renderPlan() {
     const did = h.workout && h.workout !== "rest" ? wk(h.workout) : (h.exercise > 0 ? { name: "運動" } : null);
     if (h.workout && isStrength(h.workout)) strength++;
     if (did) active++;
-    const c = document.createElement("div"); c.className = "wk-day" + (d === today ? " today" : "") + (did ? " done" : "");
+    const c = document.createElement("button"); c.type = "button"; c.dataset.d = d; c.className = "wk-day" + (d === today ? " today" : "") + (did ? " done" : "");
     const a = document.createElement("span"); a.className = "d"; a.textContent = WEEK[dow].slice(1);
     const p = document.createElement("span"); p.className = "p"; p.textContent = plan.name.replace(/^肌力 /, "");
     const m = document.createElement("span"); m.className = "m"; m.textContent = did ? "✓" : (d < today && planOn(d) !== "rest" ? "·" : "");
     c.title = did ? "完成：" + did.name : "計畫：" + plan.full;
+    c.setAttribute("aria-label", WEEK[dow] + " " + md(d) + "，" + (did ? "完成：" + did.name : "計畫：" + plan.full));
+    c.addEventListener("click", () => openWkDay(d, c));
     c.append(a, p, m); weekBox.appendChild(c);
   }
   const wg = weeklyGoal();
@@ -421,3 +425,81 @@ $("wk-t-save").addEventListener("click", () => {
   saveWorkouts(next, "已儲存訓練項目 ✓");
 });
 $("wk-t-reset").addEventListener("click", () => saveWorkouts(null, "已恢復預設的訓練項目"));
+
+// 運動計畫: tap a day of the week to see what was done (修改 opens that day's 身體狀況) or, for a day still to come,
+// what is planned, with a select that changes that weekday in the week plan.
+let wkDayOpen = null, wkReturn = null;
+function wkDayLine(label, value) {
+  const p = document.createElement("p"); const b = document.createElement("b"); b.textContent = label + "　";
+  p.append(b, value); return p;
+}
+function openWkDay(d, from) {
+  const today = ymd(new Date()), future = d > today, dow = parse(d).getDay(), planned = wk(planOn(d));
+  wkDayOpen = { d, from };
+  $("wkday-h").textContent = WEEK[dow] + " " + md(d) + (d === today ? "（今天）" : future ? "（還沒到）" : "");
+  const body = $("wkday-body"); body.replaceChildren();
+  $("wkday-msg").hidden = true;
+  if (future) {
+    body.append(wkDayLine("計畫", planned.full));
+    if (planned.strength && planned.ex.length) {
+      const ul = document.createElement("ul"); ul.className = "wkday-list";
+      planned.ex.forEach((e) => { const li = document.createElement("li"); li.textContent = e.name + (e.target ? "　" + e.target : ""); ul.appendChild(li); });
+      body.append(ul);
+    }
+    $("wkday-plan").replaceChildren(...wkList().map((t) => elt("option", { value: t.id, selected: t.id === planOn(d) }, t.name)));
+    $("wkday-plan-note").textContent = "會改每週課表：之後每個" + WEEK[dow] + "都照這個排。";
+    $("wkday-planrow").hidden = false; $("wkday-save").hidden = false; $("wkday-edit").hidden = true;
+  } else {
+    const r = days.get(d), h = (r && r.health) || {};
+    const sets = Object.entries(h.sets || {}), extra = (h.extra || []).filter((e) => e && e.name);
+    const any = h.workout || h.exercise > 0 || sets.length || extra.length;
+    if (!any) {
+      const p = document.createElement("p"); p.className = "empty"; p.textContent = "這天還沒有運動紀錄。"; body.append(p);
+    } else {
+      body.append(wkDayLine("訓練", h.workout ? wk(h.workout).full : "沒有記錄訓練"));
+      if (h.exercise > 0) body.append(wkDayLine("時間", h.exercise + " 分鐘"));
+      const list = (label, rows) => {
+        if (!rows.length) return;
+        const t = document.createElement("div"); t.className = "fieldlabel"; t.textContent = label;
+        const ul = document.createElement("ul"); ul.className = "wkday-list";
+        rows.forEach(([n, v]) => { const li = document.createElement("li"); li.textContent = n + (v ? "　" + v : ""); ul.appendChild(li); });
+        body.append(t, ul);
+      };
+      list("動作", sets);
+      list("其他動作", extra.map((e) => [e.name, e.detail]));
+    }
+    const mood = [h.energy ? "精神 " + ENERGY[h.energy - 1] : "", h.mood ? "心情 " + MOOD[h.mood - 1] : ""].filter(Boolean).join("・");
+    if (mood) body.append(wkDayLine("狀態", mood));
+    const sm = document.createElement("p"); sm.className = "fieldlabel"; sm.textContent = "原本的計畫：" + planned.full; body.append(sm);
+    $("wkday-planrow").hidden = true; $("wkday-save").hidden = true; $("wkday-edit").hidden = false;
+    $("wkday-edit").textContent = any ? "修改" : "去記錄";
+  }
+  $("wkday").hidden = false; armBack();
+  (future ? $("wkday-plan") : $("wkday-edit")).focus();
+}
+function closeWkDay(keepFocus) {
+  if ($("wkday").hidden) return;
+  $("wkday").hidden = true;
+  const from = wkDayOpen && wkDayOpen.from; wkDayOpen = null;
+  if (!keepFocus && from && from.isConnected) from.focus();
+}
+$("wkday-close").addEventListener("click", () => closeWkDay());
+$("wkday").addEventListener("click", (e) => { if (e.target === $("wkday")) closeWkDay(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("wkday").hidden) closeWkDay(); });
+$("wkday-edit").addEventListener("click", async () => {
+  const d = wkDayOpen && wkDayOpen.d; if (!d) return;
+  closeWkDay(true);
+  show("body"); wkReturn = "plan";
+  await goto(d);
+  paintWorkout();
+  requestAnimationFrame(() => document.querySelector("#view-day .wk").scrollIntoView({ block: "start" }));
+});
+$("wkday-save").addEventListener("click", async () => {
+  const d = wkDayOpen && wkDayOpen.d; if (!d || trialRefuse()) return;
+  const next = weekPlan().slice(); next[parse(d).getDay()] = $("wkday-plan").value;
+  await savePlan(cleanWeekPlan(next, wkAll(), DEFAULT_PLAN), "已儲存課表 ✓");
+  const done = $("wk-plan-msg").textContent;
+  openWkDay(d, document.querySelector('#wk-week [data-d="' + d + '"]')); // renderPlan() redrew the cells
+  $("wkday-msg").textContent = done; $("wkday-msg").hidden = false;
+});
+$("wk-return").addEventListener("click", async () => { wkReturn = null; await goto(ymd(new Date())); show("plan"); });

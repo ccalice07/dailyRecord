@@ -163,6 +163,19 @@
       <div class="aiask-btns"><button class="btn" id="aiask-no" type="button">先不要</button><button class="btn primary" id="aiask-yes" type="button">同意並繼續</button></div>
     </div>
   </div>
+  <!-- 運動計畫: one day of the week (js/workout.js openWkDay): what was done, or what is planned for a day still to come -->
+  <div class="aiask" id="wkday" role="dialog" aria-modal="true" aria-labelledby="wkday-h" hidden>
+    <div class="aiask-box wkday-box">
+      <h2 id="wkday-h"></h2>
+      <div class="wkday-body" id="wkday-body"></div>
+      <div class="wkday-plan" id="wkday-planrow" hidden>
+        <label class="f">改這天的課表<select id="wkday-plan"></select></label>
+        <p class="fieldlabel" id="wkday-plan-note"></p>
+        <p class="fieldlabel" id="wkday-msg" role="status" hidden></p>
+      </div>
+      <div class="aiask-btns"><button class="btn" id="wkday-close" type="button">關閉</button><button class="btn primary" id="wkday-edit" type="button">修改</button><button class="btn primary" id="wkday-save" type="button" hidden>儲存課表</button></div>
+    </div>
+  </div>
   <!-- 登入／註冊 (js/signin.js): only on the self-hosted copy with a Firebase project (js/firebase-config.js). -->
   <div class="aiask" id="signin" role="dialog" aria-modal="true" aria-labelledby="signin-h" hidden>
     <form class="aiask-box signin-box" id="signin-form" novalidate>
@@ -357,7 +370,8 @@
         <label class="f">運動（分鐘）<input type="number" id="exercise" min="0" max="600" inputmode="numeric" placeholder="0"></label>
       </div>
       <div class="wk">
-        <div class="fieldlabel">今天的訓練</div>
+        <button class="btn wk-return" id="wk-return" type="button" hidden>← 回運動計畫</button>
+        <div class="fieldlabel" id="wk-label">今天的訓練</div>
         <div class="chips wk-chips" id="wk-type"></div>
         <p class="wk-hint" id="wk-hint"></p>
         <div class="wk-sets" id="wk-sets" hidden></div>

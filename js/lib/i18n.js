@@ -4,6 +4,11 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "← 回運動計畫": "← Back to workout plan",
+  "這天的訓練": "That day's workout",
+  "改這天的課表": "Change this day's plan",
+  "去記錄": "Log it",
+  "這天還沒有運動紀錄。": "No workout logged this day.",
   "＋課表": "+ Plan",
   "自訂訓練項目": "Custom workouts", "新增、刪除、改名，或調整每個課表的動作": "Add, delete, rename, or change each workout's exercises",
   "＋ 新增訓練項目": "+ Add workout", "＋ 新增動作": "+ Add exercise", "取消修改": "Discard changes", "還沒儲存": "Not saved yet",
