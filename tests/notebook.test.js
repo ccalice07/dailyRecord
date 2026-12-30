@@ -43,7 +43,7 @@ const idbCount = (p) => p.evaluate(() => new Promise((res) => { const r = indexe
     // the notebook
     await p.click('.nb-link'); await p.waitForTimeout(500);
     check(await p.isVisible('#view-nb') && await p.innerText('#pagename') === '美食手帳', 'opens 美食手帳');
-    const st = await p.$$eval('#nb-items .nb-st', (x) => x.map((e) => [e.querySelector('.nb-name').textContent, e.querySelector('.nb-k').textContent, !!e.querySelector('img[src^="blob:"]')]));
+    const st = await p.$$eval('#nb-board .nb-st', (x) => x.map((e) => [e.querySelector('.nb-name').textContent, e.querySelector('.nb-k').textContent, !!e.querySelector('img[src^="blob:"]')]));
     check(st.length === 2 && st[0][0] === '草莓' && st[0][2] && st[1][0] === '雞腿便當' && !st[1][2], 'stickers in time order, photo one is a picture: ' + JSON.stringify(st));
     check(/^\d+ kcal$/.test(await p.innerText('#nb-kcal')), 'kcal heading without a goal: ' + await p.innerText('#nb-kcal'));
     check((await p.innerText('#nb-count')).startsWith('已收集 1 張美食貼紙 · 這週 1 張'), 'collection count: ' + await p.innerText('#nb-count'));
@@ -54,18 +54,18 @@ const idbCount = (p) => p.evaluate(() => new Promise((res) => { const r = indexe
     if (scheme === 'light') {
       // yesterday: photo from another phone
       await p.click('#nb-week [data-d="2026-12-29"]'); await p.waitForTimeout(300);
-      const y = await p.$$eval('#nb-items .nb-st', (x) => x.map((e) => e.querySelector('.nb-name').textContent));
+      const y = await p.$$eval('#nb-board .nb-st', (x) => x.map((e) => e.querySelector('.nb-name').textContent));
       check(JSON.stringify(y) === '["中杯無糖豆漿","餛飩湯"]', 'yesterday in time order: ' + y);
-      check(await p.$eval('#nb-items .nb-st >> nth=1', (e) => e.dataset.away === '1').catch(async () => (await p.$$eval('#nb-items .nb-st', (x) => x[1].dataset.away)) === '1'), 'missing photo falls back to a text sticker');
-      await p.click('#nb-items .nb-st >> nth=1'); await p.waitForTimeout(200);
+      check(await p.$eval('#nb-board .nb-st >> nth=1', (e) => e.dataset.away === '1').catch(async () => (await p.$$eval('#nb-board .nb-st', (x) => x[1].dataset.away)) === '1'), 'missing photo falls back to a text sticker');
+      await p.click('#nb-board .nb-st >> nth=1'); await p.waitForTimeout(200);
       check(await p.isVisible('#nbbig') && await p.isVisible('#nbbig-away') && (await p.innerText('#nbbig-meta')).includes('約 415 大卡'), 'big view says the photo is on the other phone');
       await p.click('#nbbig-edit'); await p.waitForTimeout(200);
       check(await p.isVisible('#view-day') && await p.evaluate(() => cur) === '2026-12-29' && await p.evaluate(() => page) === 'food', '到飲食頁修改 opens that day');
       // previous week, empty day
       await p.evaluate(() => show('nb')); await p.click('#nb-prev'); await p.waitForTimeout(200);
-      check(await p.getAttribute('#nb-week .nb-day >> nth=0', 'data-d') === '2026-12-21' && (await p.innerText('#nb-items')).includes('這天沒有飲食記錄'), '‹ previous week');
+      check(await p.getAttribute('#nb-week .nb-day >> nth=0', 'data-d') === '2026-12-21' && (await p.innerText('#nb-board')).includes('這天沒有飲食記錄'), '‹ previous week');
       // calorie goal
-      await p.evaluate(async () => { profile.kcalGoal = 1800; await setMeta('profile', profile); show('nb'); });
+      await p.evaluate(async () => { profile.kcalGoal = 1800; await setMeta('profile', profile); await goto('2026-12-30'); show('nb'); });
       await p.waitForTimeout(200);
       check((await p.innerText('#nb-kcal')).includes('/ 1800'), 'goal shows in the heading');
       check(await p.$eval('#nb-week [data-d="2026-12-30"] .nb-ring-fg', (c) => !!c.getAttribute('stroke-dasharray')), 'ring drawn for today');
@@ -101,7 +101,7 @@ const idbCount = (p) => p.evaluate(() => new Promise((res) => { const r = indexe
     await p.fill('#m-food', '草莓'); await p.click('#m-add'); await p.waitForTimeout(200);
     check(await p.evaluate(() => draft.meals.length === 1 && !draft.meals[0].photo), 'blocked: the meal is still added');
     await p.evaluate(() => show('nb')); await p.waitForTimeout(300);
-    check((await p.innerText('#nb-count')).includes('不能存照片') && (await p.$$('#nb-items .nb-st')).length === 1, 'blocked: notebook shows a text sticker');
+    check((await p.innerText('#nb-count')).includes('不能存照片') && (await p.$$('#nb-board .nb-st')).length === 1, 'blocked: notebook shows a text sticker');
     check(!errs.length, 'blocked: no page errors ' + errs.join(' | '));
     await ctx.close();
   }
