@@ -208,7 +208,7 @@ export const EN = {
   "健康聲明": "Health disclaimer", "：健康日誌幫你記錄睡眠、飲食和身體狀況。營養、週期和各種建議都是估計值，": ": Health Journal helps you log your sleep, meals and body. Nutrition, cycle and all advice are estimates and ",
   "不是醫療建議": "not medical advice", "，不能取代醫師的診斷或治療；身體不舒服請就醫。": ". They can't replace a doctor's diagnosis or treatment; if you feel unwell, see a doctor.",
   "美食手帳的照片": "Food journal photos",
-  "：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。": ": photos taken with 📷 Add photo are shrunk and kept on this phone only. They are not uploaded, synced, backed up or sent to AI. They are deleted with the meal or with Delete all data, and are lost if you change phones or clear browser data.",
+  "：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。手帳上寫的便條、小貼紙和筆跡跟著紀錄同步、放進備份，不會送給 AI。": ": photos taken with 📷 Add photo are shrunk and kept on this phone only. They are not uploaded, synced, backed up or sent to AI. They are deleted with the meal or with Delete all data, and are lost if you change phones or clear browser data. Notes, small stickers and drawings in the journal sync and are backed up with your records, and are not sent to AI.",
   "估算營養：餐別和你寫的餐點文字。": "Estimate nutrition: the meal type and the text you wrote.",
   "拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。": "Estimate from a photo, InBody: that photo (shrunk first) and your note. The photo is not saved in your records.",
   "AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別": "AI advice: the last 7 days of records, your goals (sleep, water, protein, weight, weekly exercise days, lose fat / build muscle / stay healthy), height, age range, sex",
