@@ -170,6 +170,7 @@ function paintStampRow() { $("stamplast").parentElement.classList.toggle("off", 
 function paintOpen(v) {
   $("stamp-bed").querySelector("small").textContent = v ? "計時中，從 " + hhmm(new Date(v)) + " 開始" : "開始計時";
   $("stamp-wake").querySelector("small").textContent = v ? "結束這段睡眠" : "按「我要睡了」後才能用";
+  $("stamp-wake").classList.toggle("wait", !v); // quiet until there is a bedtime to end; still tappable (it explains what to do)
   $("stamp-cancel").hidden = !v; paintStampRow();
   openStart = v || null; paintHome();
 }

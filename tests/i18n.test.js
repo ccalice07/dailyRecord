@@ -25,5 +25,17 @@ const { page, check, menuGo, local } = require('./helpers');
   check((await p.textContent('#savemsg')).includes('Saved'), 'dynamic status translated: ' + await p.textContent('#savemsg'));
   await p.click('#menubtn'); await p.click('[data-lang-set="zh"]'); await p.waitForTimeout(800);
   check((await p.innerText('h1')).startsWith('健康日誌'), 'back to Chinese');
+  // A new English reader must not be asked to agree to Chinese text: no Chinese left in the terms or on 首頁.
+  { const c2 = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await c2.addInitScript(() => localStorage.setItem('dailyRecord.lang', 'en'));
+    const q = await c2.newPage(); await q.clock.setFixedTime(new Date(2026, 10, 20, 17, 0)); await q.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
+    const left = (sel) => q.evaluate((s) => { const w = document.createTreeWalker(document.querySelector(s), NodeFilter.SHOW_TEXT), out = []; let n;
+      while ((n = w.nextNode())) if (/[\u4e00-\u9fff]/.test(n.nodeValue) && !n.parentElement.closest('[translate="no"], script, style, textarea, option')) out.push(n.nodeValue.trim().slice(0, 40)); return out; }, sel);
+    await q.goto(page({ terms: true })); await require('./helpers').ready(q);
+    const terms = await left('#terms'); check(!terms.length, 'terms fully in English: ' + terms.join(' | '));
+    await q.click('#terms-ok'); await q.waitForTimeout(300);
+    check(await q.isVisible('#water-nudge') && await q.isVisible('#sex-ask'), 'home prompts shown');
+    const home = [...await left('#water-nudge'), ...await left('#sex-ask'), ...await left('#todo-label')]; check(!home.length, 'home prompts in English: ' + home.join(' | '));
+    await c2.close(); }
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
 })();

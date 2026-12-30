@@ -46,8 +46,7 @@ function renderReport() {
   const box = $("rp-table"); box.innerHTML = "";
   let group = "";
   RP_ROWS.filter((r) => r[2] !== "period" || cycleOn()).forEach(([g, label, k, dec, unit, better]) => {
-    const v = s[k]; if (v == null || (v === 0 && !["strength", "exMin", "active"].includes(k))) return;
-    if (k === "exMin" && v === 0 && s.strength === 0) return;
+    const v = s[k]; if (v == null || (v === 0 && !["strength", "active"].includes(k))) return; // 運動總時間 0 only means no minutes were filled in
     if (g !== group) { const h = document.createElement("div"); h.className = "rp-group"; h.textContent = g; box.appendChild(h); group = g; }
     const row = document.createElement("div"); row.className = "rp-row";
     const a = document.createElement("span"); a.textContent = label;
