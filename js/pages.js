@@ -67,6 +67,7 @@ document.querySelectorAll("[data-lang-set]").forEach((b) => b.addEventListener("
   if (b.dataset.langSet === uiLang) return;
   try { localStorage.setItem("dailyRecord.lang", b.dataset.langSet); } catch (e) { reportError("saveLang", e, "語言設定沒存起來"); return; }
   if (dirty) await flushSave();
+  if (DEMO) location.hash = DEMO_FEMALE ? "demo" : "demo-m"; // js/boot.js took it off the address; without it the reload leaves the demo
   location.reload();
 }));
 
@@ -142,7 +143,7 @@ function closeMenu() {
 $("menubtn").addEventListener("click", (e) => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); });
 document.addEventListener("click", (e) => {
   const go = e.target.closest("[data-go]");
-  if (go) { show(go.dataset.go); if (go.dataset.go === "ai") autoAdvice(); return; }
+  if (go) { hideToast(); show(go.dataset.go); if (go.dataset.go === "ai") autoAdvice(); return; }
   if (!$("menu").hidden && !e.target.closest("#menu")) closeMenu();
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { closeMenu(); $("menubtn").focus(); } });
@@ -425,8 +426,9 @@ function renderPast() {
   const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
   if (!all.length) {
     const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
-    p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫後（會自動儲存），就會出現在這裡。";
-    list.appendChild(p); $("past-more").hidden = true; return;
+    p.textContent = "還沒有" + name + "的紀錄。填寫後會自動儲存，並出現在這裡。";
+    const go = elt("button", { type: "button", className: "btn primary", id: "past-go", textContent: "去記" + name }); go.dataset.go = pastCat;
+    list.append(p, go); $("past-more").hidden = true; return;
   }
   const older = all.length - PAST_RECENT;
   all.slice(0, PAST_RECENT).forEach((k) => list.appendChild(pastCard(k, "past")));

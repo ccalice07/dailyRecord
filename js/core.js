@@ -67,8 +67,10 @@ function paintQuiet() {
 }
 function toast(msg) {
   const t = document.getElementById("toast"); if (!t) return;
-  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 5000);
 }
+// Also called when the user moves to another page: the message is about the page they left and covers buttons.
+function hideToast() { const t = document.getElementById("toast"); if (t) t.hidden = true; }
 
 // ---------- local fallback ----------
 // One localStorage key per day (dailyRecord.day.YYYY-MM-DD), so a save rewrites only the days that changed

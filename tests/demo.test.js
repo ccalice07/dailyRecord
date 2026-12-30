@@ -27,6 +27,17 @@ const { page, check, menuGo, local } = require('./helpers');
   check(stored.length === 0, 'nothing written to storage: ' + stored.join(','));
   check(!dbUsed, 'real account never opened');
   check(await p.evaluate(() => localStorage.getItem('dailyRecord._schema')) === JSON.stringify({ v: 1 }) && await p.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('dailyRecord.day.'))), 'stored data unchanged');
+  // the body composition card and the nutrition totals read these fields; other names show up as blanks and zeros
+  check(await p.evaluate(() => demoMeta(true)._inbody.entries.every((e) => e.smm > 0 && e.fatMass > 0 && e.pbf > 0)), 'demo body composition uses the field names the app reads');
+  check(await p.evaluate(() => [...days.values()].every((d) => d.meals.every((m) => m.nut.fiber > 0 && m.nut.sodium > 0))), 'demo meals have fiber and sodium');
+  // switching the language reloads the page and must stay in the demo, male version included
+  for (const [hash, sex] of [['#demo', 'f'], ['#demo-m', 'm']]) {
+    const q = await ctx.newPage(); await q.route('**/*', (r) => local(r.request().url()) ? r.continue() : r.abort());
+    await q.goto(PAGE + hash); await require('./helpers').ready(q);
+    await q.click('#menubtn'); await Promise.all([q.waitForEvent('load'), q.click('[data-lang-set="en"]')]); await require('./helpers').ready(q);
+    check(await q.isVisible('#demobar') && await q.evaluate(() => days.size === 60 && profile.sex) === sex, hash + ' stays in the demo after switching language');
+    await q.evaluate(() => localStorage.removeItem('dailyRecord.lang')); await q.close();
+  }
   await p.click('#demo-exit'); await p.waitForTimeout(600);
   check(!(await p.isVisible('#demobar')) && await p.evaluate(() => days.size) === 0, 'leaving demo returns to the empty journal');
   console.log('errs', errs); check(!errs.length, 'no page errors'); await b.close();
