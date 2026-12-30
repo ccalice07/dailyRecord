@@ -4,6 +4,8 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "← 回更早的記錄": "← Back to earlier records",
+  "← 回過往記錄": "← Back to past records",
   "查看更早的記錄": "See earlier records",
   "更早的記錄": "Earlier records",
   "今天的提醒": "Today's reminders",

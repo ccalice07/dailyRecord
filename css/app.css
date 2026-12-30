@@ -642,4 +642,9 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .cycle-body .tip.mine { grid-template-columns: 1fr; gap: 2px; }
 .cycle-body .tip.mine b { white-space: normal; font-size: 13px; }
 .cy-back { justify-self: start; min-height: 40px; }
-.past-older-h { margin: 18px 2px 2px; font-size: 14px; color: var(--muted); font-weight: 600; }
+#view-older { display: grid; }
+.older-h { margin: 4px 2px 6px; font-size: 18px; }
+.older-month { margin: 16px 2px 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+#olderlist .older-month:first-child { margin-top: 4px; }
+.older-return { display: block; margin: 0 0 10px; }
+.older-return[hidden] { display: none; }

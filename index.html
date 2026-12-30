@@ -211,6 +211,7 @@
   </section>
 
   <main id="view-day" data-show="home">
+    <button class="btn wk-return older-return" id="older-return" type="button" hidden>← 回更早的記錄</button>
     <!-- Icon home (js/launcher.js): profile strip, then the features grouped in 4-column grids. Each icon opens an
          existing page (data-go), optionally scrolled to one card on it (data-jump) or a 過往記錄 tab (data-pastcat). -->
     <section class="profile" data-page="home" aria-label="個人資訊">
@@ -688,7 +689,14 @@
     </section>
     </div>
     <div class="daylist" id="pastlist"></div>
-    <button type="button" class="btn ghost past-more" id="past-more" aria-controls="pastlist" aria-expanded="false" hidden>查看更早的記錄</button>
+    <button type="button" class="btn ghost past-more" id="past-more" hidden>查看更早的記錄</button>
+  </main>
+
+  <!-- 更早的記錄: days older than the 7 on 過往記錄, same category, grouped by month (js/pages.js renderOlder) -->
+  <main id="view-older" hidden>
+    <button class="btn wk-return" id="older-back" type="button">← 回過往記錄</button>
+    <h2 class="older-h" id="older-h">更早的記錄</h2>
+    <div class="daylist" id="olderlist"></div>
   </main>
 </div>
 

@@ -1,4 +1,4 @@
-// 過往記錄: only the latest 7 days by default; 「查看更早的記錄」 expands the rest in place and collapses again.
+// 過往記錄: only the latest 7 days; 「查看更早的記錄」 opens 更早的記錄, a page of the older days grouped by month.
 const { chromium } = require('playwright');
 const H = require('./helpers');
 const { check, ready } = H;
@@ -20,27 +20,35 @@ const { check, ready } = H;
   const n = () => p.$$eval('#pastlist .day', (x) => x.length);
   check(await n() === 7, '7 days by default (got ' + await n() + ')');
   check((await p.innerText('#pastlist .day >> nth=0')).includes('12 月 30 日'), 'newest first');
-  check(await p.innerText('#past-more') === '查看更早的記錄（還有 13 天）' && await p.getAttribute('#past-more', 'aria-expanded') === 'false', 'button says how many more');
-  check(!(await p.$('#past-older-h')), 'no older heading before expanding');
+  check(await p.innerText('#past-more') === '查看更早的記錄（還有 13 天）', 'button says how many more');
   await p.click('#past-more'); await p.waitForTimeout(150);
-  check(await n() === 20, 'expanded: all 20 days');
-  check((await p.innerText('#past-older-h')).includes('更早的記錄（13 天）'), 'heading between recent and older');
-  check(await p.evaluate(() => { const h = document.getElementById('past-older-h'); return h.previousElementSibling.matches('.day:not(.older)') && h.nextElementSibling.matches('.day.older'); }), 'heading sits after the 7th day');
-  check(await p.evaluate(() => document.activeElement.matches('#pastlist .day.older')), 'focus moves to the first older day');
-  check(await p.innerText('#past-more') === '收起，只看最近 7 天' && await p.getAttribute('#past-more', 'aria-expanded') === 'true', 'button now collapses');
+  check(await p.isVisible('#view-older') && await p.isHidden('#view-past'), 'opens the 更早的記錄 page');
+  check(await p.innerText('#pagename') === '更早的記錄' && await p.innerText('#older-h') === '更早的身體狀況記錄（13 天）', 'title and heading name the category and count');
+  check(await p.getAttribute('#tabbar [data-go="past"]', 'aria-current') === 'page', 'bottom bar still marks 過往記錄');
+  const ol = await p.$$eval('#olderlist > *', (x) => x.map((e) => e.matches('.older-month') ? e.textContent : e.dataset.d));
+  check(ol.length === 15 && ol[0] === '2026 年 12 月' && ol[1] === '2026-12-16' && ol.includes('2026 年 11 月') && ol[ol.length - 1] === '2026-11-22', 'older days grouped by month: ' + ol.join(','));
   await p.screenshot({ path: 'pastmore.png' });
-  await p.click('#past-more'); await p.waitForTimeout(150);
-  check(await n() === 7 && await p.evaluate(() => document.activeElement.id) === 'past-more', 'collapsed back to 7, focus on the button');
-  // expand, then re-render (e.g. after a save) keeps it expanded; switching category resets to 7
-  await p.click('#past-more'); await p.evaluate(() => renderPast());
-  check(await n() === 20, 'stays expanded on re-render');
+  // open an older day, then come back to the same place
+  await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(100);
+  const y0 = await p.evaluate(() => scrollY);
+  await p.click('#olderlist .day[data-d="2026-11-30"]'); await p.waitForTimeout(200);
+  check(await p.isHidden('#view-older') && await p.evaluate(() => cur) === '2026-11-30' && await p.isVisible('#older-return'), 'older day opens, with ← 回更早的記錄');
+  await p.click('#older-return'); await p.waitForTimeout(200);
+  check(await p.isVisible('#view-older') && Math.abs(await p.evaluate(() => scrollY) - y0) < 5 && await p.evaluate(() => document.activeElement.dataset.d) === '2026-11-30', 'back: same scroll position, focus on that day');
+  await p.click('#olderlist .day[data-d="2026-11-30"]'); await p.waitForTimeout(200);
+  await p.goBack(); await p.waitForTimeout(250);
+  check(await p.isVisible('#view-older'), 'phone back also returns to 更早的記錄');
+  await p.goBack(); await p.waitForTimeout(250);
+  check(await p.isVisible('#view-past'), 'back again: 過往記錄');
+  await p.click('#past-more'); await p.click('#older-back'); await p.waitForTimeout(150);
+  check(await p.isVisible('#view-past') && await p.$$eval('#pastlist .day', (x) => x.length) === 7, '← 回過往記錄');
+  // way back disappears once you go somewhere else
+  await p.click('#past-more'); await p.click('#olderlist .day >> nth=0'); await p.click('#tabbar [data-go="home"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => show('body')); check(await p.isHidden('#older-return'), 'way back gone after leaving');
+  await p.evaluate(() => show('past')); await p.waitForTimeout(100);
   await p.click('[data-past="sleep"]'); await p.waitForTimeout(100);
   check(await n() === 1 && await p.isHidden('#past-more'), 'sleep: 1 day, no button');
-  await p.click('[data-past="body"]'); await p.waitForTimeout(100);
-  check(await n() === 7, 'switching category resets to 7');
-  // tapping an older day still opens it
-  await p.click('#past-more'); await p.click('#pastlist .day.older >> nth=0'); await p.waitForTimeout(200);
-  check(await p.inputValue('#date').then((v) => v === '2026-12-16' || v === '12/16/2026' || v.includes('2026')) && await p.isHidden('#view-past'), 'older day opens');
+  await p.click('[data-past="body"]');
   check(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

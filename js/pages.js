@@ -71,10 +71,10 @@ document.querySelectorAll("[data-lang-set]").forEach((b) => b.addEventListener("
 }));
 
 // ---------- pages: home, sleep, food, body, hist (☰ menu) ----------
-const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", hist: "週報", set: "目標與設定" };
-const VIEWS = { hist: "view-hist", past: "view-past", ai: "view-ai", plan: "view-plan", set: "view-set" };
+const PAGES = { home: "", sleep: "睡眠", food: "飲食", body: "身體狀況", plan: "運動計畫", ai: "AI 建議", past: "過往記錄", older: "更早的記錄", hist: "週報", set: "目標與設定" };
+const VIEWS = { hist: "view-hist", past: "view-past", older: "view-older", ai: "view-ai", plan: "view-plan", set: "view-set" };
 let page = "home";
-const HISTORY_PAGES = ["past", "hist", "plan", "body"];
+const HISTORY_PAGES = ["past", "older", "hist", "plan", "body"];
 let historyStale = false, homeQueued = false;
 // Phone back button (Android 返回鍵, iPhone swipe back): pages here are sections of one document, so without this
 // "back" leaves the app. One guard entry in the browser history (same address, so no hashchange) turns it into
@@ -89,6 +89,8 @@ window.addEventListener("popstate", () => {
     if (!$("menu").hidden) { closeMenu(); if (page !== "home") armBack(); }
     else if (!$("wkday").hidden) { closeWkDay(); if (page !== "home") armBack(); }
     else if (page === "body" && wkReturn === "plan") { wkReturn = null; goto(ymd(new Date())); show("plan"); }
+    else if (pastReturn && page === pastCat) backToOlder();
+    else if (page === "older") show("past");
     else if (page !== "home") show("home");
   } finally { backPopping = false; }
 });
@@ -97,6 +99,8 @@ function show(p, keepScroll) {
   // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
   // so screen readers announce the page change. Not on first load.
   const byUser = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-go], #menu, .tile"));
+  if (p !== pastCat) pastReturn = null; // a day opened from 更早的記錄: back returns there until you go elsewhere
+  $("older-return").hidden = !pastReturn;
   if (p !== "body") wkReturn = null; // 運動計畫 → 修改 → 身體狀況 shows a way back only until you go elsewhere
   page = p; const hist = p === "hist", past = p === "past", off = p in VIEWS;
   $("view-day").dataset.show = p;
@@ -110,6 +114,7 @@ function show(p, keepScroll) {
   if (HISTORY_PAGES.includes(p) && (historyStale || hist || p === "plan")) renderHistory();
   if (p === "home") paintHome();
   if (past) renderPast();
+  if (p === "older") renderOlder();
   if (p === "set") paintSettings();
   if (p === "body") renderPattern();
   closeMenu();
@@ -224,21 +229,23 @@ function paintHome() {
 function paintTotop() { $("totop").hidden = Object.values(VIEWS).every((id) => $(id).hidden) || window.scrollY < 400; }
 
 // ---------- 過往記錄: one category at a time ----------
-// The list shows the latest PAST_RECENT days; 「查看更早的記錄」 expands every older one in place (pastAll).
+// The list shows the latest PAST_RECENT days; 「查看更早的記錄」 opens 更早的記錄 (page "older") with the rest.
+// pastReturn: a day opened from 更早的記錄, so back returns there at the same scroll position.
 const PAST_RECENT = 7;
-let pastCat = "sleep", pastAll = false;
+let pastCat = "sleep", pastReturn = null;
 try { pastCat = localStorage.getItem("dailyRecord.pastCat") || "sleep"; } catch (e) { reportError("readPastCat", e); }
 document.querySelectorAll("[data-past]").forEach((b) => b.addEventListener("click", () => {
-  pastCat = b.dataset.past; pastAll = false;
+  pastCat = b.dataset.past;
   try { localStorage.setItem("dailyRecord.pastCat", pastCat); } catch (e) { reportError("savePastCat", e); }
   renderPast();
 }));
-$("past-more").addEventListener("click", () => {
-  pastAll = !pastAll; renderPast();
-  // expanding: move focus to the first older day; collapsing: back to the button, which stays below the 7 recent days
-  const t = pastAll ? document.querySelector("#pastlist .day.older") : $("past-more");
-  if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
-});
+$("past-more").addEventListener("click", () => show("older"));
+$("older-back").addEventListener("click", () => show("past"));
+$("older-return").addEventListener("click", () => backToOlder());
+function backToOlder() {
+  const r = pastReturn; pastReturn = null; show("older", true); window.scrollTo(0, r.y);
+  const c = document.querySelector('#olderlist .day[data-d="' + r.d + '"]'); if (c) c.focus({ preventScroll: true });
+}
 function pastHas(r, cat) {
   if (cat === "sleep") { const s = r.sleep || {}; return sleepMin(s) != null || !!s.nap || !!s.quality || !!s.note || s.wakeups != null; }
   if (cat === "food") return (r.meals || []).length > 0 || !!r.water;
@@ -320,48 +327,10 @@ function renderPattern() {
   }
   box.replaceChildren(...out); box.hidden = false;
 }
-function renderPast() {
-  if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
-  document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
-  document.querySelectorAll(".past-extra").forEach((x) => { x.hidden = x.dataset.cat !== pastCat; });
-  $("view-past").classList.toggle("nochart", ![...document.querySelectorAll("#view-past > .past-extra")].some((x) => !x.hidden));
-  const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat));
-  const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
-  const stat = (v, label) => elt("div", { className: "stat" }, elt("span", { className: "num" }, v), elt("span", null, label));
-  const note = (...kids) => elt("p", { className: "past-note" }, kids);
-  let st = [];
-  if (pastCat === "sleep") {
-    const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
-    // bedtimes before 18:00 count as after midnight (01:00 → 25:00) so averaging works across midnight
-    const beds = recent.map((r) => (r.sleep || {}).bed).filter((b) => /^\d{2}:\d{2}$/.test(b || "")).map((b) => { const [h, mi] = b.split(":").map(Number); return (h < 18 ? h + 24 : h) * 60 + mi; });
-    const bedMean = beds.length ? mean(beds) : null, sd = beds.length >= 3 ? Math.sqrt(mean(beds.map((x) => (x - bedMean) ** 2))) : null;
-    const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
-    st = [stat(ms.length ? (mean(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）"), stat(bedMean != null ? fmt(bedMean) : "—", "平均上床時間"), stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）")];
-    const dbt = sleepDebt(ymd(new Date()));
-    if (dbt && dbt.nights >= 2) st.push(dbt.min > 30 ? note("😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 ", elt("b", null, (dbt.min / 60).toFixed(1) + " 小時"), "。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。") : note("😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍"));
-    if (sd != null) st.push(note(sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。"));
-  } else if (pastCat === "food") {
-    const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
-    st = [stat(ks.length ? Math.round(mean(ks)) : "—", "近 30 天平均熱量（大卡）"), stat(ws.length ? mean(ws).toFixed(1) : "—", "平均喝水（杯）"), stat(all.length, "有記錄的天數")];
-  } else {
-    const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
-    const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
-    st = [stat(ws.length ? ws[0] : "—", "最近體重（kg）"), stat(mo.length ? mean(mo).toFixed(1) : "—", "近 30 天平均心情（/5）"), stat(ex, "近 30 天運動天數")];
-    st.push(...moodLinks().map((kids) => note(kids)));
-  }
-  $("past-stats").replaceChildren(...st);
-  const list = $("pastlist"); list.innerHTML = "";
-  const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
-  if (!all.length) {
-    const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
-    p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫後（會自動儲存），就會出現在這裡。";
-    list.appendChild(p); $("past-more").hidden = true; return;
-  }
-  const older = all.length - PAST_RECENT;
-  all.slice(0, pastAll ? all.length : PAST_RECENT).forEach((k, i) => {
-    if (i === PAST_RECENT) list.appendChild(elt("h3", { className: "past-older-h", id: "past-older-h" }, "更早的記錄（" + older + " 天）"));
+// One day's card in 過往記錄 or 更早的記錄 (from: the page to come back to with ← back).
+function pastCard(k, from) {
     const r = days.get(k), d = parse(k);
-    const b = document.createElement("button"); b.type = "button"; b.className = "day" + (i >= PAST_RECENT ? " older" : "");
+    const b = document.createElement("button"); b.type = "button"; b.className = "day"; b.dataset.d = k;
     const top = document.createElement("div"); top.className = "top";
     const l = document.createElement("span"); l.textContent = (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + WEEK[d.getDay()];
     const rr = document.createElement("span"); rr.className = "fieldlabel"; rr.textContent = "查看 ›";
@@ -402,12 +371,64 @@ function renderPast() {
     b.append(top);
     if (pills.children.length) b.append(pills);
     if (lines.children.length) b.append(lines);
-    b.addEventListener("click", () => { goto(k); show(pastCat); });
-    list.appendChild(b);
+    b.addEventListener("click", () => { pastReturn = from === "older" ? { y: window.scrollY, d: k } : null; goto(k); show(pastCat); });
+    return b;
+}
+// 更早的記錄: every day older than the 7 on 過往記錄, for the current category, grouped by month.
+function renderOlder() {
+  const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat)).slice(PAST_RECENT);
+  const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
+  $("older-h").textContent = "更早的" + name + "記錄（" + all.length + " 天）";
+  const list = $("olderlist"), kids = []; let month = "";
+  if (!all.length) kids.push(elt("p", { className: "empty" }, "沒有更早的" + name + "記錄。"));
+  all.forEach((k) => {
+    const m = k.slice(0, 7);
+    if (m !== month) { month = m; kids.push(elt("h3", { className: "older-month" }, Number(m.slice(0, 4)) + " 年 " + Number(m.slice(5)) + " 月")); }
+    kids.push(pastCard(k, "older"));
   });
+  list.replaceChildren(...kids);
+}
+function renderPast() {
+  if (!["sleep", "food", "body"].includes(pastCat)) pastCat = "sleep";
+  document.querySelectorAll("[data-past]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.past === pastCat)));
+  document.querySelectorAll(".past-extra").forEach((x) => { x.hidden = x.dataset.cat !== pastCat; });
+  $("view-past").classList.toggle("nochart", ![...document.querySelectorAll("#view-past > .past-extra")].some((x) => !x.hidden));
+  const all = days.sortedKeys().slice().reverse().filter((k) => pastHas(days.get(k), pastCat));
+  const recent = all.filter((k) => diffDays(k, ymd(new Date())) < 30).map((k) => days.get(k));
+  const stat = (v, label) => elt("div", { className: "stat" }, elt("span", { className: "num" }, v), elt("span", null, label));
+  const note = (...kids) => elt("p", { className: "past-note" }, kids);
+  let st = [];
+  if (pastCat === "sleep") {
+    const ms = recent.map((r) => sleepMin(r.sleep)).filter((m) => m != null);
+    // bedtimes before 18:00 count as after midnight (01:00 → 25:00) so averaging works across midnight
+    const beds = recent.map((r) => (r.sleep || {}).bed).filter((b) => /^\d{2}:\d{2}$/.test(b || "")).map((b) => { const [h, mi] = b.split(":").map(Number); return (h < 18 ? h + 24 : h) * 60 + mi; });
+    const bedMean = beds.length ? mean(beds) : null, sd = beds.length >= 3 ? Math.sqrt(mean(beds.map((x) => (x - bedMean) ** 2))) : null;
+    const fmt = (x) => { const t = Math.round(x) % 1440; return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
+    st = [stat(ms.length ? (mean(ms) / 60).toFixed(1) : "—", "近 30 天平均睡眠（小時）"), stat(bedMean != null ? fmt(bedMean) : "—", "平均上床時間"), stat(sd != null ? "±" + Math.round(sd) : "—", "上床時間差（分）")];
+    const dbt = sleepDebt(ymd(new Date()));
+    if (dbt && dbt.nights >= 2) st.push(dbt.min > 30 ? note("😴 近 7 晚（" + dbt.nights + " 晚有記錄）比目標 " + sleepGoal() + " 小時少睡 ", elt("b", null, (dbt.min / 60).toFixed(1) + " 小時"), "。睡眠負債可以用幾天提早 30 分鐘上床慢慢還，不建議一次補眠太久。") : note("😴 近 7 晚整體睡眠足夠，沒有睡眠負債 👍"));
+    if (sd != null) st.push(note(sd < 30 ? "作息很規律 👍" : sd <= 60 ? "作息還可以，盡量每天固定時間上床。" : "每天上床時間差很多，這比少睡一點更影響精神，試著固定上床時間。"));
+  } else if (pastCat === "food") {
+    const ks = recent.map((r) => sumNut(r.meals)).filter(Boolean).map((n) => n.kcal), ws = recent.map((r) => r.water || 0).filter((w) => w > 0);
+    st = [stat(ks.length ? Math.round(mean(ks)) : "—", "近 30 天平均熱量（大卡）"), stat(ws.length ? mean(ws).toFixed(1) : "—", "平均喝水（杯）"), stat(all.length, "有記錄的天數")];
+  } else {
+    const ws = all.map((k) => (days.get(k).health || {}).weight).filter(Boolean), mo = recent.map((r) => (r.health || {}).mood).filter(Boolean);
+    const ex = recent.filter((r) => { const h = r.health || {}; return h.exercise || (h.workout && h.workout !== "rest"); }).length;
+    st = [stat(ws.length ? ws[0] : "—", "最近體重（kg）"), stat(mo.length ? mean(mo).toFixed(1) : "—", "近 30 天平均心情（/5）"), stat(ex, "近 30 天運動天數")];
+    st.push(...moodLinks().map((kids) => note(kids)));
+  }
+  $("past-stats").replaceChildren(...st);
+  const list = $("pastlist"); list.innerHTML = "";
+  const name = { sleep: "睡眠", food: "飲食", body: "身體狀況" }[pastCat];
+  if (!all.length) {
+    const p = document.createElement("p"); p.className = "empty"; p.style.marginTop = "14px";
+    p.textContent = "還沒有" + name + "的紀錄。從 ☰ 選單進入「" + name + "」頁填寫後（會自動儲存），就會出現在這裡。";
+    list.appendChild(p); $("past-more").hidden = true; return;
+  }
+  const older = all.length - PAST_RECENT;
+  all.slice(0, PAST_RECENT).forEach((k) => list.appendChild(pastCard(k, "past")));
   const more = $("past-more"); more.hidden = older <= 0;
-  more.textContent = pastAll ? "收起，只看最近 " + PAST_RECENT + " 天" : "查看更早的記錄（還有 " + older + " 天）";
-  more.setAttribute("aria-expanded", String(pastAll));
+  more.textContent = "查看更早的記錄（還有 " + older + " 天）";
 }
 window.addEventListener("scroll", paintTotop, { passive: true });
 $("totop").addEventListener("click", () => {
@@ -424,6 +445,7 @@ function renderHistory() {
   if (!HISTORY_PAGES.includes(page)) { historyStale = true; return; }
   historyStale = false;
   if (page === "past") renderPast();
+  if (page === "older") renderOlder();
   // These two live on single pages; show() draws them when that page opens.
   if (page === "plan") renderProgress();
   if (page === "body") renderPattern();

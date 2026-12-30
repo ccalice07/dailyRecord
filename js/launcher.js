@@ -11,7 +11,7 @@ document.addEventListener("click", (e) => {
   }
 });
 function paintTabbar() {
-  const p = document.body.dataset.page || "home";
+  let p = document.body.dataset.page || "home"; if (p === "older") p = "past"; // 更早的記錄 belongs to 過往記錄
   document.querySelectorAll("#tabbar [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));
 }
 // show() sets body[data-page]; follow it instead of changing show().
