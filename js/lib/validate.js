@@ -1,6 +1,7 @@
 // Validation for one day's record coming from outside (a pasted backup).
 // cleanDay(rec) returns { rec, dropped } with every field type-checked and size-limited, or null when the
 // record is unusable. Wrong-typed fields are dropped one by one, so a single bad field doesn't lose the day.
+import { DECOS, NOTE_COLORS, INK_COLORS, isInkStr, isNbId } from "./notebook.js";
 const MAX_STR = 2000, MAX_ARR = 100, MAX_BYTES = 64 * 1024;
 const str = (v) => typeof v === "string" && v.length <= MAX_STR;
 const num = (lo, hi) => (v) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
@@ -9,11 +10,19 @@ const prim = (v) => str(v) || (typeof v === "number" && Number.isFinite(v)) || t
 const obj = (shape, rest) => ({ obj: shape, rest });
 const arr = (item) => ({ arr: item });
 
+const nbId = isNbId;
 const SPEC = obj({
   date: str, updatedAt: str,
   sleep: obj({ bed: hhmm, wake: hhmm, quality: num(1, 5), wakeups: num(0, 50), nap: num(0, 1440), note: str,
     naps: arr(obj({ start: hhmm, end: hhmm, min: num(0, 1440) }, prim)) }, prim),
-  meals: arr(obj({ type: str, time: (v) => v === "" || hhmm(v), food: str, feel: str, nut: obj({}, prim), photo: (v) => typeof v === "string" && /^p[0-9a-z]{6,30}$/.test(v) }, prim)),
+  meals: arr(obj({ type: str, time: (v) => v === "" || hhmm(v), food: str, feel: str, nut: obj({}, prim), photo: (v) => typeof v === "string" && /^p[0-9a-z]{6,30}$/.test(v),
+    nx: num(0, 1000), ny: num(0, 20000) }, prim)),
+  // 美食手帳 (js/photos.js, js/lib/notebook.js): notes, small stickers and pen strokes on the day's page
+  nb: obj({
+    notes: arr(obj({ id: nbId, x: num(0, 1000), y: num(0, 20000), t: (v) => typeof v === "string" && v.length <= 300, c: (v) => NOTE_COLORS.includes(v) }, null)),
+    deco: arr(obj({ id: nbId, x: num(0, 1000), y: num(0, 20000), e: (v) => DECOS.includes(v) }, null)),
+    ink: arr(obj({ id: nbId, c: (v) => INK_COLORS.includes(v), w: num(2, 20), p: isInkStr }, null)),
+  }, null),
   water: num(0, 50), waterTimes: arr(hhmm),
   period: obj({ flow: num(0, 4), pain: num(0, 4) }, prim),
   health: obj({ mood: num(1, 5), energy: num(1, 5), weight: num(20, 300), exercise: num(0, 1440),
@@ -49,6 +58,12 @@ export function cleanDay(rec) {
   const dropped = [], out = clean(rec, SPEC, "day", dropped);
   // Items that lost their required field are not worth keeping (a meal without food, an exercise without a name).
   if (out && Array.isArray(out.meals)) out.meals = out.meals.filter((m) => m.food);
+  if (out && out.nb) {
+    const nb = out.nb;
+    if (nb.notes) nb.notes = nb.notes.filter((n) => n.id && n.x != null && n.y != null && typeof n.t === "string");
+    if (nb.deco) nb.deco = nb.deco.filter((d) => d.id && d.x != null && d.y != null && d.e);
+    if (nb.ink) nb.ink = nb.ink.filter((k) => k.id && k.c && k.w && k.p);
+  }
   if (out && out.health && Array.isArray(out.health.extra)) out.health.extra = out.health.extra.filter((e) => e.name);
   return out && Object.keys(out).some((k) => k !== "date" && k !== "updatedAt") ? { rec: out, dropped } : null;
 }

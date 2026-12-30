@@ -90,6 +90,7 @@ window.addEventListener("popstate", () => {
     if (!$("menu").hidden) { closeMenu(); if (page !== "home") armBack(); }
     else if (!$("wkday").hidden) { closeWkDay(); if (page !== "home") armBack(); }
     else if (!$("nbbig").hidden) { closeNbBig(); if (page !== "home") armBack(); }
+    else if (!$("nbnote").hidden) { closeNote(true); if (page !== "home") armBack(); }
     else if (page === "body" && wkReturn === "plan") { wkReturn = null; goto(ymd(new Date())); show("plan"); }
     else if (pastReturn && page === pastCat) backToOlder();
     else if (page === "older") show("past");
@@ -109,7 +110,7 @@ function show(p, keepScroll) {
   document.body.dataset.page = p; // lets css/app.css widen 過往記錄 and 週報 on large screens
   $("view-day").hidden = off; Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== p; }); $("datebar").hidden = off || p === "home"; // 首頁 always shows today
   if (p === "home" && cur !== ymd(new Date())) goto(ymd(new Date()));
-  if (off) $("savebar").hidden = true; else paintQuiet(); // js/core.js: routine save texts stay hidden
+  if (off && p !== "nb") $("savebar").hidden = true; else paintQuiet(); // 美食手帳 edits the day too: keep save/undo // js/core.js: routine save texts stay hidden
   $("pagename").textContent = PAGES[p];
   document.title = (PAGES[p] ? (translateText(PAGES[p], uiLang) || PAGES[p]) + (uiLang === "en" ? " · " : "・") : "") + (uiLang === "en" ? "Health Journal" : "健康日誌");
   document.querySelectorAll("#menu [data-go]").forEach((b) => b.setAttribute("aria-current", b.dataset.go === p ? "page" : "false"));

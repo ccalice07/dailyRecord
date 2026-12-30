@@ -27,6 +27,7 @@ function hideUndo() { clearTimeout(undoTimer); undoDraft = null; const u = $("un
 $("undo-btn").addEventListener("click", () => {
   if (!undoDraft || undoDate !== cur) { hideUndo(); return; }
   draft = undoDraft; hideUndo(); editingMeal = null; paintDraft(); markDirty();
+  if (page === "nb") renderNotebook();
   $("savemsg").textContent = "已復原，會自動儲存…";
 });
 function paintDate() {
@@ -63,8 +64,9 @@ function paintSave() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) flushSave(); });
 window.addEventListener("pagehide", () => { if (dirty) flushSave(); });
+const nbHas = (nb) => !!nb && ["notes", "deco", "ink"].some((k) => Array.isArray(nb[k]) && nb[k].length > 0); // 美食手帳
 function isEmpty(d) {
-  return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) &&
+  return !Object.keys(d.sleep).length && !d.meals.length && !(d.water > 0) && !nbHas(d.nb) &&
     !(d.period && (d.period.flow > 0 || d.period.pain > 0)) &&
     !Object.keys(d.health).some((k) => {
       const v = d.health[k];

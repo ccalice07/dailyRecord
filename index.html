@@ -97,7 +97,7 @@
         <div class="privacy-text">
           <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
           <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
-          <p><b>美食手帳的照片</b>：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。</p>
+          <p><b>美食手帳的照片</b>：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。手帳上寫的便條、小貼紙和筆跡跟著紀錄同步、放進備份，不會送給 AI。</p>
           <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields ai-only">
           <li>估算營養：餐別和你寫的餐點文字。</li>
@@ -177,6 +177,14 @@
         <p class="fieldlabel" id="wkday-msg" role="status" hidden></p>
       </div>
       <div class="aiask-btns"><button class="btn" id="wkday-close" type="button">關閉</button><button class="btn primary" id="wkday-edit" type="button">修改</button><button class="btn primary" id="wkday-save" type="button" hidden>儲存課表</button></div>
+    </div>
+  </div>
+  <div class="aiask" id="nbnote" role="dialog" aria-modal="true" aria-labelledby="nbnote-h" hidden>
+    <div class="aiask-box nbnote-box">
+      <h2 id="nbnote-h">寫一句</h2>
+      <label class="f">今天的日記、心情<textarea id="nbnote-t" maxlength="300" rows="4" placeholder="例如：今天的餛飩超好吃！"></textarea></label>
+      <div class="nbnote-cs" role="group" aria-label="便條顏色"><button type="button" class="c-y" data-c="y">黃</button><button type="button" class="c-p" data-c="p">粉</button><button type="button" class="c-b" data-c="b">藍</button><button type="button" class="c-w" data-c="w">無底色</button></div>
+      <div class="aiask-btns"><button class="btn" id="nbnote-del" type="button">刪除</button><button class="btn primary" id="nbnote-ok" type="button">完成</button></div>
     </div>
   </div>
   <div class="aiask" id="nbbig" role="dialog" aria-modal="true" aria-labelledby="nbbig-h" hidden>
@@ -725,10 +733,24 @@
     <section class="nb-paper" aria-labelledby="nb-date">
       <h2 class="nb-date" id="nb-date"></h2>
       <p class="nb-kcal num" id="nb-kcal"></p>
-      <div class="nb-items" id="nb-items"></div>
+      <div class="nb-tools" id="nb-tools" role="toolbar" aria-label="手帳工具">
+        <button type="button" class="btn nb-tool" id="nb-t-note">✏️ 寫字</button>
+        <button type="button" class="btn nb-tool" id="nb-t-deco" aria-expanded="false" aria-controls="nb-decos">😊 小貼紙</button>
+        <button type="button" class="btn nb-tool" id="nb-t-pen">🖌️ 畫筆</button>
+        <button type="button" class="btn nb-tool" id="nb-t-reset">⟲ 重新排列</button>
+      </div>
+      <div class="nb-decos" id="nb-decos" role="group" aria-label="點一下貼到紙上" hidden></div>
+      <div class="nb-pentools" id="nb-pentools" role="toolbar" aria-label="畫筆" hidden>
+        <span class="nb-inks"><button type="button" data-ink="#3d3a34" aria-label="黑色"></button><button type="button" data-ink="#d0577a" aria-label="粉紅色"></button><button type="button" data-ink="#3f7fd0" aria-label="藍色"></button><button type="button" data-ink="#e09a2b" aria-label="橘色"></button></span>
+        <button type="button" class="btn nb-w" data-w="4">細</button><button type="button" class="btn nb-w" data-w="9">粗</button>
+        <button type="button" class="btn" id="nb-undo-ink">↶ 復原一筆</button><button type="button" class="btn" id="nb-clear-ink">清除筆跡</button>
+        <button type="button" class="btn primary" id="nb-pen-done">完成</button>
+      </div>
+      <p class="nb-hint">長按貼紙可以拖曳；✏️ 寫心情、😊 加小貼紙、🖌️ 畫畫</p>
+      <div class="nb-board" id="nb-board"></div>
       <p class="nb-count" id="nb-count"></p>
     </section>
-    <p class="fieldlabel nb-note">照片只存在這支手機，不會上傳，也不會放進備份；換手機或清除瀏覽器資料就會不見。</p>
+    <p class="fieldlabel nb-foot">照片只存在這支手機，不會上傳，也不會放進備份；換手機或清除瀏覽器資料就會不見。</p>
   </main>
 
   <!-- 更早的記錄: days older than the 7 on 過往記錄, same category, grouped by month (js/pages.js renderOlder) -->
