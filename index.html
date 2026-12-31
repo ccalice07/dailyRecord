@@ -394,19 +394,23 @@
       <label class="f" id="moodnote-wrap" hidden>心情小記<textarea id="moodnote" maxlength="300" placeholder="今天發生什麼事？寫一句就好，也可以不寫"></textarea></label>
       <div class="cheer" id="cheer" hidden>最近幾天心情比較低落，辛苦了。可以找信任的人聊聊，或出門走走、曬曬太陽。如果低落持續兩週以上，或有傷害自己的念頭，請撥 <b>1925 安心專線</b>（24 小時、免費）或尋求專業協助。</div>
       <div><div class="fieldlabel">精神 / 體力</div><div class="scale" id="energy"></div></div>
-      <div class="row">
-        <label class="f">體重（kg）<input type="number" id="weight" step="0.1" min="20" max="300" inputmode="decimal"><small id="lastweight"></small></label>
-        <label class="f">運動（分鐘）<input type="number" id="exercise" min="0" max="600" inputmode="numeric" placeholder="0"></label>
-      </div>
-      <div class="wk">
-        <button class="btn wk-return" id="wk-return" type="button" hidden>← 回運動計畫</button>
-        <div class="fieldlabel" id="wk-label">今天的訓練</div>
-        <div class="chips wk-chips" id="wk-type"></div>
-        <p class="wk-hint" id="wk-hint"></p>
-        <div class="wk-sets" id="wk-sets" hidden></div>
-        <div class="wk-extra" id="wk-extra" hidden></div>
-        <datalist id="wk-names"></datalist>
-      </div>
+      <label class="f">體重（kg）<input type="number" id="weight" step="0.1" min="20" max="300" inputmode="decimal"><small id="lastweight"></small></label>
+      <!-- 身體狀況 opens with these folded (foldBody in js/pages.js); each <small> says what the day already has. -->
+      <details class="more" id="wk-more">
+        <summary><span>運動和訓練</span><small id="wk-more-sum"></small></summary>
+        <div class="more-in">
+          <label class="f">運動（分鐘）<input type="number" id="exercise" min="0" max="600" inputmode="numeric" placeholder="0"></label>
+          <div class="wk">
+            <button class="btn wk-return" id="wk-return" type="button" hidden>← 回運動計畫</button>
+            <div class="fieldlabel" id="wk-label">今天的訓練</div>
+            <div class="chips wk-chips" id="wk-type"></div>
+            <p class="wk-hint" id="wk-hint"></p>
+            <div class="wk-sets" id="wk-sets" hidden></div>
+            <div class="wk-extra" id="wk-extra" hidden></div>
+            <datalist id="wk-names"></datalist>
+          </div>
+        </div>
+      </details>
       <details class="more" id="h-more">
         <summary><span>症狀和備註</span><small id="h-more-sum"></small></summary>
         <div class="more-in">
@@ -417,38 +421,46 @@
     </section>
 
     <section class="card period" id="period-card" data-page="body">
-      <h2><span class="dot"></span>經期</h2>
-      <p class="cycle-line" id="cycle-line"></p>
-      <div><div class="fieldlabel">今天的出血量</div><div class="chips" id="p-flow"></div></div>
-      <div><div class="fieldlabel">經痛</div><div class="chips" id="p-pain"></div></div>
+      <details class="more" id="period-more">
+        <summary><h2><span class="dot"></span>經期</h2><small id="period-sum"></small></summary>
+        <div class="more-in">
+          <p class="cycle-line" id="cycle-line"></p>
+          <div><div class="fieldlabel">今天的出血量</div><div class="chips" id="p-flow"></div></div>
+          <div><div class="fieldlabel">經痛</div><div class="chips" id="p-pain"></div></div>
+        </div>
+      </details>
     </section>
     <section class="card period" id="cycle-card" data-page="body">
-      <h2><span class="dot"></span>經期週期</h2>
-      <div class="stats">
-        <div class="stat"><span class="num" id="cy-day">—</span><span id="cy-phase">週期第幾天</span></div>
-        <div class="stat"><span class="num" id="cy-next">—</span><span id="cy-next-l">預計下次來潮</span></div>
-        <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
-      </div>
-      <div class="cy-phases" id="cy-phases" hidden></div>
-      <div class="cycle-body" id="cy-body"></div>
-      <div class="pattern" id="cy-pattern" hidden></div>
-      <div class="past">
-        <button class="btn" id="pp-toggle" type="button">＋ 補登過往經期</button>
-        <div class="past-form" id="pp-form" hidden>
-          <p class="fieldlabel">照著以前的 App、行事曆或記憶，一次輸入一筆。補得越多次，預測越準。</p>
-          <div class="row">
-            <label class="f">開始日期<input type="date" id="pp-start"></label>
-            <label class="f">持續天數<input type="number" id="pp-len" min="1" max="10" value="5" inputmode="numeric"></label>
+      <details class="more" id="cycle-more">
+        <summary><h2><span class="dot"></span>經期週期</h2><small id="cycle-sum"></small></summary>
+        <div class="more-in">
+          <div class="stats">
+            <div class="stat"><span class="num" id="cy-day">—</span><span id="cy-phase">週期第幾天</span></div>
+            <div class="stat"><span class="num" id="cy-next">—</span><span id="cy-next-l">預計下次來潮</span></div>
+            <div class="stat"><span class="num" id="cy-avg">—</span><span id="cy-avg-l">平均週期（天）</span></div>
           </div>
-          <label class="f">大致出血量<select id="pp-flow"><option value="2">少量</option><option value="3" selected>中量</option><option value="4">大量</option></select></label>
-          <button class="btn primary" id="pp-add" type="button">加入這次經期</button>
-          <p class="fieldlabel" id="pp-msg" role="status" hidden></p>
+          <div class="cy-phases" id="cy-phases" hidden></div>
+          <div class="cycle-body" id="cy-body"></div>
+          <div class="pattern" id="cy-pattern" hidden></div>
+          <div class="past">
+            <button class="btn" id="pp-toggle" type="button">＋ 補登過往經期</button>
+            <div class="past-form" id="pp-form" hidden>
+              <p class="fieldlabel">照著以前的 App、行事曆或記憶，一次輸入一筆。補得越多次，預測越準。</p>
+              <div class="row">
+                <label class="f">開始日期<input type="date" id="pp-start"></label>
+                <label class="f">持續天數<input type="number" id="pp-len" min="1" max="10" value="5" inputmode="numeric"></label>
+              </div>
+              <label class="f">大致出血量<select id="pp-flow"><option value="2">少量</option><option value="3" selected>中量</option><option value="4">大量</option></select></label>
+              <button class="btn primary" id="pp-add" type="button">加入這次經期</button>
+              <p class="fieldlabel" id="pp-msg" role="status" hidden></p>
+            </div>
+            <h3 class="subhead">已記錄的經期</h3>
+            <p class="fieldlabel" id="pp-range" hidden></p>
+            <div class="pp-list" id="pp-list"></div>
+          </div>
+          <p class="cy-foot">週期和排卵日是依過去紀錄推算的估計值，僅供參考，不能用來避孕。週期經常短於 21 天或長於 35 天、經痛嚴重影響生活，或出血量大到 1–2 小時就要換衛生棉，建議就醫檢查。</p>
         </div>
-        <h3 class="subhead">已記錄的經期</h3>
-        <p class="fieldlabel" id="pp-range" hidden></p>
-        <div class="pp-list" id="pp-list"></div>
-      </div>
-      <p class="cy-foot">週期和排卵日是依過去紀錄推算的估計值，僅供參考，不能用來避孕。週期經常短於 21 天或長於 35 天、經痛嚴重影響生活，或出血量大到 1–2 小時就要換衛生棉，建議就醫檢查。</p>
+      </details>
     </section>
     <div class="daydel" data-page="day">
       <button class="btn danger ghostdel" id="del" type="button" hidden>刪除這天的紀錄</button>

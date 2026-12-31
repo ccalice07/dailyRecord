@@ -10,7 +10,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
   await p.goto(H.page()); await ready(p);
   const names = () => p.$$eval('#wk-sets .wk-set b', (bs) => bs.map((x) => x.textContent.split(' ')[0]));
   const planA = () => p.evaluate(() => wk('A').ex.map((e) => e.name));
-  await menuGo(p, 'body');
+  await menuGo(p, 'body'); await require('./helpers').openBody(p);
   await p.click('#wk-type button[data-k="A"]');
   check((await names()).length === 5 && await p.isVisible('#wk-set-del-4'), 'each plan exercise has ×');
   await p.click('#wk-set-del-4');                                  // 平板支撐
@@ -29,7 +29,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
   check(!(await planA()).includes('啞鈴划船') && await p.evaluate(() => draft.health.sets['啞鈴划船']) === '10kg×12', 'removed from plan, today keeps the value');
   await p.click('#wk-set-del-3'); await p.waitForTimeout(150);        // 平板支撐 (now 4th)
   await H.waitSaved(p);
-  await p.reload(); await ready(p); await menuGo(p, 'body');
+  await p.reload(); await ready(p); await menuGo(p, 'body'); await require('./helpers').openBody(p);
   check(!(await names()).some((n) => n === '啞鈴划船' || n === '平板支撐'), 'still gone after reload');
   check(await p.isHidden('#wk-set-undo'), 'no undo line after reload');
   const tables = await p.evaluate(() => { renderPlan(); return document.getElementById('wk-plans').textContent; });

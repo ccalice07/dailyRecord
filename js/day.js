@@ -12,8 +12,7 @@ function loadDraft() {
 // Puts the whole draft on screen (form fields, meals, naps, scales…).
 function paintDraft() {
   FIELDS.forEach(([id, grp, key]) => { const v = draft[grp][key]; $(id).value = v == null ? "" : v; });
-  $("h-more").open = paintMoreSum();
-  resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
+  paintMoreSum(); resetNapForm(); paintDuration(); paintMeals(); paintWater(); paintScales(); paintNaps(); paintLastWeight(); paintPeriod(); paintWorkout();
 }
 // Deleting a meal, nap or exercise shows 「已刪除…・復原」 for 6 seconds; 復原 puts the draft back as it was.
 let undoTimer = null, undoDraft = null, undoDate = null;

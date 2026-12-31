@@ -29,11 +29,11 @@ const { check } = require('./helpers');
     check((await p.innerText('#past-stats')).includes('睡滿 7 小時的日子心情平均 4.0'), 'mood vs sleep comparison');
     await go('plan'); console.log('progress:', (await p.$$eval('.prog-row', a => a.map(x => x.innerText.replace(/\n/g, ' ')))).join(' || '));
     check((await p.locator('.prog-row').count()) === 3 && (await p.innerText('#prog')).includes('+1.1 kg'), 'three exercise curves with kg gain');
-    await go('body'); console.log('pattern:', (await p.innerText('#cy-pattern')).replace(/\n/g, ' | '));
+    await go('body'); await require('./helpers').openBody(p); console.log('pattern:', (await p.innerText('#cy-pattern')).replace(/\n/g, ' | '));
     check((await p.innerText('#cy-pattern')).includes('月經期') && (await p.innerText('#cy-pattern')).includes('疲倦'), 'cycle phase pattern');
   }
   await go('plan'); await p.screenshot({ path: `prog-${scheme}.png`, fullPage: true });
-  await go('body'); await p.locator('#cy-pattern').screenshot({ path: `pattern-${scheme}.png` });
+  await go('body'); await require('./helpers').openBody(p); await p.locator('#cy-pattern').screenshot({ path: `pattern-${scheme}.png` });
   console.log(scheme, 'errs', errs); await ctx.close();
   }
   await b.close();

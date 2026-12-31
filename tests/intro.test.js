@@ -35,7 +35,7 @@ const { page, check, menuGo, local } = require('./helpers');
   check(await p.isHidden('#sex-ask'), 'no 生理性別 card: answered in the intro');
 
   // weekly goal counts today's exercise
-  await p.click('#menubtn'); await menuGo(p, 'body'); await p.fill('#exercise', '30'); await p.waitForTimeout(300);
+  await p.click('#menubtn'); await menuGo(p, 'body'); await require('./helpers').openBody(p); await p.fill('#exercise', '30'); await p.waitForTimeout(300);
   await p.click('#tabbar [data-go="home"]');
   check((await p.textContent('#h-wk')) === '本週運動 1／4 天', 'exercise counts: ' + await p.textContent('#h-wk'));
 
@@ -57,7 +57,7 @@ const { page, check, menuGo, local } = require('./helpers');
   await p.click('#intro-skip'); await p.waitForTimeout(300);
   pr = await prof(p);
   check(await p.isHidden('#intro') && pr.introDone && !pr.sex && !pr.weeklyWorkouts, 'skip: saved as done, nothing else');
-  check(await p.isVisible('#sex-ask'), 'skip: 生理性別 card still asks on home');
+  check(await p.isHidden('#sex-ask') && await p.isVisible('#demo-card'), 'skip: 生理性別 is not asked again on home, the demo is still offered');
   await p.reload(); await require('./helpers').ready(p); check(await p.isHidden('#intro'), 'skip: not shown again');
 
   // existing journal (has days): no intro

@@ -95,6 +95,9 @@ $("yday-x").addEventListener("click", () => { $("yday").hidden = true; try { loc
 
 // 「只存在這支手機」 note: once the user taps 知道了 it stays away on this device.
 function localNoteSeen() { try { return localStorage.getItem("dailyRecord.localnoteSeen") === "1"; } catch (e) { return false; } }
+// Records only on this phone: said from the first record on, when there is something to lose. A guest trial
+// (#localnote-in, js/signin.js) says how many days are left from the start.
+function paintLocalNote() { $("localnote").hidden = localNoteSeen() || (!days.size && $("localnote-in").hidden); }
 $("localnote-ok").addEventListener("click", () => {
   $("localnote").hidden = true;
   try { localStorage.setItem("dailyRecord.localnoteSeen", "1"); } catch (e) { reportError("saveLocalnote", e); }

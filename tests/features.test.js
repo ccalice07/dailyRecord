@@ -61,7 +61,7 @@ const { page, check, local, ready, waitSaved, menuGo } = require('./helpers');
   // 3) CSV download and 4) 自訂每週課表
   {
     const p = await open();
-    await menuGo(p, 'body'); await p.fill('#weight', '50.2'); await p.fill('#exercise', '30'); await waitSaved(p);
+    await menuGo(p, 'body'); await p.fill('#weight', '50.2'); await require('./helpers').openBody(p); await p.fill('#exercise', '30'); await waitSaved(p);
     await menuGo(p, 'set');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bk-csv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');

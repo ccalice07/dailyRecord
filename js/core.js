@@ -123,11 +123,9 @@ SYMPTOMS.forEach((s) => {
   $("symptoms").appendChild(b);
 });
 function paintSymptoms() { const arr = draft.health.symptoms || []; [...$("symptoms").children].forEach((b) => b.setAttribute("aria-pressed", arr.includes(b.textContent) ? "true" : "false")); paintMoreSum(); }
-// 症狀和備註 stay folded unless the day already has some.
 function paintMoreSum() {
   const arr = draft.health.symptoms || [], note = draft.health.note;
-  $("h-more-sum").textContent = [arr.join("、"), note ? "有備註" : ""].filter(Boolean).join("・") || "沒有";
-  return arr.length > 0 || !!note;
+  $("h-more-sum").textContent = [arr.join("・"), note ? "有備註" : ""].filter(Boolean).join("・") || "還沒記";
 }
 
 // ---------- text/number fields ----------
@@ -139,7 +137,7 @@ FIELDS.forEach(([id, grp, key, isNum]) => {
   $(id).addEventListener("input", () => {
     const v = $(id).value;
     if (v === "") delete draft[grp][key]; else draft[grp][key] = isNum ? Number(v) : v;
-    markDirty(); if (grp === "sleep") paintDuration(); if (id === "healthnote") paintMoreSum();
+    markDirty(); if (grp === "sleep") paintDuration(); if (id === "healthnote") paintMoreSum(); if (id === "exercise") paintWkSum();
   });
 });
 function paintDuration() {
@@ -164,7 +162,7 @@ const cycleOn = () => sexOf() === "f" && !(profile && profile.cycleOff);
 function paintCycleMode() {
   const sx = sexOf();
   document.documentElement.classList.toggle("nocycle", !cycleOn());
-  $("sex-ask").hidden = !(metaLoaded && sx === null);
+  $("sex-ask").hidden = !(metaLoaded && sx === null && !profile.introDone); // skipped in the intro: not asked twice, it is in 目標與設定
   $("pf-cycle-wrap").hidden = sx !== "f";
   document.querySelectorAll("[data-sex]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sex === sx && profile.sex ? "true" : "false"));
 }
