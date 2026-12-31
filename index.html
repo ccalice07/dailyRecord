@@ -190,6 +190,7 @@
   <div class="aiask" id="nbbig" role="dialog" aria-modal="true" aria-labelledby="nbbig-h" hidden>
     <div class="aiask-box nbbig-box">
       <div class="nbbig-pic" id="nbbig-pic"></div>
+      <div class="nbbig-nav" id="nbbig-nav" hidden><button type="button" class="btn" id="nbbig-prev" aria-label="上一張">‹</button><span id="nbbig-pos" aria-live="polite">1 / 1</span><button type="button" class="btn" id="nbbig-next" aria-label="下一張">›</button></div>
       <h2 id="nbbig-h"></h2>
       <p class="fieldlabel" id="nbbig-meta"></p>
       <p class="fieldlabel" id="nbbig-away" hidden>照片在拍攝的那台手機上</p>
@@ -379,9 +380,9 @@
         <div class="chips favchips foodsug" id="m-sug" role="group" aria-label="內建資料的建議" hidden></div>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
         <div class="m-pic-row">
-          <label class="btn ghost m-pic-l" for="m-pic-in" id="m-pic-l">📷 加照片<small>貼進美食手帳（照片只存在這支手機）</small></label>
-          <input type="file" id="m-pic-in" accept="image/*" class="sr-only">
-          <div class="m-pic" id="m-pic" hidden><img id="m-pic-img" alt="這一餐的照片"><span>加入時會一起貼進手帳</span><button type="button" class="linkbtn" id="m-pic-x">不要這張</button></div>
+          <div class="m-pics" id="m-pic" hidden><span class="m-pics-h" id="m-pic-n">已選 0 張</span><div class="m-pics-row" id="m-pic-list"></div><span class="m-pics-note">加入時會一起貼進手帳</span></div>
+          <label class="btn ghost m-pic-l" for="m-pic-in" id="m-pic-l">📷 加照片<small id="m-pic-sub">可以一次選多張，一餐最多 6 張（照片只存在這支手機）</small></label>
+          <input type="file" id="m-pic-in" accept="image/*" multiple class="sr-only">
           <p class="fieldlabel" id="m-pic-msg" role="status" hidden></p>
         </div>
         <button class="btn meal-add" id="m-add">加入這一餐</button>

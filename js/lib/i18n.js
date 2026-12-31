@@ -4,6 +4,11 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "可以一次選多張，一餐最多 6 張（照片只存在這支手機）": "You can pick several at once, up to 6 a meal (photos stay on this phone)",
+  "上一張": "Previous photo",
+  "下一張": "Next photo",
+  "📷 再加照片": "📷 Add more photos",
+  "📷 加照片（可以多選）": "📷 Add photos (several at once)",
   "✏️ 寫字": "✏️ Write",
   "😊 小貼紙": "😊 Stickers",
   "🖌️ 畫筆": "🖌️ Pen",

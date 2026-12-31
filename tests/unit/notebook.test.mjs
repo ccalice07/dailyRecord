@@ -57,3 +57,24 @@ test("validate: nb notes, stickers and ink", () => {
   assert.ok(r.dropped.includes("day.nb.extra"));
   assert.ok(cleanDay({ date: "2026-12-30", nb: { notes: [{ id: "n1abc", x: 1, y: 1, t: "只有便條", c: "w" }] } }), "a day with only a note is kept");
 });
+
+test("several photos per meal", async () => {
+  const { mealPhotos, photoPos, notebookItems, MEAL_PHOTOS_MAX } = await import("../../js/lib/notebook.js");
+  const { cleanDay } = await import("../../js/lib/validate.js");
+  const a = "pabc1234", b = "pdef5678", c = "pghi9012";
+  assert.deepEqual(mealPhotos({ photo: a }), [a], "older record: just photo");
+  assert.deepEqual(mealPhotos({ photo: a, photos: [b, c, b, "bad"] }), [b, c], "photos wins, no repeats, bad ids out");
+  assert.deepEqual(mealPhotos({}), []);
+  assert.equal(MEAL_PHOTOS_MAX, 6);
+  const m = { food: "泰式酸辣蝦湯（蝦仁約80g）", time: "18:00", photos: [a, b, c], photo: a, nx: 10, ny: 20, np: [null, { x: 300, y: 400 }] };
+  assert.deepEqual(photoPos(m, 0), { x: 10, y: 20 }); assert.equal(photoPos(m, 1), null); assert.deepEqual(photoPos(m, 2), { x: 300, y: 400 });
+  const it = notebookItems([{ food: "飯", time: "08:00" }, m]);
+  assert.equal(it.length, 4, "one sticker per photo, one for the meal without");
+  assert.deepEqual(it.map((x) => [x.idx, x.pi, x.photo, x.count]), [[0, 0, null, 1], [1, 0, a, 3], [1, 1, b, 3], [1, 2, c, 3]]);
+  assert.deepEqual(it[3].pos, { x: 300, y: 400 });
+  const r = cleanDay({ date: "2026-12-30", meals: [{ food: "湯", photos: [a, a, b, "nope", c, "pjkl3456", "pmno7890", "ppqr1234", "pstu5678"], photo: "pzzz0000", np: [{ x: 1, y: 2 }, null, { x: 5000, y: 1 }, { x: 1, y: 2, z: 3 }, null, null, null, null] }] });
+  const mm = r.rec.meals[0];
+  assert.equal(mm.photos.length, 6, "at most 6"); assert.equal(mm.photo, a, "photo follows the first");
+  assert.ok(!mm.photos.includes("nope"));
+  assert.deepEqual(mm.np, [{ x: 1, y: 2 }, null, null, null, null], "bad spots out, one fewer than photos");
+});

@@ -1,7 +1,7 @@
 // Validation for one day's record coming from outside (a pasted backup).
 // cleanDay(rec) returns { rec, dropped } with every field type-checked and size-limited, or null when the
 // record is unusable. Wrong-typed fields are dropped one by one, so a single bad field doesn't lose the day.
-import { DECOS, NOTE_COLORS, INK_COLORS, isInkStr, isNbId } from "./notebook.js";
+import { DECOS, NOTE_COLORS, INK_COLORS, isInkStr, isNbId, isPhotoId, MEAL_PHOTOS_MAX } from "./notebook.js";
 const MAX_STR = 2000, MAX_ARR = 100, MAX_BYTES = 64 * 1024;
 const str = (v) => typeof v === "string" && v.length <= MAX_STR;
 const num = (lo, hi) => (v) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
@@ -11,12 +11,14 @@ const obj = (shape, rest) => ({ obj: shape, rest });
 const arr = (item) => ({ arr: item });
 
 const nbId = isNbId;
+// Where a meal's 2nd, 3rd… photo sits in 美食手帳, or null for "not moved yet".
+const npSpot = (v) => v === null || (!!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 2 && num(0, 1000)(v.x) && num(0, 20000)(v.y));
 const SPEC = obj({
   date: str, updatedAt: str,
   sleep: obj({ bed: hhmm, wake: hhmm, quality: num(1, 5), wakeups: num(0, 50), nap: num(0, 1440), note: str,
     naps: arr(obj({ start: hhmm, end: hhmm, min: num(0, 1440) }, prim)) }, prim),
   meals: arr(obj({ type: str, time: (v) => v === "" || hhmm(v), food: str, feel: str, nut: obj({}, prim), photo: (v) => typeof v === "string" && /^p[0-9a-z]{6,30}$/.test(v),
-    nx: num(0, 1000), ny: num(0, 20000) }, prim)),
+    photos: arr(isPhotoId), np: arr(npSpot), nx: num(0, 1000), ny: num(0, 20000) }, prim)),
   // 美食手帳 (js/photos.js, js/lib/notebook.js): notes, small stickers and pen strokes on the day's page
   nb: obj({
     notes: arr(obj({ id: nbId, x: num(0, 1000), y: num(0, 20000), t: (v) => typeof v === "string" && v.length <= 300, c: (v) => NOTE_COLORS.includes(v) }, null)),
@@ -58,6 +60,12 @@ export function cleanDay(rec) {
   const dropped = [], out = clean(rec, SPEC, "day", dropped);
   // Items that lost their required field are not worth keeping (a meal without food, an exercise without a name).
   if (out && Array.isArray(out.meals)) out.meals = out.meals.filter((m) => m.food);
+  if (out && Array.isArray(out.meals)) out.meals.forEach((m) => {
+    if (!m.photos) return;
+    m.photos = [...new Set(m.photos)].slice(0, MEAL_PHOTOS_MAX);
+    if (!m.photos.length) delete m.photos; else m.photo = m.photos[0];
+    if (m.np) m.np = m.np.slice(0, Math.max(0, (m.photos || []).length - 1));
+  });
   if (out && out.nb) {
     const nb = out.nb;
     if (nb.notes) nb.notes = nb.notes.filter((n) => n.id && n.x != null && n.y != null && typeof n.t === "string");

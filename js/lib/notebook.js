@@ -5,14 +5,28 @@ import { parse, ymd, shift } from "./date.js";
 export const isPhotoId = (v) => typeof v === "string" && /^p[0-9a-z]{6,30}$/.test(v);
 export const newPhotoId = (now = Date.now(), rnd = Math.random) => "p" + now.toString(36) + Math.floor(rnd() * 36 ** 6).toString(36).padStart(6, "0");
 
-// The day's meals as stickers, by time (meals without a time last, in the order they were added).
+// A meal's photos: { photos: [id…] } (new), or just { photo } (older records). At most MEAL_PHOTOS_MAX.
+export const MEAL_PHOTOS_MAX = 6;
+export function mealPhotos(m) {
+  if (!m) return [];
+  const l = Array.isArray(m.photos) && m.photos.length ? m.photos : (m.photo ? [m.photo] : []);
+  return [...new Set(l.filter(isPhotoId))].slice(0, MEAL_PHOTOS_MAX);
+}
+// Where photo pi of a meal sits on the paper: the first in nx/ny, the others in np[pi-1].
+export function photoPos(m, pi) {
+  const p = pi === 0 ? { x: m.nx, y: m.ny } : ((m.np || [])[pi - 1] || {});
+  return typeof p.x === "number" && typeof p.y === "number" ? { x: p.x, y: p.y } : null;
+}
+// The day's meals as stickers, one per photo (a meal without a photo is one emoji sticker), by time (meals without a time last, in the order they were added).
 export function notebookItems(meals) {
-  return (meals || []).map((m, i) => ({ m, i })).sort((a, b) => (a.m.time || "99").localeCompare(b.m.time || "99") || a.i - b.i).map(({ m, i }) => ({
-    name: String(m.food || "").trim(), type: m.type || "", time: m.time || "",
-    kcal: m.nut && typeof m.nut.kcal === "number" ? Math.round(m.nut.kcal) : null,
-    photo: isPhotoId(m.photo) ? m.photo : null, emoji: foodEmoji(m.food), idx: i, short: stickerName(m.food),
-    pos: typeof m.nx === "number" && typeof m.ny === "number" ? { x: m.nx, y: m.ny } : null,
-  }));
+  return (meals || []).map((m, i) => ({ m, i })).sort((a, b) => (a.m.time || "99").localeCompare(b.m.time || "99") || a.i - b.i).flatMap(({ m, i }) => {
+    const ps = mealPhotos(m), base = {
+      name: String(m.food || "").trim(), type: m.type || "", time: m.time || "",
+      kcal: m.nut && typeof m.nut.kcal === "number" ? Math.round(m.nut.kcal) : null,
+      emoji: foodEmoji(m.food), idx: i, short: stickerName(m.food), photos: ps, count: Math.max(1, ps.length),
+    };
+    return (ps.length ? ps : [null]).map((photo, pi) => ({ ...base, photo, pi, pos: photoPos(m, pi) }));
+  });
 }
 export const dayKcal = (meals) => Math.round((meals || []).reduce((s, m) => s + (m.nut && typeof m.nut.kcal === "number" ? m.nut.kcal : 0), 0));
 // How full a day's ring is: share of the calorie goal, or simply full when there is a record and no goal is set.

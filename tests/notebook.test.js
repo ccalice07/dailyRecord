@@ -23,7 +23,7 @@ const idbCount = (p) => p.evaluate(() => new Promise((res) => { const r = indexe
     if (scheme === 'light') {
       // add a photo, then the meal
       await p.setInputFiles('#m-pic-in', IMG); await p.waitForTimeout(400);
-      check(await p.isVisible('#m-pic') && (await p.getAttribute('#m-pic-img', 'src')).startsWith('blob:'), 'picked photo shows in the form');
+      check(await p.isVisible('#m-pic') && (await p.getAttribute('#m-pic-list img', 'src')).startsWith('blob:'), 'picked photo shows in the form');
       check(await idbCount(p) === 1, 'photo stored in IndexedDB');
       await p.fill('#m-time', '08:30'); await p.fill('#m-food', '草莓'); await p.click('#m-add'); await p.waitForTimeout(300);
       check(await p.isHidden('#m-pic') && await p.isVisible('#m-pic-l'), 'form ready for the next photo');
@@ -74,7 +74,7 @@ const idbCount = (p) => p.evaluate(() => new Promise((res) => { const r = indexe
       check(await p.isVisible('#view-nb'), 'home icon opens it');
       // edit: remove the photo, it is swept on the next start
       await p.evaluate(() => show('food')); await p.click('#meals .meal >> nth=0 >> button[aria-label="修改這一餐"]');
-      await p.click('.mealedit-pic .linkbtn:has-text("拿掉照片")'); await p.click('.mealedit .btn.primary'); await H.waitSaved(p);
+      await p.click('.mealedit-pic .m-pics-x'); await p.click('.mealedit .btn.primary'); await H.waitSaved(p);
       check(await p.evaluate(() => !draft.meals.some((m) => m.photo)), 'photo removed from the meal');
       await ctx.clock.fastForward(120000);
       await p.reload(); await ready(p); await p.waitForTimeout(500); await ctx.clock.fastForward(5000); await p.waitForTimeout(500);

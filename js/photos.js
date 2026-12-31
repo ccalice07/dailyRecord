@@ -1,5 +1,5 @@
 // 健康日誌 — 美食手帳: meal photos kept only on this phone (IndexedDB), and the sticker notebook page.
-// A meal holds just { photo: "p…" } (js/lib/notebook.js); the picture never syncs, never goes to a backup or to AI.
+// A meal holds just photo ids, { photos: ["p…"], photo: first } (js/lib/notebook.js); the picture never syncs, never goes to a backup or to AI.
 // Helpers from js/lib/notebook.js: isPhotoId, newPhotoId, notebookItems, dayKcal, ringPct, weekOf.
 
 // ---------- storage ----------
@@ -49,47 +49,88 @@ async function photoSquare(file, size = 720) {
 async function photoSweep() {
   if (DEMO) return;
   try {
-    const used = new Set(); days.forEach((r) => (r.meals || []).forEach((m) => { if (m.photo) used.add(m.photo); }));
-    (draft.meals || []).forEach((m) => { if (m.photo) used.add(m.photo); });
+    const used = new Set(), keep = (m) => { mealPhotos(m).forEach((id) => used.add(id)); if (m.photo) used.add(m.photo); };
+    days.forEach((r) => (r.meals || []).forEach(keep)); (draft.meals || []).forEach(keep);
+    pendingPhotos.forEach((p) => used.add(p.id));
     const keys = days.sortedKeys(), oldest = mode === "db" ? keys[0] || "9999" : "0000";
     for (const p of await photoList()) if (!used.has(p.id) && p.day >= oldest && Date.now() - p.at > 60000) await photoDel(p.id);
   } catch (e) { if (photoOk) reportError("photoSweep", e); }
 }
 
-// ---------- 飲食: 「📷 加照片」 attaches a photo to the next meal added ----------
-let pendingPhoto = null; // { id, url } waiting for 「加入這一餐」
+// ---------- 飲食: 「📷 加照片」 attaches photos (one or several at once) to the next meal added ----------
+let pendingPhotos = []; // [{ id, url }] waiting for 「加入這一餐」
 async function pickMealPhoto(file) {
-  const msg = $("m-pic-msg"); msg.hidden = true;
-  if (!file) return null;
   try {
     const blob = await photoSquare(file), id = await photoPut(blob, cur);
     return { id, url: await photoUrl(id) };
-  } catch (e) {
-    msg.hidden = false;
-    msg.textContent = photoOk ? "照片讀不出來，換一張再試" : "這個瀏覽器不能存照片（可能是無痕模式），文字照樣可以記錄";
-    if (photoOk) reportError("mealPhoto", e);
-    return null;
+  } catch (e) { if (photoOk) reportError("mealPhoto", e); return null; }
+}
+// Turns the chosen files into stored photos, at most `room` of them, telling `msg` how it went.
+async function pickMealPhotos(files, room, msg) {
+  files = [...(files || [])]; msg.hidden = true;
+  if (!files.length) return [];
+  const take = files.slice(0, Math.max(0, room)), out = [];
+  for (let i = 0; i < take.length; i++) {
+    if (take.length > 1) { msg.hidden = false; msg.textContent = "處理照片 " + (i + 1) + "/" + take.length + "…"; }
+    const p = await pickMealPhoto(take[i]); if (p) out.push(p);
+    if (!p && !photoOk) break;
   }
+  const bad = take.length - out.length, notes = [];
+  if (!photoOk && !out.length) notes.push("這個瀏覽器不能存照片（可能是無痕模式），文字照樣可以記錄");
+  else if (bad) notes.push(bad + " 張照片讀不出來，換一張再試");
+  if (files.length > take.length) notes.push("一餐最多 " + MEAL_PHOTOS_MAX + " 張，" + (take.length ? "已加入前 " + take.length + " 張" : "已經滿了"));
+  msg.hidden = !notes.length; msg.textContent = notes.join("；");
+  return out;
+}
+// A row of small photos, each with ✕. onRemove(i) is called with the photo's place in the list.
+function photoChips(list, onRemove) {
+  return list.map((p, i) => {
+    const im = elt("img", { alt: "第 " + (i + 1) + " 張照片" }); if (p.url) im.src = p.url;
+    else photoUrl(p.id).then((u) => { if (u) im.src = u; });
+    const x = elt("button", { type: "button", className: "m-pics-x", "aria-label": "不要第 " + (i + 1) + " 張" }, "✕");
+    x.addEventListener("click", () => onRemove(i));
+    return elt("span", { className: "m-pics-it" }, im, x);
+  });
 }
 function paintPendingPhoto() {
-  const box = $("m-pic"), img = $("m-pic-img");
-  box.hidden = !pendingPhoto; $("m-pic-l").hidden = !!pendingPhoto;
-  if (pendingPhoto) img.src = pendingPhoto.url; else img.removeAttribute("src");
+  const n = pendingPhotos.length;
+  $("m-pic").hidden = !n; $("m-pic-n").textContent = "已選 " + n + " 張";
+  $("m-pic-list").replaceChildren(...photoChips(pendingPhotos, (i) => {
+    const [p] = pendingPhotos.splice(i, 1); photoDel(p.id).catch(() => {}); paintPendingPhoto();
+    ($("m-pic-list").querySelector(".m-pics-x") || $("m-pic-l")).focus();
+  }));
+  $("m-pic-l").hidden = n >= MEAL_PHOTOS_MAX;
+  $("m-pic-l").firstChild.textContent = n ? "📷 再加照片" : "📷 加照片";
+  $("m-pic-sub").textContent = n ? "還可以加 " + (MEAL_PHOTOS_MAX - n) + " 張" : "可以一次選多張，一餐最多 " + MEAL_PHOTOS_MAX + " 張（照片只存在這支手機）";
 }
 $("m-pic-in").addEventListener("change", async () => {
-  const f = $("m-pic-in").files && $("m-pic-in").files[0]; $("m-pic-in").value = "";
-  const p = await pickMealPhoto(f); if (!p) return;
-  if (pendingPhoto) photoDel(pendingPhoto.id).catch(() => {});
-  pendingPhoto = p; paintPendingPhoto();
+  const fs = [...($("m-pic-in").files || [])]; $("m-pic-in").value = "";
+  const got = await pickMealPhotos(fs, MEAL_PHOTOS_MAX - pendingPhotos.length, $("m-pic-msg")); if (!got.length) return;
+  pendingPhotos.push(...got); paintPendingPhoto();
   if (!$("m-food").value.trim()) $("m-food").focus();
 });
-$("m-pic-x").addEventListener("click", () => { if (pendingPhoto) photoDel(pendingPhoto.id).catch(() => {}); pendingPhoto = null; paintPendingPhoto(); $("m-pic-l").focus(); });
 // js/food.js m-add calls this for the meal it is adding.
-function takePendingPhoto(meal) { if (!pendingPhoto) return; meal.photo = pendingPhoto.id; pendingPhoto = null; paintPendingPhoto(); }
+function takePendingPhoto(meal) {
+  if (!pendingPhotos.length) return;
+  setMealPhotos(meal, pendingPhotos.map((p) => p.id)); pendingPhotos = []; paintPendingPhoto();
+}
+// Writes a meal's photo list: photos, photo = the first (older versions of the app read only that), and keeps
+// 美食手帳 spots of the photos that stay. `before` is the old list, for moving the spots along.
+function setMealPhotos(m, ids, before) {
+  const old = before || mealPhotos(m), spot = (id) => { const k = old.indexOf(id); return k < 0 ? null : photoPos(m, k); };
+  const spots = ids.map(spot);
+  delete m.photos; delete m.photo; delete m.np;
+  if (!ids.length) return; // the emoji sticker keeps nx/ny
+  delete m.nx; delete m.ny;
+  m.photos = ids.slice(0, MEAL_PHOTOS_MAX); m.photo = m.photos[0];
+  if (spots[0]) { m.nx = spots[0].x; m.ny = spots[0].y; }
+  const np = spots.slice(1, m.photos.length); if (np.some(Boolean)) m.np = np;
+}
 // The round thumbnail in a meal row (js/food.js paintMeals).
 function mealThumb(m) {
-  const t = elt("span", { className: "meal-pic" }); t.setAttribute("aria-hidden", "true");
-  photoUrl(m.photo).then((u) => { if (u) t.style.backgroundImage = "url(" + JSON.stringify(u) + ")"; else t.classList.add("away"); });
+  const ps = mealPhotos(m), t = elt("span", { className: "meal-pic" }, ps.length > 1 ? elt("b", { className: "meal-pic-n" }, "+" + (ps.length - 1)) : "");
+  t.setAttribute("aria-hidden", "true");
+  photoUrl(ps[0]).then((u) => { if (u) t.style.backgroundImage = "url(" + JSON.stringify(u) + ")"; else t.classList.add("away"); });
   return t;
 }
 
@@ -142,7 +183,8 @@ function paintBoard() {
   items.forEach((it, i) => {
     const sp = it.pos || defaultSpot(i), el = nbSticker(it, i);
     place(el, sp.x, sp.y); bottom = Math.max(bottom, sp.y + 640); kids.push(el);
-    nbDraggable(el, { get: () => sp, w: NB_STICKER, set: (x, y) => { const m = draft.meals[it.idx]; if (m) { m.nx = x; m.ny = y; } }, tap: () => openNbBig(it, el) });
+    el.dataset.id = "m" + it.idx + "-" + it.pi;
+    nbDraggable(el, { get: () => sp, w: NB_STICKER, set: (x, y) => nbSetSpot(draft.meals[it.idx], it.pi, x, y), tap: () => openNbBig(it, el) });
   });
   (nb.notes || []).forEach((n) => {
     const el = elt("button", { type: "button", className: "nb-note c-" + (n.c || "y") }, elt("span", { className: "nb-note-t" }, n.t || "（空白便條）"));
@@ -176,6 +218,14 @@ function paintBoard() {
   board.classList.toggle("pen", nbTool === "pen");
 }
 function focusNb(id) { const el = document.querySelector('#nb-board [data-id="' + id + '"]'); if (el) el.focus({ preventScroll: true }); }
+// Moves photo pi of meal m: the first photo (or a meal without photos) in nx/ny, the others in np[pi-1].
+function nbSetSpot(m, pi, x, y) {
+  if (!m) return;
+  if (!pi) { m.nx = x; m.ny = y; return; }
+  const np = Array.isArray(m.np) ? m.np : [], n = mealPhotos(m).length - 1;
+  while (np.length < n) np.push(null);
+  np[pi - 1] = { x, y }; m.np = np.slice(0, n);
+}
 function nbSticker(it, i) {
   const b = elt("button", { type: "button", className: "nb-st " + (i % 2 ? "r" : "l") });
   const pic = elt("span", { className: "nb-pic" }, elt("span", { className: "nb-emoji" }, it.emoji));
@@ -184,8 +234,10 @@ function nbSticker(it, i) {
     if (u) { const im = elt("img", { alt: "", draggable: false }); im.src = u; pic.replaceChildren(im); pic.classList.add("ph"); }
     else { pic.classList.add("away"); b.dataset.away = "1"; }
   });
-  b.append(pic, elt("span", { className: "nb-name" }, it.short || it.name), elt("span", { className: "nb-k" }, it.kcal != null ? it.kcal + " kcal" : it.type),
-    elt("span", { className: "sr-only" }, "：" + it.name));
+  const nth = it.count > 1 ? " " + (it.pi + 1) + "/" + it.count : "";
+  b.append(pic, elt("span", { className: "nb-name" }, it.short || it.name, nth ? elt("small", { className: "nb-nth" }, nth) : ""),
+    elt("span", { className: "nb-k" }, it.kcal != null ? it.kcal + " kcal" : it.type),
+    elt("span", { className: "sr-only" }, "：" + it.name + (nth ? "，第 " + (it.pi + 1) + " 張，共 " + it.count + " 張" : "")));
   return b;
 }
 // Saves after a move or edit, keeps the item focused.
@@ -279,7 +331,7 @@ $("nb-clear-ink").addEventListener("click", () => {
 });
 $("nb-t-reset").addEventListener("click", () => {
   if (!(draft.meals || []).some((m) => m.nx != null)) return;
-  undoable("已重新排列貼紙", () => { draft.meals.forEach((m) => { delete m.nx; delete m.ny; }); paintBoard(); });
+  undoable("已重新排列貼紙", () => { draft.meals.forEach((m) => { delete m.nx; delete m.ny; delete m.np; }); paintBoard(); });
 });
 // Pen: draws on the board while nbTool is "pen" (the board has touch-action: none then).
 {
@@ -330,18 +382,28 @@ $("nbnote-del").addEventListener("click", () => { const n = nbNote; $("nbnote").
 $("nbnote").addEventListener("keydown", (e) => { if (e.key === "Escape") closeNote(true); });
 // ----- big view of a meal sticker -----
 let nbFrom = null;
-function openNbBig(it, from) {
-  const dlg = $("nbbig"), pic = $("nbbig-pic");
+let nbBig = null; // { it, pi } shown in the big view
+function paintNbBig() {
+  const { it, pi } = nbBig, pic = $("nbbig-pic"), photo = it.photos[pi] || null, n = it.photos.length;
   $("nbbig-h").textContent = it.name;
   $("nbbig-meta").textContent = [it.type, it.time, it.kcal != null ? "約 " + it.kcal + " 大卡" : ""].filter(Boolean).join(" · ");
   pic.replaceChildren(elt("span", { className: "nb-emoji" }, it.emoji)); pic.className = "nbbig-pic";
   $("nbbig-away").hidden = true;
-  if (it.photo) photoUrl(it.photo).then((u) => {
-    if (u) { const im = elt("img", { alt: it.name }); im.src = u; pic.replaceChildren(im); pic.classList.add("ph"); }
+  $("nbbig-nav").hidden = n < 2; $("nbbig-pos").textContent = (pi + 1) + " / " + n;
+  if (photo) photoUrl(photo).then((u) => {
+    if (nbBig && nbBig.it === it && nbBig.pi !== pi) return; // moved on meanwhile
+    if (u) { const im = elt("img", { alt: it.name + (n > 1 ? "，第 " + (pi + 1) + " 張" : "") }); im.src = u; pic.replaceChildren(im); pic.classList.add("ph"); }
     else $("nbbig-away").hidden = false;
   });
-  nbFrom = from; dlg.hidden = false; armBack(); $("nbbig-close").focus();
 }
+function openNbBig(it, from) {
+  nbBig = { it, pi: it.pi || 0 }; paintNbBig();
+  nbFrom = from; $("nbbig").hidden = false; armBack(); $("nbbig-close").focus();
+}
+const nbBigStep = (d) => { if (!nbBig) return; const n = nbBig.it.photos.length; nbBig.pi = (nbBig.pi + d + n) % n; paintNbBig(); };
+$("nbbig-prev").addEventListener("click", () => nbBigStep(-1));
+$("nbbig-next").addEventListener("click", () => nbBigStep(1));
+$("nbbig").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") nbBigStep(-1); if (e.key === "ArrowRight") nbBigStep(1); });
 function closeNbBig() { $("nbbig").hidden = true; if (nbFrom && nbFrom.isConnected) nbFrom.focus(); nbFrom = null; }
 $("nbbig-close").addEventListener("click", closeNbBig);
 $("nbbig").addEventListener("click", (e) => { if (e.target === $("nbbig")) closeNbBig(); });
