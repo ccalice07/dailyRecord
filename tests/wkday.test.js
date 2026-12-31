@@ -34,6 +34,7 @@ const { check, ready } = H;
   await p.click('#wk-week [data-d="2026-12-28"]'); await p.click('#wkday-edit'); await p.waitForTimeout(300);
   check(await p.evaluate(() => page) === 'body' && await p.evaluate(() => cur) === '2026-12-28', '修改 opens 身體狀況 on that day');
   check(await p.isVisible('#wk-return') && (await p.textContent('#wk-label')) === '這天的訓練', 'return button and 這天的訓練 shown');
+  check(await p.isHidden('#symptoms'), 'only the training part is opened');
   const inView = await p.evaluate(() => { const r = document.querySelector('#view-day .wk').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
   check(inView, 'scrolled to the workout section');
   await p.fill('#wk-set-A-0', '10kg×12'); await H.waitSaved(p);

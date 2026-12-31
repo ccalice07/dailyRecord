@@ -18,7 +18,7 @@ const day = (k, rec) => localStorage.setItem('dailyRecord.day.' + k, JSON.string
     }, { day: day.toString(), extra });
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
     await p.route('**/*', (r) => H.local(r.request().url()) ? r.continue() : r.abort());
-    await p.goto(H.page()); await ready(p); await p.evaluate(() => show('body')); await p.waitForTimeout(150);
+    await p.goto(H.page()); await ready(p); await p.evaluate(() => show('body')); await require('./helpers').openBody(p); await p.waitForTimeout(150);
     return { ctx, p };
   };
 

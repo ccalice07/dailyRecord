@@ -22,6 +22,7 @@ pages:
   - { name: 睡眠, path: "/#demo", click: ["#menubtn", '#menu [data-go="sleep"]'] }
   - { name: 飲食, path: "/#demo", click: ["#menubtn", '#menu [data-go="food"]'] }
   - { name: 身體狀況, path: "/#demo", click: ["#menubtn", '#menu [data-go="body"]'] }
+  - { name: 身體狀況（全部展開）, path: "/#demo", click: ["#menubtn", '#menu [data-go="body"]', "#cycle-more > summary", "#period-more > summary", "#h-more > summary", "#wk-more > summary"] }
   - { name: 過往記錄, path: "/#demo", click: ['#tabbar [data-go="past"]'], waitFor: "#view-past" }
   - { name: 更早的記錄, path: "/#demo", click: ['#tabbar [data-go="past"]', "#past-more"], waitFor: "#view-older" }
   - { name: 美食手帳, path: "/#demo", click: ['#tabbar [data-go="home"]', '.ic[data-go="nb"]'], waitFor: "#view-nb" }

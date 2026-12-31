@@ -56,6 +56,8 @@ exports.ready = async (p, timeout = 8000) => {
 // waitSaved(p): wait until the autosave has written everything (no pending edit, no save running).
 exports.waitSaved = (p, timeout = 8000) => p.waitForFunction(() => !dirty && !saving, null, { timeout });
 // check(ok, what): print ok/FAIL; a FAIL makes tests/run.js report the check as failed.
+// 身體狀況 opens with everything but 心情, 精神 and 體重 folded: open all parts before using what's inside.
+exports.openBody = (p) => p.evaluate(() => { document.querySelectorAll('#view-day [data-page="body"] details').forEach((d) => { d.open = true; }); });
 // 隱私與資料管理 is folded away in settings: open it before using what's inside.
 exports.openData = (p) => p.evaluate(() => { show('set'); document.getElementById('datamgmt').open = true; });
 exports.check = (ok, what) => { console.log((ok ? 'ok ' : 'FAIL ') + what); if (!ok) process.exitCode = 1; };

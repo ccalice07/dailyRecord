@@ -94,8 +94,13 @@ async function addToPlan(k, e) {
   markDirty(); paintWorkout();
   toast("已把「" + name + "」加入" + t.name + "的課表");
 }
+function paintWkSum() {
+  const h = draft.health;
+  $("wk-more-sum").textContent = [h.workout ? wk(h.workout).name : "", h.exercise > 0 ? "運動 " + h.exercise + " 分" : ""].filter(Boolean).join("・") || "還沒記";
+}
 function paintWorkout() {
   const h = draft.health, k = h.workout;
+  paintWkSum();
   paintTypeButtons();
   if (wkSetUndo && wkSetUndo.d !== cur) wkSetUndo = null; // another day: the undo line goes away
   [...$("wk-type").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"));
@@ -490,7 +495,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("wkda
 $("wkday-edit").addEventListener("click", async () => {
   const d = wkDayOpen && wkDayOpen.d; if (!d) return;
   closeWkDay(true);
-  show("body"); wkReturn = "plan";
+  show("body"); wkReturn = "plan"; $("wk-more").open = true;
   await goto(d);
   paintWorkout();
   requestAnimationFrame(() => document.querySelector("#view-day .wk").scrollIntoView({ block: "start" }));

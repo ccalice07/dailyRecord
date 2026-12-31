@@ -18,6 +18,8 @@ periodChips($("p-pain"), PAIN, "pain");
 function paintPeriod() {
   [["p-flow", "flow"], ["p-pain", "pain"]].forEach(([id, key]) =>
     [...$(id).children].forEach((b, i) => b.setAttribute("aria-pressed", draft.period && draft.period[key] === i ? "true" : "false")));
+  const { flow, pain } = draft.period || {};
+  $("period-sum").textContent = [flow != null ? "出血量：" + FLOW[flow] : "", pain != null ? "經痛：" + PAIN[pain] : ""].filter(Boolean).join("・") || "還沒記";
   paintCycleLine();
 }
 // Period starts and lengths (findPeriods in js/lib/cycle.js) don't depend on the asOf date, so they are
@@ -66,6 +68,7 @@ function renderCycle() {
   $("period-card").hidden = off; $("cycle-card").hidden = off;
   if (off) return;
   const ci = cycleInfo(ymd(new Date())), body = $("cy-body"); body.innerHTML = "";
+  $("cycle-sum").textContent = ci ? "週期第 " + ci.day + " 天・" + ci.phase : "還沒有資料";
   renderPastList(ci);
   $("cy-phases").hidden = !ci;
   if (!ci) {

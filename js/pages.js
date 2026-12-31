@@ -97,6 +97,9 @@ window.addEventListener("popstate", () => {
     else if (page !== "home") show("home");
   } finally { backPopping = false; }
 });
+// 身體狀況 opens on 心情, 精神 and 體重. The rest is folded each time the page is opened, not when the day changes,
+// so going through several days with a part open keeps it open.
+function foldBody() { ["wk-more", "h-more", "period-more", "cycle-more"].forEach((id) => { $(id).open = false; }); }
 function show(p, keepScroll) {
   if (!(p in PAGES) || (p === "ai" && document.documentElement.classList.contains("no-ai"))) p = "home";
   // Navigation by the user (a menu item, a home tile…): move focus to the new page's heading afterwards,
@@ -120,7 +123,7 @@ function show(p, keepScroll) {
   if (p === "older") renderOlder();
   if (p === "nb") { nbDay = cur; renderNotebook(); }
   if (p === "set") paintSettings();
-  if (p === "body") renderPattern();
+  if (p === "body") { foldBody(); renderPattern(); }
   closeMenu();
   if (!keepScroll) window.scrollTo(0, 0);
   if (byUser) $("apptitle").focus({ preventScroll: true });
@@ -185,6 +188,7 @@ function paintHomeSoon() {
 }
 function paintHome() {
   $("demo-card").hidden = !(ready && metaLoaded && !days.size && !document.documentElement.classList.contains("demo"));
+  if (mode === "local") paintLocalNote();
   paintAlerts();
   try {
     const s = draft.sleep || {}, m = sleepMin(s), naps = s.nap || 0;

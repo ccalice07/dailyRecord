@@ -316,6 +316,7 @@ details.more summary::before { content: "▸"; color: var(--muted); }
 details.more[open] summary::before { content: "▾"; }
 details.more summary small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .more-in { display: grid; gap: 12px; padding-top: 6px; }
+.period > details.more { border-top: 0; padding-top: 0; } /* the whole card folds: its heading is the summary */
 .past-extra .card { margin-top: 12px; }
 .tiles { display: grid; gap: 12px; margin-top: 14px; }
 .tile { display: grid; gap: 4px; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 16px; cursor: pointer; background: var(--surface); }

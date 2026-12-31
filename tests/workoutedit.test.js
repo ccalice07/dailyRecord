@@ -42,7 +42,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
   const opts = await p.$$eval('#wk-plan-3 option', (o) => o.map((x) => x.textContent));
   check(await p.inputValue('#wk-plan-3') === 'rest' && !opts.includes('肌力 B') && opts.includes('瑜伽'), 'week plan: B day is now 休息, 瑜伽 offered');
 
-  await menuGo(p, 'body');
+  await menuGo(p, 'body'); await require('./helpers').openBody(p);
   check(JSON.stringify(await types()) === JSON.stringify(['上半身', '輕鬆有氧', '散步伸展', '瑜伽', '休息']), 'record page buttons: ' + (await types()).join('/'));
   await p.click('#wk-type button:has-text("上半身")');
   const sets = await p.innerText('#wk-sets');
@@ -61,7 +61,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
   check((await types()).includes('肌力 B'), 'old day: its deleted type is still shown');
 
   await p.reload(); await ready(p);
-  await menuGo(p, 'body');
+  await menuGo(p, 'body'); await require('./helpers').openBody(p);
   check((await types()).join('/') === '上半身/輕鬆有氧/散步伸展/瑜伽/休息', 'kept after reload');
 
   // backup → a fresh phone → restore keeps the types and the week plan
@@ -74,7 +74,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
     await q.goto(H.page()); await ready(q);
     await H.openData(q); await q.click('#bk-restore summary'); await q.fill('#bk-in', backup); await q.click('#bk-go'); await q.click('#bk-go');
     await q.waitForFunction(() => /已還原/.test(document.getElementById('bk-in-msg').textContent));
-    await menuGo(q, 'body');
+    await menuGo(q, 'body'); await require('./helpers').openBody(q);
     check((await q.$$eval('#wk-type button', (bs) => bs.map((x) => x.textContent))).join('/') === '上半身/輕鬆有氧/散步伸展/瑜伽/休息', 'restore keeps the types');
     check(await q.evaluate(() => wk(weekPlan()[2]).name) === '瑜伽', 'restore keeps the week plan');
     await c2.close();
@@ -82,7 +82,7 @@ const menuGo = async (p, pg) => { await H.menuGo(p, pg); await p.waitForTimeout(
 
   await menuGo(p, 'plan'); await p.click('#wk-types-edit summary'); await p.click('#wk-t-reset');
   await p.waitForFunction(() => document.getElementById('wk-types-msg').textContent.startsWith('已恢復'));
-  await menuGo(p, 'body');
+  await menuGo(p, 'body'); await require('./helpers').openBody(p);
   check((await types()).join('/') === '肌力 A/肌力 B/輕鬆有氧/散步伸展/休息' && !(await p.evaluate(() => 'workouts' in profile)), '恢復預設');
   check(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();

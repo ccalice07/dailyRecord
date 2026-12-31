@@ -12,7 +12,7 @@ window.addEventListener("beforeunload", (e) => { if (!dirty) return; flushSave()
 function useLocal(reason) {
   mode = "local";
   if (lockOn() && !lockKey) { askUnlock(() => useLocal(reason)); return; } // PIN lock (js/lock.js): nothing loads before it
-  loadLocal(); $("localnote").hidden = localNoteSeen();
+  loadLocal(); paintLocalNote();
   $("status").textContent = reason; loadDraft(); renderHistory(); markReady();
 }
 readHash();

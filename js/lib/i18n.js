@@ -217,11 +217,15 @@ export const EN = {
   "不同意也能用：全部可以手動記錄。之後可以在「設定 → 隱私與資料管理」的「允許 AI 功能」改。": "You can use everything without agreeing by logging by hand. Change it later with Allow AI features in Settings → Privacy & data.",
   "允許 AI 功能（把相關紀錄或照片送給 Claude，內容見上面；之後可以改）": "Allow AI features (sends the related records or photo to Claude, as listed above; you can change this later)",
   "今天還沒記：": "Not logged today:", "這天還沒記：": "Not logged this day:",
+  "還沒記": "Not logged", "有備註": "Has a note", "還沒有資料": "No data yet", "運動和訓練": "Exercise & training", "無": "None", "點狀": "Spotting", "輕微": "Mild", "中等": "Moderate", "嚴重": "Severe",
   "去記睡眠": "Log sleep", "去記飲食": "Log meals", "去記身體狀況": "Log body",
 };
 
 // Messages with numbers or names in them. $1… are the captured parts.
 export const PATTERNS = [
+  [/^週期第 (\d+) 天$/, "Cycle day $1"],
+  [/^出血量：(.+)$/, "Flow: $1"],
+  [/^經痛：(.+)$/, "Cramps: $1"],
   [/^💧 今天喝了 (\d+) 杯，這個時間大約該喝到 (\d+) 杯，現在喝一杯吧$/, "💧 $1 cups so far today; about $2 by this time keeps you on track. Have one now?"],
   [/^還沒有(睡眠|飲食|身體狀況)的紀錄。填寫後會自動儲存，並出現在這裡。$/, (m) => "No " + { "睡眠": "sleep", "飲食": "meal", "身體狀況": "body" }[m[1]] + " records yet. What you fill in is saved automatically and shows up here."],
   [/^昨天的(.+)還沒記，要補一下嗎？$/, (m) => { const p = m[1].split("和"); return "Yesterday's " + p.map((x) => ({ "睡眠": "sleep", "飲食": "meals" })[x] || x).join(" and ") + (p.length > 1 ? " aren't" : " isn't") + " logged yet. Fill it in?"; }],
