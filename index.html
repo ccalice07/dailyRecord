@@ -101,7 +101,8 @@
           <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields ai-only">
           <li>估算營養：餐別和你寫的餐點文字。</li>
-          <li>拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。</li>
+          <li>拍照估算：那一張或幾張照片（先縮小）和補充說明。照片另外只存在這支手機給美食手帳用，紀錄裡只有照片代號。</li>
+          <li>InBody：那張報告照片（先縮小），不會存下來。</li>
           <li>AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別<span class="cy-only">、經期階段</span>、最近兩次身體組成。有填的才會送。</li>
           <li>運動建議、週報：最近的運動紀錄或那一週的統計。</li>
           </ul>
@@ -367,10 +368,16 @@
           <div class="chips favchips" id="favchips"></div>
           <p class="fieldlabel" id="favmsg" role="status" hidden></p>
         </div>
-        <div class="photo" id="photobox" hidden>
-          <label class="btn photo-btn" for="m-photo">📷 拍照估算<small>拍下這餐，Claude 判斷食物、份量和營養</small></label>
+        <!-- 拍照估算 (js/food.js, only where Claude can read images) and 加入多張照片 (several photos of one meal: with Claude
+             they are estimated together; without, they wait for 加入這一餐). The photos also go into 美食手帳 (js/photos.js). -->
+        <div class="photo" id="photobox">
+          <label class="btn photo-btn" for="m-photo" id="m-photo-l" hidden>📷 拍照估算<small>拍下這餐，Claude 判斷食物、份量和營養</small></label>
           <input type="file" id="m-photo" accept="image/*" hidden>
-          <div class="photo-status" id="photostatus" hidden><img id="photoprev" alt="剛拍的餐點"><span id="photomsg" role="status"></span></div>
+          <label class="btn ghost m-pic-l" for="m-pic-in" id="m-pic-l">🖼️ 加入多張照片<small id="m-pic-sub">照片會貼進美食手帳，吃了什麼請自己輸入（最多 6 張）</small></label>
+          <input type="file" id="m-pic-in" accept="image/*" multiple class="sr-only">
+          <div class="photo-status" id="photostatus" hidden><span class="photo-prev"><img id="photoprev" alt="剛加的餐點照片"><b class="meal-pic-n" id="photoprev-n" hidden></b></span><span id="photomsg" role="status"></span><button type="button" class="btn ghost photo-del" id="photo-del" hidden>🗑 刪除這一餐</button></div>
+          <div class="m-pics" id="m-pic" hidden><span class="m-pics-h" id="m-pic-n">已選 0 張</span><div class="m-pics-row" id="m-pic-list"></div><span class="m-pics-note">按「加入這一餐」時會一起存進這一餐、貼進手帳</span></div>
+          <p class="fieldlabel" id="m-pic-msg" role="status" hidden></p>
         </div>
         <div class="row3">
           <label class="f">餐別<select id="m-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option><option>飲料</option><option>宵夜</option></select></label>
@@ -379,12 +386,6 @@
         <label class="f">吃了什麼（寫越清楚，營養估得越準）<input type="text" id="m-food" placeholder="例如：雞腿便當（飯半碗）、中杯無糖豆漿" maxlength="300" autocomplete="off" aria-controls="m-sug"></label>
         <div class="chips favchips foodsug" id="m-sug" role="group" aria-label="內建資料的建議" hidden></div>
         <label class="f">吃完感覺（選填）<input type="text" id="m-feel" placeholder="例如：脹氣、很飽" maxlength="100"></label>
-        <div class="m-pic-row">
-          <div class="m-pics" id="m-pic" hidden><span class="m-pics-h" id="m-pic-n">已選 0 張</span><div class="m-pics-row" id="m-pic-list"></div><span class="m-pics-note">加入時會一起貼進手帳</span></div>
-          <label class="btn ghost m-pic-l" for="m-pic-in" id="m-pic-l">📷 加照片<small id="m-pic-sub">可以一次選多張，一餐最多 6 張（照片只存在這支手機）</small></label>
-          <input type="file" id="m-pic-in" accept="image/*" multiple class="sr-only">
-          <p class="fieldlabel" id="m-pic-msg" role="status" hidden></p>
-        </div>
         <button class="btn meal-add" id="m-add">加入這一餐</button>
       </div>
     </section>

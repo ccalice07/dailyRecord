@@ -66,7 +66,7 @@ async function pickMealPhoto(file) {
   } catch (e) { if (photoOk) reportError("mealPhoto", e); return null; }
 }
 // Turns the chosen files into stored photos, at most `room` of them, telling `msg` how it went.
-async function pickMealPhotos(files, room, msg) {
+async function pickMealPhotos(files, room, msg, tip = true) {
   files = [...(files || [])]; msg.hidden = true;
   if (!files.length) return [];
   const take = files.slice(0, Math.max(0, room)), out = [];
@@ -81,9 +81,9 @@ async function pickMealPhotos(files, room, msg) {
   if (files.length > take.length) notes.push("一餐最多 " + MEAL_PHOTOS_MAX + " 張，" + (take.length ? "已加入前 " + take.length + " 張" : "已經滿了"));
   // Some in-app browsers (the Claude app on iPhone among them, it seems) ignore `multiple` and return after one tap.
   // The first time a fresh pick brings back just one photo, say how to add the rest. Shown once per browser.
-  if (files.length === 1 && out.length === 1 && room === MEAL_PHOTOS_MAX && !notes.length) {
+  if (tip && files.length === 1 && out.length === 1 && room === MEAL_PHOTOS_MAX && !notes.length) {
     let seen = true; try { seen = localStorage.getItem("dailyRecord.multiPicTip") === "1"; localStorage.setItem("dailyRecord.multiPicTip", "1"); } catch (e) { /* no storage: skip the tip */ }
-    if (!seen) notes.push("這裡一次只能選一張的話，按「📷 再加照片」繼續加；用 Safari 打開可以一次選多張");
+    if (!seen) notes.push("這裡一次只能選一張的話，再按一次「🖼️ 加入多張照片」繼續加；用 Safari 打開可以一次選多張");
   }
   msg.hidden = !notes.length; msg.textContent = notes.join("；");
   return out;
@@ -106,11 +106,15 @@ function paintPendingPhoto() {
     ($("m-pic-list").querySelector(".m-pics-x") || $("m-pic-l")).focus();
   }));
   $("m-pic-l").hidden = n >= MEAL_PHOTOS_MAX;
-  $("m-pic-l").firstChild.textContent = n ? "📷 再加照片" : "📷 加照片";
-  $("m-pic-sub").textContent = n ? "還可以加 " + (MEAL_PHOTOS_MAX - n) + " 張" : "可以一次選多張，一餐最多 " + MEAL_PHOTOS_MAX + " 張（照片只存在這支手機）";
+  $("m-pic-l").firstChild.textContent = n ? "🖼️ 再加照片" : "🖼️ 加入多張照片";
+  $("m-pic-sub").textContent = n ? "還可以加 " + (MEAL_PHOTOS_MAX - n) + " 張"
+    : photoAI ? "一次選幾張，Claude 當成同一餐一起估算（最多 " + photoMax + " 張）" : "照片會貼進美食手帳，吃了什麼請自己輸入（最多 " + MEAL_PHOTOS_MAX + " 張）";
 }
+// 加入多張照片: with Claude (photoAI, js/food.js) a fresh pick is estimated as one meal; otherwise, or when photos
+// are already waiting, they wait for 加入這一餐.
 $("m-pic-in").addEventListener("change", async () => {
   const fs = [...($("m-pic-in").files || [])]; $("m-pic-in").value = "";
+  if (photoAI && !pendingPhotos.length) { estimateMealPhotos(fs); return; }
   const got = await pickMealPhotos(fs, MEAL_PHOTOS_MAX - pendingPhotos.length, $("m-pic-msg")); if (!got.length) return;
   pendingPhotos.push(...got); paintPendingPhoto();
   if (!$("m-food").value.trim()) $("m-food").focus();

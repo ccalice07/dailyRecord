@@ -144,6 +144,7 @@ function mealEditor(m) {
   return f;
 }
 function paintMeals() {
+  if (lastPhotoMeal && !draft.meals.includes(lastPhotoMeal)) { lastPhotoMeal = null; $("photostatus").hidden = true; } // deleted, or another day
   renderFavMeals();
   const box = $("meals"); box.innerHTML = "";
   const list = (draft.meals || []).slice().sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
@@ -296,39 +297,66 @@ async function shrink(file) {
     return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("toBlob")), "image/jpeg", 0.85));
   }
 }
-let photoBusy = false;
-$("m-photo").addEventListener("change", async () => {
-  const file = $("m-photo").files && $("m-photo").files[0];
-  $("m-photo").value = "";
-  if (!file || !sample || photoBusy) return;
+let photoBusy = false, photoAI = false, photoMax = MEAL_PHOTOS_MAX, lastPhotoMeal = null;
+// 拍照估算 (one photo) and 加入多張照片 (several, with Claude): the photos are kept for 美食手帳 (js/photos.js) and sent,
+// made smaller, to Claude together as one meal. If Claude cannot tell, they wait in the form for 加入這一餐.
+async function estimateMealPhotos(files) {
+  files = [...(files || [])];
+  if (!files.length || !sample || photoBusy) return;
   photoBusy = true;
-  const st = $("photostatus"), msg = $("photomsg"), prev = $("photoprev");
-  st.hidden = false; msg.textContent = "Claude 正在看這餐…";
-  if (prev.src) URL.revokeObjectURL(prev.src);
-  prev.src = URL.createObjectURL(file);
-  const type = $("m-type").value, time = $("m-time").value || hhmm(new Date()), day = cur;
-  const hint = $("m-food").value.trim();
+  const st = $("photostatus"), msg = $("photomsg"), prev = $("photoprev"), pn = $("photoprev-n");
+  const type = $("m-type").value, time = $("m-time").value || hhmm(new Date()), day = cur, hint = $("m-food").value.trim();
+  const take = files.slice(0, photoMax), n = take.length;
+  st.hidden = false; $("photo-del").hidden = true; lastPhotoMeal = null; msg.textContent = "整理照片…";
+  if (prev.src.startsWith("blob:") && ![...photoUrls.values()].includes(prev.src)) URL.revokeObjectURL(prev.src);
+  prev.src = URL.createObjectURL(take[0]); pn.hidden = n < 2; pn.textContent = "+" + (n - 1);
+  const got = await pickMealPhotos(take, photoMax, $("m-pic-msg"), false);
+  if (files.length > n) { const pm = $("m-pic-msg"); pm.hidden = false; pm.textContent = "一次最多估算 " + photoMax + " 張，用了前 " + n + " 張"; }
+  const keep = (why) => { // Claude could not add the meal: the photos wait for 加入這一餐
+    if (got.length && day === cur) { pendingPhotos.push(...got.slice(0, MEAL_PHOTOS_MAX - pendingPhotos.length)); paintPendingPhoto(); }
+    msg.textContent = why + (got.length && day === cur ? "。照片先留在下面，自己輸入吃了什麼後按「加入這一餐」會一起存" : "");
+  };
   try {
-    let blob; try { blob = await shrink(file); } catch (e) { blob = file; }
-    const r = await askAI(PHOTO_PROMPT + (hint ? "\n使用者補充說明：" + hint : "") + aiLangNote(uiLang), { images: [blob] }, "這張餐點照片（先縮小）" + (hint ? "和你的補充說明" : ""));
-    if (!r || r.is_food === false || !r.food) { msg.textContent = "照片裡好像沒有食物，換一張再試，或直接用文字記錄"; return; }
+    msg.textContent = n > 1 ? "Claude 正在看這 " + n + " 張照片…" : "Claude 正在看這餐…";
+    const blobs = [];
+    for (const f of take) { try { blobs.push(await shrink(f)); } catch (e) { blobs.push(f); } }
+    const prompt = (n > 1 ? PHOTO_PROMPT.replace("這張照片是使用者的一餐。", "這 " + n + " 張照片是使用者同一餐的不同道菜或不同角度，合起來算一份；同一樣食物出現在好幾張照片裡只算一次。") : PHOTO_PROMPT)
+      + (hint ? "\n使用者補充說明：" + hint : "") + aiLangNote(uiLang);
+    const r = await askAI(prompt, { images: blobs }, (n > 1 ? "這 " + n + " 張餐點照片" : "這張餐點照片") + "（先縮小）" + (hint ? "和你的補充說明" : ""));
+    if (!r || r.is_food === false || !r.food) { keep("照片裡好像沒有食物，換一張再試，或直接用文字記錄"); return; }
     if (day !== cur) { msg.textContent = "已切換到別天，這次結果沒有加入"; return; }
     const meal = { type, time, food: String(r.food).slice(0, 300), feel: $("m-feel").value.trim(), fromPhoto: true,
       nut: { kcal: toNum(r.kcal), protein: toNum(r.protein_g), carbs: toNum(r.carbs_g), fat: toNum(r.fat_g), fiber: toNum(r.fiber_g), sodium: toNum(r.sodium_mg), basis: String(r.assumption || "").slice(0, 80) } };
-    draft.meals.push(meal);
+    if (got.length) setMealPhotos(meal, got.map((p) => p.id));
+    draft.meals.push(meal); lastPhotoMeal = meal;
     $("m-food").value = ""; $("m-feel").value = "";
     markDirty(); paintMeals();
-    msg.textContent = "已加入" + type + "：約 " + meal.nut.kcal + " 大卡。份量不對的話，刪掉後用文字重新描述即可";
+    msg.textContent = "已加入" + type + "：約 " + meal.nut.kcal + " 大卡" + (got.length ? "，照片貼進美食手帳" : "") + "。份量不對的話，可以刪掉後用文字重新描述";
+    $("photo-del").hidden = false;
     saveDraft();
   } catch (e) {
-    msg.textContent = aiErrText(e, "估算失敗，請檢查網路後再試一次");
+    keep(aiErrText(e, "估算失敗，請檢查網路後再試一次"));
   } finally { photoBusy = false; }
+}
+$("m-photo").addEventListener("change", () => { const fs = [...($("m-photo").files || [])]; $("m-photo").value = ""; estimateMealPhotos(fs); });
+// 🗑 刪除這一餐: takes back the meal 拍照估算 just added (復原 brings it back, photos included: photoSweep waits).
+$("photo-del").addEventListener("click", () => {
+  const m = lastPhotoMeal; lastPhotoMeal = null; $("photostatus").hidden = true;
+  if (!m || !draft.meals.includes(m)) return;
+  undoable("已刪除剛加的" + (m.type || "餐點"), () => { const i = draft.meals.indexOf(m); if (i >= 0) draft.meals.splice(i, 1); paintMeals(); });
+  $("m-photo-l").focus();
 });
 async function initPhoto() {
   if (!sample || !sample.limits) return;
   try {
     const lim = await sample.limits();
-    if (lim && lim.images) { $("photobox").hidden = false; $("ib-photo-l").hidden = false; if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = "image/*," + lim.images.mediaTypes.join(","); }
+    if (lim && lim.images) {
+      photoAI = true; $("m-photo-l").hidden = false; $("ib-photo-l").hidden = false;
+      if (lim.images.mediaTypes && lim.images.mediaTypes.length) $("m-photo").accept = $("m-pic-in").accept = "image/*," + lim.images.mediaTypes.join(",");
+      const most = [lim.images.maxCount, lim.images.maxImages, lim.images.max].find((x) => Number.isInteger(x) && x > 0);
+      if (most) photoMax = Math.min(MEAL_PHOTOS_MAX, most);
+      paintPendingPhoto();
+    }
   } catch (e) { reportError("sampleLimits", e); }
 }
 

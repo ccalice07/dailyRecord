@@ -33,11 +33,11 @@ const IMGS = ['icon-512.png', 'icon-192.png', 'apple-touch-icon.png', 'icon-mask
       await p.fill('#m-food', '泰式酸辣蝦湯、炒飯、芒果糯米'); await p.click('#m-add'); await p.waitForTimeout(200);
       const m = await p.evaluate(() => draft.meals[draft.meals.length - 1]);
       check(JSON.stringify(m.photos) === JSON.stringify([ids[0], ids[2], ids[3]]) && m.photo === ids[0], 'meal keeps 3 photos, photo = the first: ' + JSON.stringify(m.photos));
-      check(await p.isHidden('#m-pic') && (await p.innerText('#m-pic-l')).startsWith('📷 加照片'), 'form ready again');
+      check(await p.isHidden('#m-pic') && (await p.innerText('#m-pic-l')).startsWith('🖼️ 加入多張照片'), 'form ready again');
       check((await p.innerText('#meals .meal-pic-n')) === '+2', 'meal row shows +2');
       // a picker that returns one photo at a time: tip once, then one more and one more
       await p.setInputFiles('#m-pic-in', IMGS[0]); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 1);
-      check((await p.innerText('#m-pic-msg')).includes('再加照片') && (await p.innerText('#m-pic-msg')).includes('Safari'), 'one photo back: tip on how to add the rest');
+      check((await p.innerText('#m-pic-msg')).includes('加入多張照片') && (await p.innerText('#m-pic-msg')).includes('Safari'), 'one photo back: tip on how to add the rest');
       for (const f of IMGS.slice(1, 3)) await p.setInputFiles('#m-pic-in', f);
       await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 3);
       check((await p.innerText('#m-pic-sub')).includes('還可以加 3 張'), 'one by one: 3 chosen, room for 3 more');

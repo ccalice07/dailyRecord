@@ -4,6 +4,13 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "🖼️ 加入多張照片": "🖼️ Add several photos",
+  "🖼️ 再加照片": "🖼️ Add more photos",
+  "🗑 刪除這一餐": "🗑 Delete this meal",
+  "剛加的餐點照片": "Photo of the meal just added",
+  "整理照片…": "Preparing photos…",
+  "按「加入這一餐」時會一起存進這一餐、貼進手帳": "They are saved with the meal and go into the journal when you tap “Add meal”",
+  "照片會貼進美食手帳，吃了什麼請自己輸入（最多 6 張）": "Photos go into the food journal; type what you ate (up to 6)",
   "這裡一次只能選一張的話，按「📷 再加照片」繼續加；用 Safari 打開可以一次選多張": "If only one photo can be picked here, tap “📷 Add more photos” for the next; in Safari you can pick several at once",
   "可以一次選多張，一餐最多 6 張（照片只存在這支手機）": "You can pick several at once, up to 6 a meal (photos stay on this phone)",
   "上一張": "Previous photo",
@@ -216,7 +223,8 @@ export const EN = {
   "美食手帳的照片": "Food journal photos",
   "：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。手帳上寫的便條、小貼紙和筆跡跟著紀錄同步、放進備份，不會送給 AI。": ": photos taken with 📷 Add photo are shrunk and kept on this phone only. They are not uploaded, synced, backed up or sent to AI. They are deleted with the meal or with Delete all data, and are lost if you change phones or clear browser data. Notes, small stickers and drawings in the journal sync and are backed up with your records, and are not sent to AI.",
   "估算營養：餐別和你寫的餐點文字。": "Estimate nutrition: the meal type and the text you wrote.",
-  "拍照估算、InBody：那張照片（先縮小）和補充說明。照片不會存進紀錄。": "Estimate from a photo, InBody: that photo (shrunk first) and your note. The photo is not saved in your records.",
+  "拍照估算：那一張或幾張照片（先縮小）和補充說明。照片另外只存在這支手機給美食手帳用，紀錄裡只有照片代號。": "Estimate from photos: the photo or photos (shrunk first) and your note. The photos are also kept on this phone only, for the food journal; your records hold just their ids.",
+  "InBody：那張報告照片（先縮小），不會存下來。": "InBody: the report photo (shrunk first); it is not kept.",
   "AI 建議：最近 7 天的紀錄、目標（睡眠、喝水、蛋白質、體重、每週運動天數、減脂／增肌／維持）、身高、年齡區間、生理性別": "AI advice: the last 7 days of records, your goals (sleep, water, protein, weight, weekly exercise days, lose fat / build muscle / stay healthy), height, age range, sex",
   "、經期階段": ", cycle phase", "、最近兩次身體組成。有填的才會送。": ", and your last two body composition results. Only what you filled in is sent.",
   "運動建議、週報：最近的運動紀錄或那一週的統計。": "Workout advice, weekly report: recent workouts or that week's statistics.",
