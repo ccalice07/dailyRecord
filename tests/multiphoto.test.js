@@ -24,6 +24,7 @@ const IMGS = ['icon-512.png', 'icon-192.png', 'apple-touch-icon.png', 'icon-mask
     if (scheme === 'light') {
       await p.setInputFiles('#m-pic-in', IMGS.slice(0, 3)); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 3);
       check((await p.innerText('#m-pic-n')) === '已選 3 張' && (await p.innerText('#m-pic-l')).includes('再加照片'), 'three chosen at once');
+      check(await p.isHidden('#m-pic-msg'), 'several at once: no one-at-a-time tip');
       await p.setInputFiles('#m-pic-in', IMGS[3]); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 4);
       check(true, 'one more added');
       const ids = await p.evaluate(() => pendingPhotos.map((x) => x.id));
@@ -34,6 +35,16 @@ const IMGS = ['icon-512.png', 'icon-192.png', 'apple-touch-icon.png', 'icon-mask
       check(JSON.stringify(m.photos) === JSON.stringify([ids[0], ids[2], ids[3]]) && m.photo === ids[0], 'meal keeps 3 photos, photo = the first: ' + JSON.stringify(m.photos));
       check(await p.isHidden('#m-pic') && (await p.innerText('#m-pic-l')).startsWith('📷 加照片'), 'form ready again');
       check((await p.innerText('#meals .meal-pic-n')) === '+2', 'meal row shows +2');
+      // a picker that returns one photo at a time: tip once, then one more and one more
+      await p.setInputFiles('#m-pic-in', IMGS[0]); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 1);
+      check((await p.innerText('#m-pic-msg')).includes('再加照片') && (await p.innerText('#m-pic-msg')).includes('Safari'), 'one photo back: tip on how to add the rest');
+      for (const f of IMGS.slice(1, 3)) await p.setInputFiles('#m-pic-in', f);
+      await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 3);
+      check((await p.innerText('#m-pic-sub')).includes('還可以加 3 張'), 'one by one: 3 chosen, room for 3 more');
+      for (let i = 0; i < 3; i++) await p.click('#m-pic-list .m-pics-x');
+      await p.setInputFiles('#m-pic-in', IMGS[0]); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 1);
+      check(await p.isHidden('#m-pic-msg'), 'the tip shows only once');
+      await p.click('#m-pic-list .m-pics-x');
       // at most 6
       await p.setInputFiles('#m-pic-in', [...IMGS, ...IMGS]); await p.waitForFunction(() => document.querySelectorAll('#m-pic-list img').length === 6);
       check((await p.innerText('#m-pic-msg')).includes('最多 6 張') && await p.isHidden('#m-pic-l'), '8 chosen: 6 kept, says so, no more button');

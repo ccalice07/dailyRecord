@@ -4,6 +4,7 @@
 export const LANGS = { zh: "繁體中文", en: "English" };
 
 export const EN = {
+  "這裡一次只能選一張的話，按「📷 再加照片」繼續加；用 Safari 打開可以一次選多張": "If only one photo can be picked here, tap “📷 Add more photos” for the next; in Safari you can pick several at once",
   "可以一次選多張，一餐最多 6 張（照片只存在這支手機）": "You can pick several at once, up to 6 a meal (photos stay on this phone)",
   "上一張": "Previous photo",
   "下一張": "Next photo",

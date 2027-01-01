@@ -79,6 +79,12 @@ async function pickMealPhotos(files, room, msg) {
   if (!photoOk && !out.length) notes.push("這個瀏覽器不能存照片（可能是無痕模式），文字照樣可以記錄");
   else if (bad) notes.push(bad + " 張照片讀不出來，換一張再試");
   if (files.length > take.length) notes.push("一餐最多 " + MEAL_PHOTOS_MAX + " 張，" + (take.length ? "已加入前 " + take.length + " 張" : "已經滿了"));
+  // Some in-app browsers (the Claude app on iPhone among them, it seems) ignore `multiple` and return after one tap.
+  // The first time a fresh pick brings back just one photo, say how to add the rest. Shown once per browser.
+  if (files.length === 1 && out.length === 1 && room === MEAL_PHOTOS_MAX && !notes.length) {
+    let seen = true; try { seen = localStorage.getItem("dailyRecord.multiPicTip") === "1"; localStorage.setItem("dailyRecord.multiPicTip", "1"); } catch (e) { /* no storage: skip the tip */ }
+    if (!seen) notes.push("這裡一次只能選一張的話，按「📷 再加照片」繼續加；用 Safari 打開可以一次選多張");
+  }
   msg.hidden = !notes.length; msg.textContent = notes.join("；");
   return out;
 }
