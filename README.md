@@ -358,6 +358,9 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 
 ## 更新紀錄
 
+**2027-01-02（版面）**
+- 「📒 看美食手帳 ›」移到飲食卡片的標題右邊，不用滑到餐點下面才找得到。
+
 **2027-01-02（Android：從 Health Connect 匯入睡眠）**
 - Android App 的睡眠頁多了「從 Health Connect 匯入」：按「連接」同意讀取睡眠後，每次打開 App（回到前景時最多每小時一次）自動補上最近 30 天還沒記的睡眠和小睡。Samsung Health、Google 健康、手錶記下的睡眠都會寫進 Health Connect。
 - 規則和 Apple 健康匯入一樣：清醒的片段不算、一晚拆成幾段會合併、只補空白的日子。Android App 裡不再顯示 iPhone 捷徑用的 Apple 健康匯入框。

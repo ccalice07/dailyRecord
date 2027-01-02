@@ -670,7 +670,7 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .meal-pic { width: 40px; height: 40px; border-radius: 50%; background: var(--meal-soft) center / cover no-repeat; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.18); align-self: start; }
 .meal-pic.away { background-image: none; }
 .mealedit-pic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.nb-link { justify-self: end; margin: 2px 0 6px; }
+.nb-link { margin-left: auto; font-size: 14px; font-weight: normal; white-space: nowrap; }
 #view-nb { display: grid; gap: 12px; --paper: #fffdf8; --rule: #e8e1d3; --hole: #efe9dd; --nb-ink: #3d3a34; --dot: #cbbfa8; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #view-nb { --paper: #1f2124; --rule: #33363b; --hole: #2a2d31; --nb-ink: #e8e4dc; --dot: #fff; } }
 :root[data-theme="dark"] #view-nb { --paper: #1f2124; --rule: #33363b; --hole: #2a2d31; --nb-ink: #e8e4dc; --dot: #fff; }
