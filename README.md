@@ -47,6 +47,7 @@
 - **刪除可以復原**：刪掉餐點、小睡或動作後 6 秒內可以按「復原」。
 - **手動修正營養**：在餐點的 ✏️ 裡改數字後會鎖定，之後同樣的餐點直接沿用。
 - **Apple 健康匯入**：捷徑拷貝睡眠資料後打開 `#hk`，在睡眠頁貼上就匯入，只補還沒記的睡眠。
+- **Health Connect 匯入（Android App）**：在睡眠頁連接一次，之後每次打開 App 會自動補最近 30 天還沒記的睡眠和小睡（Samsung Health、Google 健康、手錶寫進 Health Connect 的都算），不會覆蓋自己填的。只讀睡眠。
 - **異常提醒**：體重 7 天內變化超過 2%，或連續 3 晚睡不到 5 小時，首頁會提醒。
 - **英文介面**：☰ 選單 → 語言。紀錄本身不會被翻譯。
 - **隱私與資料**：隱私權政策（另見 [`PRIVACY.md`](PRIVACY.md)）、刪除全部資料、捷徑安全碼、錯誤紀錄。
@@ -92,6 +93,7 @@ flowchart LR
 | `js/lock.js` | PIN 鎖：加密存在這支手機的紀錄、解鎖畫面 |
 | `js/signin.js` | 訪客試用 7 天、登入／註冊、搬進帳號、登出和刪除帳號（只在設定了 Firebase 的獨立網址） |
 | `js/remind.js` | Android App 的每日提醒（睡前、喝水、晚上記錄），用手機本機通知 |
+| `js/healthconnect.js` | Android App 從 Health Connect 匯入睡眠；原生部分是 `android/…/HealthSleepPlugin.kt` |
 | `js/firebase-config.js` | 你的 Firebase 專案設定，預設空的（＝沒有帳號功能） |
 | `js/firebase/account.js` | 帳號介面（`js/lib/account.js`）的 Firebase 實作：Google／Email 登入、Firestore |
 | `js/vendor/firebase/` | Firebase SDK 的瀏覽器版本，由 `npm run vendor` 從 npm 套件複製（不連 CDN） |
@@ -355,6 +357,11 @@ GitHub 免費帳號只有**公開**倉庫能開 Pages（私人倉庫的 Pages �
 > 倉庫如果設成公開，任何人都看得到程式碼，但看不到你的紀錄，因為紀錄不會存進倉庫。
 
 ## 更新紀錄
+
+**2027-01-02（Android：從 Health Connect 匯入睡眠）**
+- Android App 的睡眠頁多了「從 Health Connect 匯入」：按「連接」同意讀取睡眠後，每次打開 App（回到前景時最多每小時一次）自動補上最近 30 天還沒記的睡眠和小睡。Samsung Health、Google 健康、手錶記下的睡眠都會寫進 Health Connect。
+- 規則和 Apple 健康匯入一樣：清醒的片段不算、一晚拆成幾段會合併、只補空白的日子。Android App 裡不再顯示 iPhone 捷徑用的 Apple 健康匯入框。
+- 原生外掛自己寫（`HealthSleepPlugin.kt`，只讀 `READ_SLEEP`），有 Health Connect 要求的權限說明入口。隱私權政策和上架說明補上 Health Connect。
 
 **2027-01-01（拍照估算：多張照片、刪除剛加的一餐）**
 - 「🖼️ 加入多張照片」搬到「📷 拍照估算」旁邊，取代表單下面的照片欄位。在 claude.ai 上，一次選的幾張會被 Claude 當成同一餐一起估算（同一樣食物不重複算），照片也存進這一餐、貼進美食手帳。

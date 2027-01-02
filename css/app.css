@@ -774,3 +774,10 @@ input[aria-invalid="true"] { border-color: var(--rose); }
 .nbbig-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .nbbig-nav[hidden] { display: none; }
 .nbbig-nav .btn { min-width: 44px; min-height: 40px; font-size: 20px; padding: 0 10px; }
+/* Health Connect (js/healthconnect.js, Android app) */
+.hc { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.hc[hidden] { display: none; }
+.hc-h { display: grid; gap: 2px; }
+.hc-h small { font-size: 12px; color: var(--muted); }
+.hc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hc-btns [hidden] { display: none; }

@@ -50,3 +50,12 @@ export function sleepByDay(segs) {
   }
   return out;
 }
+
+// Health Connect (Android app, HealthSleepPlugin.kt) gives [{ start, end }] with ISO times and offsets; as
+// "start,end" lines they go through the same import as Apple 健康. Bad or empty entries are left out.
+export function hcLines(sessions) {
+  return (Array.isArray(sessions) ? sessions : [])
+    .filter((s) => s && typeof s.start === "string" && typeof s.end === "string" && !isNaN(new Date(s.start)) && new Date(s.end) > new Date(s.start))
+    .sort((a, b) => new Date(a.start) - new Date(b.start))
+    .map((s) => s.start + "," + s.end).join("\n");
+}

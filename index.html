@@ -98,6 +98,7 @@
           <p><b>收集的資料</b>：只有你自己填的紀錄（睡眠、飲食、喝水、心情、體重、身體組成、<span class="cy-only">經期、</span>運動、備註）和設定（目標、身高、生理性別、年齡區間、頭像照片，都是選填；頭像會先縮成小圖再存）。不收集姓名、生日、位置或通訊錄。Android App 的每日提醒只排在手機上，不會傳送資料。</p>
           <p><b>存在哪裡</b>：登入 Claude 時，紀錄存在你帳號底下的私人資料區，只有你自己讀得到；用分享連結開啟時，只存在這支手機的瀏覽器裡，可以用下面的「PIN 鎖」加密。在獨立網址或 App 登入自己的帳號時，紀錄存在 Google Firebase（Google Cloud）上你帳號的資料區，只有你本人讀得到；登入用的 Email 由 Firebase 保管。訪客試用期間只存在這支手機。</p>
           <p><b>美食手帳的照片</b>：「📷 加照片」拍的照片縮小後只存在這支手機，不會上傳、同步、放進備份或送給 AI；刪除那一餐或刪除全部資料時一起刪掉，換手機或清除瀏覽器資料就會不見。手帳上寫的便條、小貼紙和筆跡跟著紀錄同步、放進備份，不會送給 AI。</p>
+          <p><b>Health Connect（Android App）</b>：連接後只讀取「睡眠」，不讀其他健康資料，也不會寫入。讀到的上床、起床和小睡時間存成你的睡眠紀錄（跟著紀錄同步、放進備份），只補還沒記的日子；原始資料不會送給 AI 或其他地方。可以隨時在 Health Connect 的設定裡取消權限。</p>
           <p class="ai-only"><b>送給 AI 的內容</b>：第一次使用 AI 功能前會先問你。同意後，按「估算營養」、「拍照估算」、「AI 建議」、「運動建議」、「週報」或讀 InBody 報告時，相關的紀錄（或照片）會送給 Claude 產生結果：</p>
           <ul class="ai-fields ai-only">
           <li>估算營養：餐別和你寫的餐點文字。</li>
@@ -338,6 +339,14 @@
           <button class="btn" id="napCancel" type="button" hidden>取消</button>
           <span class="napmsg num" id="napMsg"></span>
         </div>
+      </div>
+      <!-- Health Connect: only in the Android app (js/healthconnect.js); the Apple 健康 box below is hidden there -->
+      <div class="hc" id="hc" hidden>
+        <div class="hc-h"><b>從 Health Connect 匯入</b><small>Samsung Health、Google 健康、手錶記下的睡眠</small></div>
+        <p class="fieldlabel" id="hc-state" role="status">檢查中…</p>
+        <div class="hc-btns"><button class="btn" id="hc-connect" type="button">連接 Health Connect</button><button class="btn" id="hc-now" type="button" hidden>立即匯入</button><button class="linkbtn" id="hc-settings" type="button" hidden>Health Connect 設定</button></div>
+        <p class="fieldlabel" id="hc-msg" role="status" hidden></p>
+        <p class="fieldlabel">只讀取睡眠。自動補最近 30 天還沒記的睡眠和小睡，不會覆蓋你自己填的。</p>
       </div>
       <details class="more" id="hk">
         <summary><span>從 Apple 健康匯入</span><small>貼上捷徑匯出的睡眠資料</small></summary>
@@ -808,6 +817,7 @@
 <script defer src="js/lock.js"></script>
 <script defer src="js/signin.js"></script>
 <script defer src="js/remind.js"></script>
+<script defer src="js/healthconnect.js"></script>
 <script defer src="js/boot.js"></script>
 </body>
 </html>
